@@ -1,10 +1,14 @@
 package com.premierhub.live;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.premierhub.fpl.FplMappingReader;
 import com.premierhub.live.LiveMatchState.GoalEvent;
 import com.premierhub.live.LiveMatchState.PlayerEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -946,6 +950,108 @@ class LiveScoreServiceTest {
 
         // Manual stats must stay completely untouched
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM manual_fixture_player_stats", Integer.class));
+    }
+
+    @Test
+    void logsLiveTimingOnceForMinute90AndFtWithAccurateDurationsAndSkipsDuplicatesAndReplay() {
+        Logger logger = (Logger) LoggerFactory.getLogger(LiveScoreService.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            // 1. Live 80' -> Live 90' -> Live 90' (repeat) -> FT -> FT (repeats)
+            LiveScoreService service = new LiveScoreService(
+                    jdbc, fplClient, streamService, objectMapper, clock, teamMap, playerMap, true, "", List.of());
+
+            clock.setInstant(Instant.parse("2026-11-22T15:35:00Z")); // +95m from 14:00 kickoff
+            service.processFixturesJson("""
+                    [{
+                      "id": 106, "event": 11, "kickoff_time": "2026-11-22T14:00:00Z",
+                      "started": true, "finished": false, "finished_provisional": false, "minutes": 80,
+                      "team_h": 11, "team_a": 5, "team_h_score": 1, "team_a_score": 0,
+                      "stats": []
+                    }]
+                    """, false);
+            assertTrue(timingLogs(appender).isEmpty(), "Must not log LIVE_TIMING before minute 90");
+
+            clock.setInstant(Instant.parse("2026-11-22T15:48:30Z")); // +108m 30s -> kickoffAgo=108
+            String liveAt90 = """
+                    [{
+                      "id": 106, "event": 11, "kickoff_time": "2026-11-22T14:00:00Z",
+                      "started": true, "finished": false, "finished_provisional": false, "minutes": 90,
+                      "team_h": 11, "team_a": 5, "team_h_score": 2, "team_a_score": 0,
+                      "stats": []
+                    }]
+                    """;
+            service.processFixturesJson(liveAt90, false);
+
+            // Subsequent polls still LIVE at 90' must not emit another MINUTE_90 line
+            clock.setInstant(Instant.parse("2026-11-22T15:52:00Z"));
+            service.processFixturesJson(liveAt90, false);
+
+            List<String> after90Logs = timingLogs(appender);
+            assertEquals(1, after90Logs.size());
+            assertEquals(
+                    "LIVE_TIMING fixture=" + HULL_BHA_DB_ID + " Hull City vs Brighton event=MINUTE_90 kickoffAgo=108 fplMinute=90",
+                    after90Logs.getFirst());
+
+            // Transition to FT at 16:00:45 (+120m 45s from kickoff -> 120; +12m 15s after reached90At -> 12)
+            clock.setInstant(Instant.parse("2026-11-22T16:00:45Z"));
+            String ftPayload = """
+                    [{
+                      "id": 106, "event": 11, "kickoff_time": "2026-11-22T14:00:00Z",
+                      "started": true, "finished": false, "finished_provisional": true, "minutes": 90,
+                      "team_h": 11, "team_a": 5, "team_h_score": 2, "team_a_score": 0,
+                      "stats": []
+                    }]
+                    """;
+            service.processFixturesJson(ftPayload, false);
+
+            // Extra polls after FT must not emit any additional LIVE_TIMING lines
+            clock.setInstant(Instant.parse("2026-11-22T16:02:00Z"));
+            service.processFixturesJson(ftPayload, false);
+            clock.setInstant(Instant.parse("2026-11-22T16:05:00Z"));
+            service.processFixturesJson(ftPayload.replace("\"finished\": false", "\"finished\": true"), false);
+
+            List<String> finalLogs = timingLogs(appender);
+            assertEquals(2, finalLogs.size());
+            assertEquals(
+                    "LIVE_TIMING fixture=" + HULL_BHA_DB_ID + " Hull City vs Brighton event=FT score=2-0 kickoffAgo=120 after90=12 fplMinute=90 seenLive=true",
+                    finalLogs.get(1));
+
+            // 2. First sighting already FT (e.g., after server restart): seenLive=false and after90=?
+            appender.list.clear();
+            clock.setInstant(Instant.parse("2026-11-22T16:05:20Z")); // +125m 20s -> kickoffAgo=125
+            LiveScoreService restartedService = new LiveScoreService(
+                    jdbc, fplClient, streamService, objectMapper, clock, teamMap, playerMap, true, "", List.of());
+            restartedService.processFixturesJson(ftPayload, false);
+            clock.setInstant(Instant.parse("2026-11-22T16:06:20Z"));
+            restartedService.processFixturesJson(ftPayload, false);
+
+            List<String> firstSeenFtLogs = timingLogs(appender);
+            assertEquals(1, firstSeenFtLogs.size());
+            assertEquals(
+                    "LIVE_TIMING fixture=" + HULL_BHA_DB_ID + " Hull City vs Brighton event=FT score=2-0 kickoffAgo=125 after90=? fplMinute=90 seenLive=false",
+                    firstSeenFtLogs.getFirst());
+
+            // 3. Replay mode must never emit LIVE_TIMING logs
+            appender.list.clear();
+            LiveScoreService replayService = new LiveScoreService(
+                    jdbc, fplClient, streamService, objectMapper, clock, teamMap, playerMap, true, "", List.of());
+            replayService.processFixturesJson(liveAt90, true);
+            replayService.processFixturesJson(ftPayload, true);
+            assertTrue(timingLogs(appender).isEmpty(), "Replay mode must not log LIVE_TIMING");
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+    }
+
+    private static List<String> timingLogs(ListAppender<ILoggingEvent> appender) {
+        return appender.list.stream()
+                .map(ILoggingEvent::getFormattedMessage)
+                .filter(msg -> msg != null && msg.startsWith("LIVE_TIMING "))
+                .toList();
     }
 
     private static final class MutableClock extends Clock {

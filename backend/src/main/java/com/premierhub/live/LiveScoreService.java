@@ -330,9 +330,35 @@ public class LiveScoreService {
                 ftReachedAt = (existing != null && existing.ftReachedAt() != null) ? existing.ftReachedAt() : now;
             }
 
+            Instant reached90At = existing != null ? existing.reached90At() : null;
+            boolean justReached90 = false;
+            if (LiveMatchState.STATUS_LIVE.equals(status) && minute >= 90 && reached90At == null) {
+                reached90At = now;
+                justReached90 = true;
+            }
+
+            boolean justReachedFt = LiveMatchState.STATUS_FT.equals(status)
+                    && (existing == null || !LiveMatchState.STATUS_FT.equals(existing.state().status()));
+
             boolean changed = existing == null || !newState.sameContentAs(existing.state());
             LiveMatchState stateToStore = changed ? newState : existing.state();
-            trackedFixtures.put(dbFixture.id(), new TrackedFixture(stateToStore, updatedGoals, ftReachedAt));
+            trackedFixtures.put(dbFixture.id(), new TrackedFixture(stateToStore, updatedGoals, ftReachedAt, reached90At));
+
+            if (!isReplay) {
+                if (justReached90) {
+                    LOG.info("LIVE_TIMING fixture={} {} vs {} event=MINUTE_90 kickoffAgo={} fplMinute={}",
+                            dbFixture.id(), homeTeam.fplName(), awayTeam.fplName(),
+                            formatMinutesBetween(kickoff, now), minute);
+                }
+                if (justReachedFt) {
+                    boolean seenLive = existing != null && LiveMatchState.STATUS_LIVE.equals(existing.state().status());
+                    String score = (homeScore == null ? "?" : homeScore) + "-" + (awayScore == null ? "?" : awayScore);
+                    LOG.info("LIVE_TIMING fixture={} {} vs {} event=FT score={} kickoffAgo={} after90={} fplMinute={} seenLive={}",
+                            dbFixture.id(), homeTeam.fplName(), awayTeam.fplName(),
+                            score, formatMinutesBetween(kickoff, now), formatMinutesBetween(reached90At, now),
+                            minute, seenLive);
+                }
+            }
 
             if (changed) {
                 streamService.broadcast("score", newState);
@@ -636,6 +662,13 @@ public class LiveScoreService {
         return dbFixture.kickoffUtc();
     }
 
+    private static String formatMinutesBetween(Instant start, Instant end) {
+        if (start == null || end == null) {
+            return "?";
+        }
+        return Long.toString(Math.floorDiv(Duration.between(start, end).getSeconds(), 60L));
+    }
+
     private static Integer nullableInt(JsonNode node) {
         if (node == null || node.isNull() || !node.isIntegralNumber()) {
             return null;
@@ -696,6 +729,7 @@ public class LiveScoreService {
         }
     }
 
-    private record TrackedFixture(LiveMatchState state, List<TrackedGoal> trackedGoals, Instant ftReachedAt) {
+    private record TrackedFixture(LiveMatchState state, List<TrackedGoal> trackedGoals,
+                                  Instant ftReachedAt, Instant reached90At) {
     }
 }
