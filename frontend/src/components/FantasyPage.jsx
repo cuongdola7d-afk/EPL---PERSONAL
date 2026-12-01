@@ -17,12 +17,11 @@ import { useFantasyEntry } from '../hooks/useFantasyEntry.js'
 import { emptyLineup, entryLineup } from '../fantasy/entry.js'
 import { useFantasyResult } from '../hooks/useFantasyResult.js'
 import { formatPoints, publishedPlayerPoints } from '../fantasy/results.js'
-import { readTeamOfWeekSelection, saveTeamOfWeekSelection } from '../fantasy/teamOfWeek.js'
 import './FantasyPage.css'
 import './FantasyEntry.css'
 
 const GROUPS = ['FORWARD', 'MIDFIELDER', 'DEFENDER', 'GOALKEEPER']
-const VIEWS = [['user', 'Đội hình của bạn'], ['team', 'Đội hình tiêu biểu'], ['leaderboard', 'BXH người chơi']]
+const VIEWS = [['user', 'Đội hình của bạn'], ['team', 'Đội hình tiêu biểu'], ['worst', 'Đội hình tệ nhất'], ['leaderboard', 'BXH người chơi']]
 
 function readSavedLineup() {
   try { return JSON.parse(window.localStorage.getItem(FANTASY_STORAGE_KEY) ?? '{}') }
@@ -31,10 +30,9 @@ function readSavedLineup() {
 
 function FantasyPage({ account = null, authLoading = false, authError = '', theme = 'dark' }) {
   const [contestGameweek, setContestGameweek] = useState(null)
-  const [teamWeekSelection, setTeamWeekSelection] = useState(() => readTeamOfWeekSelection())
+  const [teamWeekSelection, setTeamWeekSelection] = useState(null)
   const selectTeamWeek = useCallback(week => {
     setTeamWeekSelection(week)
-    saveTeamOfWeekSelection(week)
   }, [])
   const [contestOpen, setContestOpen] = useState(false)
   const [contestStatus, setContestStatus] = useState(null)
@@ -205,6 +203,7 @@ function FantasyPage({ account = null, authLoading = false, authError = '', them
       />
       <div className="fantasy-feature-tabs" role="tablist" aria-label="Đội hình Fantasy">
         {VIEWS.map(([key, label], index) => <button key={key} type="button" role="tab"
+          className={key === 'worst' ? 'fantasy-tab-worst' : undefined}
           id={`fantasy-tab-${key}`} aria-controls={`fantasy-panel-${key}`} aria-selected={view === key} tabIndex={view === key ? 0 : -1}
           onClick={() => { setView(key); setActiveKey(null) }} onKeyDown={event => {
             const next = event.key === 'Home' ? 0 : event.key === 'End' ? VIEWS.length - 1 : event.key === 'ArrowLeft' ? (index + VIEWS.length - 1) % VIEWS.length : event.key === 'ArrowRight' ? (index + 1) % VIEWS.length : null
@@ -214,7 +213,9 @@ function FantasyPage({ account = null, authLoading = false, authError = '', them
           }}>{label}</button>)}
       </div>
       {view === 'team' && <div id="fantasy-panel-team" role="tabpanel" aria-labelledby="fantasy-tab-team">
-        <TeamOfWeek selection={teamWeekSelection} onGameweekChange={selectTeamWeek} /></div>}
+        <TeamOfWeek mode="best" selection={teamWeekSelection} onGameweekChange={selectTeamWeek} /></div>}
+      {view === 'worst' && <div id="fantasy-panel-worst" role="tabpanel" aria-labelledby="fantasy-tab-worst">
+        <TeamOfWeek mode="worst" selection={teamWeekSelection} onGameweekChange={selectTeamWeek} /></div>}
       {view === 'leaderboard' && <div id="fantasy-panel-leaderboard" role="tabpanel" aria-labelledby="fantasy-tab-leaderboard">
         <FantasyLeaderboard gameweek={contestGameweek ?? 6} account={account} requestedScope={requestedLeaderboardScope} /></div>}
       <div id="fantasy-panel-user" role="tabpanel" aria-labelledby="fantasy-tab-user" hidden={view !== 'user'}>

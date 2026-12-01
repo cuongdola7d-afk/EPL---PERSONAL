@@ -16,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class TeamOfWeekService {
+    private static final int WORST_MIN_MINUTES = 45;
+
     private final TeamOfWeekRepository repository;
 
     public TeamOfWeekService(TeamOfWeekRepository repository) {
@@ -24,11 +26,23 @@ public class TeamOfWeekService {
 
     @Transactional(readOnly = true)
     public TeamOfWeekResponse team(int gameweek) {
+        return selectTeam(gameweek, TeamOfWeekOptimizer.Mode.BEST);
+    }
+
+    @Transactional(readOnly = true)
+    public TeamOfWeekResponse worst(int gameweek) {
+        return selectTeam(gameweek, TeamOfWeekOptimizer.Mode.WORST);
+    }
+
+    private TeamOfWeekResponse selectTeam(int gameweek, TeamOfWeekOptimizer.Mode mode) {
         if (gameweek < 1 || gameweek > 38) throw new InvalidFilterException("Gameweek must be between 1 and 38");
         var pool = repository.read(gameweek);
         var played = pool.appearances();
         var rated = played.stream().filter(row -> row.rating() != null).toList();
-        var candidates = rated.stream().filter(row -> !row.eligiblePositions().isEmpty()).toList();
+        var eligible = mode == TeamOfWeekOptimizer.Mode.WORST
+                ? rated.stream().filter(TeamOfWeekService::isWorstCandidate).toList()
+                : rated;
+        var candidates = eligible.stream().filter(row -> !row.eligiblePositions().isEmpty()).toList();
         var byPlayer = new TreeMap<Integer, List<Appearance>>();
         played.forEach(row -> byPlayer.computeIfAbsent(row.playerId(), ignored -> new ArrayList<>()).add(row));
         var conflicts = byPlayer.values().stream().filter(rows -> rows.size() > 1)
@@ -43,7 +57,7 @@ public class TeamOfWeekService {
             status = "MULTIPLE_MATCHES";
             TeamOfWeekOptimizer.SLOTS.forEach(slot -> { picks.add(new Pick(slot, null)); missing.add(slot); });
         } else {
-            var selection = TeamOfWeekOptimizer.select(candidates);
+            var selection = TeamOfWeekOptimizer.select(candidates, mode);
             status = selection.filledSlots() == 11 ? "COMPLETE" : "INSUFFICIENT_DATA";
             if (selection.filledSlots() == 11) total = BigDecimal.valueOf(selection.ratingCents(), 2);
             for (int slot = 0; slot < TeamOfWeekOptimizer.SLOTS.size(); slot++) {
@@ -51,7 +65,7 @@ public class TeamOfWeekService {
                 String name = TeamOfWeekOptimizer.SLOTS.get(slot);
                 picks.add(new Pick(name, appearance == null ? null : new Player(appearance.playerId(),
                         appearance.name(), appearance.clubId(), appearance.club(), appearance.fixtureId(),
-                        appearance.rating(), appearance.eligiblePositions())));
+                        appearance.rating(), appearance.eligiblePositions(), appearance.match())));
                 if (appearance == null) missing.add(name);
             }
         }
@@ -59,5 +73,12 @@ public class TeamOfWeekService {
                 candidates.size(), (int) played.stream().filter(row -> row.eligiblePositions().isEmpty()).count(),
                 played.size() - rated.size(),
                 pool.completedFixtures(), pool.recordedFixtures(), List.copyOf(picks), List.copyOf(missing), conflicts);
+    }
+
+    private static boolean isWorstCandidate(Appearance row) {
+        return "STARTER".equals(row.lineupRole())
+                && row.match() != null
+                && row.match().minutes() != null
+                && row.match().minutes() >= WORST_MIN_MINUTES;
     }
 }

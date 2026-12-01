@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { completedTeamOfWeekGameweeks, isValidTeamOfWeek, TEAM_OF_WEEK_SLOTS, teamOfWeekGameweek,
-  readTeamOfWeekSelection, saveTeamOfWeekSelection, TEAM_OF_WEEK_STORAGE_KEY } from './teamOfWeek.js'
+import { buildTooltipModel, completedTeamOfWeekGameweeks, isValidTeamOfWeek,
+  TEAM_OF_WEEK_SLOTS, teamOfWeekGameweek, towRatingTone } from './teamOfWeek.js'
 
 const permission = slot => ({ LCB: 'CB', RCB: 'CB', LCM: 'CM', RCM: 'CM' })[slot] ?? slot
 function fixtures(week, status = 'FINISHED') {
@@ -45,22 +46,65 @@ test('invalid saved rounds fall back to latest finished round and valid choices 
   assert.equal(teamOfWeekGameweek([9, 10], 8), 10)
   assert.deepEqual(completedTeamOfWeekGameweeks([...fixtures(0), ...fixtures(39), ...fixtures(10), ...fixtures(8)]), [8, 10])
 })
-test('reload restores a viewing preference, revalidates it and leaves Fantasy team storage alone', () => {
-  const values = new Map([['fantasy-lineup', 'unchanged']])
-  const storage = { getItem: key => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) }
-  assert.equal(readTeamOfWeekSelection(storage), null)
-  saveTeamOfWeekSelection(8, storage)
-  assert.equal(teamOfWeekGameweek([8, 9, 10], readTeamOfWeekSelection(storage)), 8)
-  saveTeamOfWeekSelection(38, storage)
-  assert.equal(teamOfWeekGameweek([8, 9, 10], readTeamOfWeekSelection(storage)), 10)
-  values.set(TEAM_OF_WEEK_STORAGE_KEY, 'invalid JSON')
-  assert.equal(readTeamOfWeekSelection(storage), null)
-  saveTeamOfWeekSelection(null, storage)
-  assert.deepEqual([...values], [['fantasy-lineup', 'unchanged']])
-  const blocked = { getItem() { throw new Error('disabled') }, setItem() { throw new Error('disabled') } }
-  assert.equal(readTeamOfWeekSelection(blocked), null)
-  assert.doesNotThrow(() => saveTeamOfWeekSelection(8, blocked))
+test('default gameweek always picks latest finished round and does not persist to localStorage', () => {
+  assert.equal(teamOfWeekGameweek([8, 9, 10, 11, 12], null), 12)
+  assert.equal(teamOfWeekGameweek([8, 9, 10, 11, 12], 11), 11)
+  const fantasyPageSource = readFileSync(new URL('../components/FantasyPage.jsx', import.meta.url), 'utf8')
+  assert.ok(!fantasyPageSource.includes('prismaxi-team-of-week-2026-gameweek'), 'FantasyPage must not persist Team of Week round in localStorage')
+  assert.ok(!fantasyPageSource.includes('readTeamOfWeekSelection'), 'FantasyPage must not read persisted Team of Week round')
+  assert.ok(fantasyPageSource.includes("['worst', 'Đội hình tệ nhất']"), 'FantasyPage must include Worst of Week tab')
+})
+
+test('buildTooltipModel formats goalkeeper and outfield stats and renders null values as en-dash', () => {
+  const gk = {
+    playerId: 1, name: 'Senne Lammens', clubId: 66, club: 'Manchester United FC', fixtureId: 100,
+    rating: 4.8, eligiblePositions: ['GK'],
+    match: {
+      fixtureId: 100, home: true, opponent: 'Brentford FC', goalsFor: 0, goalsAgainst: 4,
+      minutes: 90, goals: 0, assists: 0, yellowCards: 0, redCards: 0,
+      saves: 0, xg: 0, xa: 0, tackles: 0, recoveries: 4,
+    },
+  }
+  const gkTip = buildTooltipModel('GK', gk, 12, 'worst')
+  assert.equal(gkTip.ratingText, '4.8')
+  assert.equal(gkTip.ratingTone, 'bad-low')
+  assert.equal(gkTip.result, 'L')
+  assert.equal(gkTip.score, '0–4')
+  assert.equal(gkTip.opponentLine, 'vs Brentford FC')
+  assert.deepEqual(gkTip.mainStats.map(s => [s.label, s.value ?? null]), [
+    ['Phút', "90'"], ['Cứu thua', '0'], ['Thủng lưới', '4'], ['Thẻ', null],
+  ])
+  assert.equal(gkTip.mainStats[3].cards.yellow, 0)
+  assert.equal(gkTip.mainStats[3].cards.red, 0)
+
+  const outfield = {
+    playerId: 2, name: 'Wesley Fofana', clubId: 61, club: 'Chelsea FC', fixtureId: 101,
+    rating: 5.5, eligiblePositions: ['CB'],
+    match: {
+      fixtureId: 101, home: false, opponent: 'Nottingham Forest FC', goalsFor: 2, goalsAgainst: 3,
+      minutes: 55, goals: 0, assists: 1, yellowCards: 1, redCards: 0,
+      saves: null, xg: null, xa: 0.05, tackles: null, recoveries: 1,
+    },
+  }
+  const cbTip = buildTooltipModel('RCB', outfield, 12, 'worst')
+  assert.equal(cbTip.opponentLine, '@ Nottingham Forest FC')
+  assert.deepEqual(cbTip.mainStats.map(s => [s.label, s.value ?? null]), [
+    ['Phút', "55'"], ['Bàn', '0'], ['Kiến tạo', '1'], ['Thẻ', null],
+  ])
+  assert.equal(cbTip.mainStats[3].cards.yellow, 1)
+  assert.deepEqual(cbTip.subStats, [
+    { label: 'xG', value: '–' },
+    { label: 'xA', value: '0.05' },
+    { label: 'Tắc bóng', value: '–' },
+    { label: 'Thu hồi', value: '1' },
+  ])
+  assert.equal(towRatingTone(5.9, 'worst'), 'bad-low')
+  assert.equal(towRatingTone(6.0, 'worst'), 'bad-mid')
+
+  const towSource = readFileSync(new URL('../components/TeamOfWeek.jsx', import.meta.url), 'utf8')
+  assert.ok(!towSource.includes('tow-summary'), 'TeamOfWeek must not render removed summary box')
+  assert.ok(towSource.includes('role="tooltip"'), 'TeamOfWeek must render accessible tooltip')
+  assert.ok(towSource.includes('aria-describedby'), 'TeamOfWeek must link active player to tooltip')
 })
 
 function team() {

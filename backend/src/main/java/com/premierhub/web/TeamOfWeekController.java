@@ -18,4 +18,9 @@ public class TeamOfWeekController {
     public TeamOfWeekResponse team(@RequestParam(defaultValue = "1") int gameweek) {
         return service.team(gameweek);
     }
+
+    @GetMapping("/api/fantasy/2026/worst-of-week")
+    public TeamOfWeekResponse worst(@RequestParam(defaultValue = "1") int gameweek) {
+        return service.worst(gameweek);
+    }
 }

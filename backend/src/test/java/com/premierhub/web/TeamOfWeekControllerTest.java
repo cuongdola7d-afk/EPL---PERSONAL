@@ -38,5 +38,18 @@ class TeamOfWeekControllerTest {
         mvc.perform(get("/api/fantasy/2026/team-of-week?gameweek=0")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/fantasy/2026/team-of-week?gameweek=39")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/fantasy/2026/team-of-week?gameweek=abc")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/fantasy/2026/worst-of-week?gameweek=0")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/fantasy/2026/worst-of-week?gameweek=39")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void worstOfWeekEndpointIsAccessibleWithoutAuthentication() throws Exception {
+        when(repository.read(12)).thenReturn(new TeamOfWeekRepository.Pool(List.of(), 0, 0));
+        mvc.perform(get("/api/fantasy/2026/worst-of-week").param("gameweek", "12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.season").value(2026))
+                .andExpect(jsonPath("$.gameweek").value(12))
+                .andExpect(jsonPath("$.status").value("INSUFFICIENT_DATA"))
+                .andExpect(jsonPath("$.picks.length()").value(11));
     }
 }

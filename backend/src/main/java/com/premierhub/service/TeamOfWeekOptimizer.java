@@ -11,6 +11,8 @@ public final class TeamOfWeekOptimizer {
             "GK", "LB", "LCB", "RCB", "RB", "LCM", "CM", "RCM", "LW", "ST", "RW");
     private static final int FULL = (1 << SLOTS.size()) - 1;
 
+    public enum Mode { BEST, WORST }
+
     public record Selection(List<Appearance> players, int filledSlots, int ratingCents) { }
     private record State(Appearance[] players, int ratingCents) { }
 
@@ -25,6 +27,10 @@ public final class TeamOfWeekOptimizer {
     }
 
     public static Selection select(List<Appearance> candidates) {
+        return select(candidates, Mode.BEST);
+    }
+
+    public static Selection select(List<Appearance> candidates, Mode mode) {
         State[] best = new State[FULL + 1];
         best[0] = new State(new Appearance[SLOTS.size()], 0);
         var seen = new HashSet<Integer>();
@@ -41,11 +47,11 @@ public final class TeamOfWeekOptimizer {
                     if ((mask & bit) != 0 || !player.eligiblePositions().contains(permission(SLOTS.get(slot)))) continue;
                     int next = mask | bit;
                     int score = current.ratingCents() + ratingCents;
-                    if (best[next] != null && score < best[next].ratingCents()) continue;
+                    if (best[next] != null && (mode == Mode.WORST ? score > best[next].ratingCents() : score < best[next].ratingCents())) continue;
                     var assignment = current.players().clone();
                     assignment[slot] = player;
                     var alternative = new State(assignment, score);
-                    if (better(alternative, best[next])) best[next] = alternative;
+                    if (better(alternative, best[next], mode)) best[next] = alternative;
                 }
             }
         }
@@ -55,7 +61,7 @@ public final class TeamOfWeekOptimizer {
             for (int mask = 1; mask <= FULL; mask++) {
                 if (best[mask] == null) continue;
                 if (Integer.bitCount(mask) > Integer.bitCount(chosen)
-                        || Integer.bitCount(mask) == Integer.bitCount(chosen) && better(best[mask], best[chosen])) {
+                        || Integer.bitCount(mask) == Integer.bitCount(chosen) && better(best[mask], best[chosen], mode)) {
                     chosen = mask;
                 }
             }
@@ -64,9 +70,11 @@ public final class TeamOfWeekOptimizer {
         return new Selection(Arrays.asList(best[chosen].players()), Integer.bitCount(chosen), best[chosen].ratingCents());
     }
 
-    private static boolean better(State candidate, State previous) {
+    private static boolean better(State candidate, State previous, Mode mode) {
         if (previous == null || candidate.ratingCents() != previous.ratingCents()) {
-            return previous == null || candidate.ratingCents() > previous.ratingCents();
+            return previous == null || (mode == Mode.WORST
+                    ? candidate.ratingCents() < previous.ratingCents()
+                    : candidate.ratingCents() > previous.ratingCents());
         }
         // Exact hundredths, then lexicographically smallest player IDs in the declared slot order.
         for (int slot = 0; slot < SLOTS.size(); slot++) {

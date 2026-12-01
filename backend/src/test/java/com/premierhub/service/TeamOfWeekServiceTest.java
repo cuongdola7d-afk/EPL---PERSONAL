@@ -111,6 +111,121 @@ class TeamOfWeekServiceTest {
         assertEquals(java.util.List.of(100, 104), team.conflicts().getFirst().fixtureIds());
     }
 
+    @Test
+    void worstOfWeekExcludesSubsUnder45MinutesAndNullRatingAndComputesGw12SampleWithMatchInfo() {
+        // Seed a clean GW12 with 2 clubs (1=Home, 2=Away, score 0-4) and realistic GW12 worst-XI ratings (total 64.50)
+        jdbc.update("INSERT INTO season_clubs (league_id, season_year, club_id) VALUES (39, 2026, 1), (39, 2026, 2)");
+        fixtureWithScore(200, 12, 2026, "FINISHED", 1, 2, 0, 4);
+        jdbc.update("""
+                INSERT INTO fixture_lineups (fixture_id, club_id, league_id, season_year, formation)
+                VALUES (200, 1, 39, 2026, '4-2-3-1'),
+                       (200, 2, 39, 2026, '4-2-3-1')
+                """);
+
+        Object[][] gw12Worst = {
+                {201, "Senne Lammens", 1, "GK", "4.80", 90},
+                {202, "Pep Chavarria", 2, "LB", "5.90", 90},
+                {203, "David Affengruber", 1, "CB", "5.90", 90},
+                {204, "Wesley Fofana", 2, "CB", "5.50", 55},
+                {205, "Abdoul Ouattara", 1, "RB", "5.90", 90},
+                {206, "Mamadou Sangare", 2, "CM", "6.10", 90},
+                {207, "Romeo Lavia", 2, "CM", "6.30", 90},
+                {208, "Jordan Henderson", 2, "CM", "6.10", 84},
+                {209, "Morgan Rogers", 2, "LW", "6.10", 90},
+                {210, "William Osula", 2, "ST", "5.70", 66},
+                {211, "Abdul Fatawu Issahaku", 1, "RW", "6.20", 90},
+        };
+        for (Object[] row : gw12Worst) {
+            int id = (int) row[0];
+            String name = (String) row[1];
+            int clubId = (int) row[2];
+            String pos = (String) row[3];
+            String rating = (String) row[4];
+            int mins = (int) row[5];
+            namedPlayer(id, name, pos);
+            detailedStats(id, 200, clubId, "PLAYED", rating, mins, 0, 0, id == 204 ? 1 : 0, 0);
+            lineupRole(200, clubId, id, "STARTER");
+        }
+        // Add extra stats ONLY for Lammens (201) -> Fofana (204) keeps null extra fields
+        jdbc.update("""
+                INSERT INTO manual_fixture_player_extra_stats
+                (fixture_id, player_id, league_id, season_year, club_id, saves, expected_goals, expected_assists, tackles, recoveries, source, fetched_at)
+                VALUES (200, 201, 39, 2026, 1, 3, 0.00, 0.00, 0, 4, 'FPL', CURRENT_TIMESTAMP)
+                """);
+
+        // Disqualified lower-rated players that MUST be ignored by worst-of-week:
+        // 1) SUB_USED with rating 3.00 and 60 minutes
+        namedPlayer(220, "Sub Used GK", "GK");
+        detailedStats(220, 200, 1, "PLAYED", "3.00", 60, 0, 0, 0, 0);
+        lineupRole(200, 1, 220, "SUB_USED");
+        // 2) STARTER with 44 minutes (< 45) and rating 3.00
+        namedPlayer(221, "Red Card Early RB", "RB");
+        detailedStats(221, 200, 1, "PLAYED", "3.00", 44, 0, 0, 0, 1);
+        lineupRole(200, 1, 221, "STARTER");
+        // 3) STARTER with 90 minutes but NULL rating
+        namedPlayer(222, "Unrated Starter ST", "ST");
+        detailedStats(222, 200, 1, "PLAYED", null, 90, 0, 0, 0, 0);
+        lineupRole(200, 1, 222, "STARTER");
+
+        var worst = service.worst(12);
+        assertEquals("COMPLETE", worst.status());
+        assertEquals(new BigDecimal("64.50"), worst.totalRating());
+        assertEquals(11, worst.candidateCount());
+
+        var gk = worst.picks().getFirst().player();
+        assertEquals("Senne Lammens", gk.name());
+        assertEquals(new BigDecimal("4.80"), gk.rating());
+        assertNotNull(gk.match());
+        assertTrue(gk.match().home());
+        assertEquals("Current club", gk.match().opponent());
+        assertEquals(0, gk.match().goalsFor());
+        assertEquals(4, gk.match().goalsAgainst());
+        assertEquals(90, gk.match().minutes());
+        assertEquals(3, gk.match().saves());
+        assertEquals(4, gk.match().recoveries());
+
+        // Away player (Wesley Fofana, club 2): away perspective 4-0, yellowCards=1, missing extra stats stay null
+        var rcb = worst.picks().stream().filter(p -> p.player().playerId() == 204).findFirst().orElseThrow().player();
+        assertFalse(rcb.match().home());
+        assertEquals("Historical club", rcb.match().opponent());
+        assertEquals(4, rcb.match().goalsFor());
+        assertEquals(0, rcb.match().goalsAgainst());
+        assertEquals(1, rcb.match().yellowCards());
+        assertNull(rcb.match().xg());
+        assertNull(rcb.match().tackles());
+    }
+
+    private void namedPlayer(int id, String name, String position) {
+        jdbc.update("INSERT INTO players VALUES (?,?)", id, name);
+        if (position != null) {
+            jdbc.update("INSERT INTO player_specific_positions VALUES (39,2026,?,?)", id, position);
+            jdbc.update("INSERT INTO player_eligible_positions VALUES (39,2026,?,?)", id, position);
+        }
+    }
+
+    private void fixtureWithScore(int id, int week, int season, String status, int homeClub, int awayClub, int homeGoals, int awayGoals) {
+        jdbc.update("""
+                INSERT INTO fixtures (id,league_id,season_year,home_club_id,away_club_id,gameweek,
+                    match_date,status,provider_status,home_goals,away_goals,payload_hash,synced_at)
+                VALUES (?,39,?,?,?,?,DATE '2026-11-29',?,'FT',?,?,?,CURRENT_TIMESTAMP)
+                """, id, season, homeClub, awayClub, week, status, homeGoals, awayGoals, "0".repeat(64));
+    }
+
+    private void detailedStats(int id, int fixture, int clubId, String participation, String rating,
+                               int minutes, int goals, int assists, int yc, int rc) {
+        jdbc.update("""
+                INSERT INTO manual_fixture_player_stats (fixture_id,player_id,club_id,league_id,
+                    season_year,participation_status,rating,minutes,goals,assists,yellow_cards,red_cards)
+                VALUES (?,?,?,39,2026,?,?,?,?,?,?,?)
+                """, fixture, id, clubId, participation, rating == null ? null : new BigDecimal(rating),
+                minutes, goals, assists, yc, rc);
+    }
+
+    private void lineupRole(int fixtureId, int clubId, int playerId, String role) {
+        jdbc.update("INSERT INTO fixture_lineup_players (fixture_id,club_id,player_id,role) VALUES (?,?,?,?)",
+                fixtureId, clubId, playerId, role);
+    }
+
     private void player(int id, String position) {
         jdbc.update("INSERT INTO players VALUES (?,?)", id, "Player " + id);
         if (position != null) {

@@ -76,4 +76,30 @@ class TeamOfWeekOptimizerTest {
             assertEquals(expected, TeamOfWeekOptimizer.select(players).players().stream().map(Appearance::playerId).toList());
         }
     }
+
+    @Test
+    void worstModeSelectsMinimumTotalWithValidPositionsNoDuplicatesAndSmallestIdTieBreaker() {
+        var players = squad(); // 11 players rated 8.00
+        // Replace RB (slot 4) with a 9.00 RB, add flexible LB/RB rated 5.00 and better LB rated 6.00
+        players.set(4, player(5, "9.00", "RB"));
+        players.add(player(30, "5.00", "LB", "RB"));
+        players.add(player(31, "6.00", "LB"));
+        // Also add a tied 8.00 CB with higher ID (100) that must NOT beat player 3 or 4
+        players.add(player(100, "8.00", "CB"));
+
+        var selection = TeamOfWeekOptimizer.select(players, TeamOfWeekOptimizer.Mode.WORST);
+        assertEquals(11, selection.filledSlots());
+        // Minimum total: LB=31(6.00), RB=30(5.00), other 9 slots=8.00 -> 9*800 + 600 + 500 = 8300
+        assertEquals(8300, selection.ratingCents());
+        assertEquals(31, selection.players().get(1).playerId());
+        assertEquals(30, selection.players().get(4).playerId());
+        assertEquals(3, selection.players().get(2).playerId());
+        assertEquals(4, selection.players().get(3).playerId());
+        var seen = new HashSet<Integer>();
+        for (int slot = 0; slot < 11; slot++) {
+            var p = selection.players().get(slot);
+            assertTrue(seen.add(p.playerId()));
+            assertTrue(p.eligiblePositions().contains(TeamOfWeekOptimizer.permission(TeamOfWeekOptimizer.SLOTS.get(slot))));
+        }
+    }
 }
