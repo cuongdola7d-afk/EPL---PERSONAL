@@ -260,6 +260,10 @@ export function clearGridInfoCache(storage = globalThis.localStorage) {
   }
 }
 
+export function isGridFeatureUnavailableStatus(status) {
+  return status === 401 || status === 403 || status === 404
+}
+
 export function resolveGridHubState({ infoStatus, cachedInfo, infoData }) {
   if (infoStatus === 'disabled') return { mode: 'hidden', data: null }
   if (infoStatus === 'enabled' && infoData) return { mode: 'card', data: infoData }

@@ -110,21 +110,29 @@ const MESSAGES = {
   INSUFFICIENT_DATA: 'Chưa có đủ cầu thủ hợp lệ để tạo câu đố Wordle hôm nay.',
 }
 
-function refreshSession() {
+let cachedCsrf = null
+const refreshedKeys = new Set()
+
+export function clearWordleCsrfCache() {
+  cachedCsrf = null
+}
+
+export function resetWordleSessionRefreshGuard() {
+  refreshedKeys.clear()
+}
+
+function refreshSessionOnce(key) {
+  if (!key || refreshedKeys.has(key)) return false
+  refreshedKeys.add(key)
   globalThis.window?.dispatchEvent(new Event('prismaxi-session-refresh'))
+  return true
 }
 
 function malformed(uncertain = false) {
   throw new WordleError('Dữ liệu Wordle không đúng định dạng. Vui lòng tải lại.', { uncertain })
 }
 
-let cachedCsrf = null
-
-export function clearWordleCsrfCache() {
-  cachedCsrf = null
-}
-
-async function fetchCsrfToken(signal, { forceRefresh = false } = {}) {
+async function fetchCsrfToken(signal, { forceRefresh = false, refreshKey = null } = {}) {
   if (!forceRefresh && cachedCsrf) return cachedCsrf
   let csrfResponse, csrf
   try {
@@ -135,7 +143,7 @@ async function fetchCsrfToken(signal, { forceRefresh = false } = {}) {
   }
   if (!csrfResponse.ok) {
     cachedCsrf = null
-    if ([401, 403].includes(csrfResponse.status)) refreshSession()
+    if (refreshKey && [401, 403].includes(csrfResponse.status)) refreshSessionOnce(refreshKey)
     throw new WordleError('Không xác nhận được phiên đăng nhập. Vui lòng thử lại.', { status: csrfResponse.status })
   }
   try { csrf = await csrfResponse.json() }
@@ -151,8 +159,9 @@ async function request(path, { accountId, body, signal, omitCredentials = false,
   const headers = { Accept: 'application/json' }
   if (accountId != null) headers['X-PrismaXI-Account-ID'] = String(accountId)
 
+  const refreshKey = omitCredentials ? null : `${accountId ?? 'anon'}:${body !== undefined ? 'POST' : 'GET'}:${path}`
   if (body !== undefined) {
-    const csrf = await fetchCsrfToken(signal, { forceRefresh: _retriedCsrf })
+    const csrf = await fetchCsrfToken(signal, { forceRefresh: _retriedCsrf, refreshKey })
     headers[csrf.headerName] = csrf.token
     headers['Content-Type'] = 'application/json'
   }
@@ -185,7 +194,7 @@ async function request(path, { accountId, body, signal, omitCredentials = false,
   catch {
     if (!omitCredentials && [401, 403].includes(response.status)) {
       cachedCsrf = null
-      refreshSession()
+      refreshSessionOnce(refreshKey)
     }
     if (response.status === 404) {
       throw new WordleError('Wordle cầu thủ chưa được bật trên máy chủ này.', { status: 404, code: 'NOT_FOUND' })
@@ -203,7 +212,7 @@ async function request(path, { accountId, body, signal, omitCredentials = false,
   if (!response.ok) {
     if (!omitCredentials && ([401, 403].includes(response.status) || data.code === 'SESSION_CHANGED')) {
       cachedCsrf = null
-      refreshSession()
+      refreshSessionOnce(refreshKey)
     }
     throw new WordleError(
       MESSAGES[data.code] ||
@@ -213,6 +222,7 @@ async function request(path, { accountId, body, signal, omitCredentials = false,
     )
   }
 
+  if (refreshKey) refreshedKeys.delete(refreshKey)
   return data
 }
 

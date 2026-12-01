@@ -36,10 +36,18 @@ export class PlayerGuessError extends Error {
     super(message); this.status = status; this.code = code; this.game = game; this.uncertain = uncertain
   }
 }
-function refreshSession() { globalThis.window?.dispatchEvent(new Event('prismaxi-session-refresh')) }
-async function request(path, { accountId, body, signal } = {}) {
+const refreshedKeys = new Set()
+export function resetPlayerGuessSessionRefreshGuard() { refreshedKeys.clear() }
+function refreshSessionOnce(key) {
+  if (!key || refreshedKeys.has(key)) return false
+  refreshedKeys.add(key)
+  globalThis.window?.dispatchEvent(new Event('prismaxi-session-refresh'))
+  return true
+}
+async function request(path, { accountId, body, signal, omitCredentials = false } = {}) {
   const headers = { Accept: 'application/json' }
   if (accountId != null) headers['X-PrismaXI-Account-ID'] = String(accountId)
+  const refreshKey = omitCredentials ? null : `${accountId ?? 'anon'}:${body ? 'POST' : 'GET'}:${path}`
   if (body) {
     let csrfResponse, csrf
     try {
@@ -49,7 +57,7 @@ async function request(path, { accountId, body, signal } = {}) {
       throw new PlayerGuessError('Không kết nối được để xác nhận phiên. Thao tác chưa được gửi; vui lòng thử lại.')
     }
     if (!csrfResponse.ok) {
-      if ([401, 403].includes(csrfResponse.status)) refreshSession()
+      if (refreshKey && [401, 403].includes(csrfResponse.status)) refreshSessionOnce(refreshKey)
       throw new PlayerGuessError('Không xác nhận được phiên đăng nhập. Vui lòng kiểm tra kết nối và thử lại.', { status: csrfResponse.status })
     }
     try { csrf = await csrfResponse.json() }
@@ -59,7 +67,7 @@ async function request(path, { accountId, body, signal } = {}) {
   }
   let response, data
   try {
-    response = await fetch(`${BASE}${path}`, { credentials: 'include', cache: 'no-store', headers, signal,
+    response = await fetch(`${BASE}${path}`, { credentials: omitCredentials ? 'omit' : 'include', cache: 'no-store', headers, signal,
       ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) })
   } catch (failure) {
     if (failure.name === 'AbortError') throw failure
@@ -67,25 +75,26 @@ async function request(path, { accountId, body, signal } = {}) {
   }
   try { data = await response.json() }
   catch {
-    if ([401, 403].includes(response.status)) refreshSession()
+    if (!omitCredentials && [401, 403].includes(response.status)) refreshSessionOnce(refreshKey)
     throw new PlayerGuessError('Máy chủ không trả về dữ liệu Minigame hợp lệ. Hãy kiểm tra tiến trình hoặc thử lại.',
       { status: response.status, uncertain: !!body && (response.ok || response.status >= 500) })
   }
   if (!data || typeof data !== 'object') malformed(!!body && (response.ok || response.status >= 500))
   if (data.game && !validGame(data.game, accountId)) {
-    if (data.game.accountId !== accountId) refreshSession()
+    if (!omitCredentials && data.game.accountId !== accountId) refreshSessionOnce(refreshKey)
     throw new PlayerGuessError('Tiến trình trả về không hợp lệ. Hãy kiểm tra lại phiên và tải lại ván.', { uncertain: !!body })
   }
   if (!response.ok) {
-    if ([401, 403].includes(response.status) || data.code === 'SESSION_CHANGED') refreshSession()
+    if (!omitCredentials && ([401, 403].includes(response.status) || data.code === 'SESSION_CHANGED')) refreshSessionOnce(refreshKey)
     throw new PlayerGuessError(messages[data.code] || (response.status === 404 ? 'Minigame chưa sẵn sàng trên máy chủ này.' : data.message) || 'Không thực hiện được thao tác. Vui lòng thử lại.',
       { status: response.status, code: data.code, game: data.game, uncertain: !!body && response.status >= 500 })
   }
+  if (refreshKey) refreshedKeys.delete(refreshKey)
   return data
 }
 function malformed(uncertain = false) { throw new PlayerGuessError('Dữ liệu Minigame không đúng định dạng. Vui lòng tải lại.', { uncertain }) }
 export async function fetchGuessInfo(signal) {
-  const data = await request('/info', { signal })
+  const data = await request('/info', { signal, omitCredentials: true })
   if (data.season !== 2026 || !instant(data.serverTime) || !instant(data.nextDailyAt)) malformed()
   return data
 }
@@ -108,7 +117,7 @@ export async function fetchGuessPlayers(accountId, gameId, signal) {
   return data
 }
 export async function fetchGuessLeaderboard(offset = 0, signal) {
-  const data = await request(`/leaderboard?offset=${offset}&limit=20`, { signal })
+  const data = await request(`/leaderboard?offset=${offset}&limit=20`, { signal, omitCredentials: true })
   if (data.season !== 2026 || !Array.isArray(data.players) || data.offset !== offset ||
     !data.players.every(player => integer(player.rank, 1) && integer(player.accountId, 1) && text(player.displayName) &&
       integer(player.totalPoints, 0) && integer(player.dailyGames, 0) && typeof player.tied === 'boolean')) malformed()

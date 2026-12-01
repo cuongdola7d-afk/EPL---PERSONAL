@@ -167,6 +167,30 @@ public class GridRepository {
         return list.stream().findFirst();
     }
 
+    public List<GridPuzzleGenerator.RecentPuzzle> recentPuzzles(LocalDate beforeDate, int lookbackDays) {
+        LocalDate fromDate = beforeDate.minusDays(lookbackDays);
+        return jdbc.query("""
+                SELECT puzzle_date,
+                       row_club_0, row_club_1, row_club_2,
+                       col_0_type, col_0_code,
+                       col_1_type, col_1_code,
+                       col_2_type, col_2_code,
+                       combo_signature
+                FROM grid_puzzles
+                WHERE puzzle_date >= ? AND puzzle_date < ?
+                ORDER BY puzzle_date DESC
+                """, (rs, row) -> new GridPuzzleGenerator.RecentPuzzle(
+                rs.getDate("puzzle_date").toLocalDate(),
+                List.of(rs.getInt("row_club_0"), rs.getInt("row_club_1"), rs.getInt("row_club_2")),
+                List.of(
+                        rs.getString("col_0_type") + ":" + rs.getString("col_0_code"),
+                        rs.getString("col_1_type") + ":" + rs.getString("col_1_code"),
+                        rs.getString("col_2_type") + ":" + rs.getString("col_2_code")
+                ),
+                rs.getString("combo_signature")
+        ), Date.valueOf(fromDate), Date.valueOf(beforeDate));
+    }
+
     public Set<String> recentSignatures(LocalDate beforeDate, int lookbackDays) {
         LocalDate fromDate = beforeDate.minusDays(lookbackDays);
         return new HashSet<>(jdbc.queryForList("""

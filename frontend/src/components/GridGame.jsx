@@ -267,7 +267,7 @@ export default function GridGame({ account, authLoading, authError, gridInfo, on
   // Load today's puzzle + play state + personal stats when logged in & enabled
   const infoStatus = gridInfo?.status ?? 'loading'
   useEffect(() => {
-    if (!account?.id || infoStatus === 'disabled') {
+    if (!account?.id || infoStatus !== 'enabled') {
       setData(null)
       setStats(null)
       setError('')
@@ -583,7 +583,7 @@ export default function GridGame({ account, authLoading, authError, gridInfo, on
                                   {sum.samplePlayer?.name && (
                                     <>
                                       <br />
-                                      vd: {sum.samplePlayer.name}
+                                      {sum.answerCount === 1 ? sum.samplePlayer.name : `vd: ${sum.samplePlayer.name}`}
                                     </>
                                   )}
                                 </>

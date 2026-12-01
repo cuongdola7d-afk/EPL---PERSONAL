@@ -165,7 +165,7 @@ class GridIntegrationTest {
     @Test
     void fullGameplayFlowCoversAllGuessReasonsNoLeakAndCompletion() throws Exception {
         // Start today's puzzle for Player A (account 101)
-        mvc.perform(get(API + "/today")
+        String inProgressJson = mvc.perform(get(API + "/today")
                         .with(user("a@example.test").roles("USER"))
                         .header("X-PrismaXI-Account-ID", "101"))
                 .andExpect(status().isOk())
@@ -178,7 +178,10 @@ class GridIntegrationTest {
                 .andExpect(jsonPath("$.filledCells.length()").value(0))
                 .andExpect(jsonPath("$.cellSummaries").value(nullValue()))
                 .andExpect(jsonPath("$.rarityScore").value(nullValue()))
-                .andExpect(jsonPath("$.rarestPick").value(nullValue()));
+                .andExpect(jsonPath("$.rarestPick").value(nullValue()))
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(inProgressJson.contains("answerCount"), "Must not leak answerCount while IN_PROGRESS");
+        assertFalse(inProgressJson.contains("singleAnswerCells"), "Must not leak singleAnswerCells while IN_PROGRESS");
 
         // /info now reflects puzzleNumber = 1
         mvc.perform(get(API + "/info"))
@@ -364,9 +367,10 @@ class GridIntegrationTest {
         assertEquals(PlayStatus.IN_PROGRESS, day2.status());
 
         var day1Clubs = day1.rows().stream().map(GridData.ClubInfo::id).toList();
-        var day1Cols = day1.cols().stream().map(GridData.ColumnSpec::key).toList();
+        boolean day1HasEngland = day1.cols().stream().anyMatch(GridCriteria::isEngland);
+        boolean day2HasEngland = day2.cols().stream().anyMatch(GridCriteria::isEngland);
         day2.rows().forEach(c -> assertFalse(day1Clubs.contains(c.id()), "Day 2 must not reuse Day 1 club " + c.name()));
-        day2.cols().forEach(c -> assertFalse(day1Cols.contains(c.key()), "Day 2 must not reuse Day 1 col " + c.key()));
+        assertFalse(day1HasEngland && day2HasEngland, "England must not appear two days in a row");
     }
 
     @Test

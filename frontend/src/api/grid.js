@@ -51,17 +51,25 @@ export function isValidGridStats(data) {
     (data.bestRarityScore === null || integer(data.bestRarityScore, 0))
 }
 
-function refreshSession() {
-  globalThis.window?.dispatchEvent(new Event('prismaxi-session-refresh'))
-}
-
 let cachedCsrf = null
+const refreshedKeys = new Set()
 
 export function clearGridCsrfCache() {
   cachedCsrf = null
 }
 
-async function fetchCsrfToken(signal, { forceRefresh = false } = {}) {
+export function resetGridSessionRefreshGuard() {
+  refreshedKeys.clear()
+}
+
+function refreshSessionOnce(key) {
+  if (refreshedKeys.has(key)) return false
+  refreshedKeys.add(key)
+  globalThis.window?.dispatchEvent(new Event('prismaxi-session-refresh'))
+  return true
+}
+
+async function fetchCsrfToken(signal, { forceRefresh = false, refreshKey = null } = {}) {
   if (!forceRefresh && cachedCsrf) return cachedCsrf
   let res, csrf
   try {
@@ -72,7 +80,7 @@ async function fetchCsrfToken(signal, { forceRefresh = false } = {}) {
   }
   if (!res.ok) {
     cachedCsrf = null
-    if ([401, 403].includes(res.status)) refreshSession()
+    if (refreshKey && [401, 403].includes(res.status)) refreshSessionOnce(refreshKey)
     throw new GridError('Không xác nhận được phiên đăng nhập. Vui lòng thử lại.', { status: res.status })
   }
   try { csrf = await res.json() }
@@ -96,9 +104,10 @@ async function request(path, {
   const headers = { Accept: 'application/json' }
   if (accountId != null) headers['X-PrismaXI-Account-ID'] = String(accountId)
 
+  const refreshKey = omitCredentials ? null : `${accountId ?? 'anon'}:${method}:${path}`
   const isMutation = method !== 'GET'
   if (isMutation) {
-    const csrf = await fetchCsrfToken(signal, { forceRefresh: _retriedCsrf })
+    const csrf = await fetchCsrfToken(signal, { forceRefresh: _retriedCsrf, refreshKey })
     headers[csrf.headerName] = csrf.token
     if (body !== undefined) headers['Content-Type'] = 'application/json'
   }
@@ -128,14 +137,18 @@ async function request(path, {
 
   if (!response.ok) {
     const code = payload?.code || ''
-    if (response.status === 401 || code === 'SESSION_CHANGED') {
+    // Public /info (omitCredentials) MUST NEVER refresh session on 401/403/404.
+    // Authenticated endpoints refresh at most once per (accountId, method, path).
+    if (!omitCredentials && (response.status === 401 || response.status === 403 || code === 'SESSION_CHANGED')) {
       cachedCsrf = null
-      refreshSession()
+      refreshSessionOnce(refreshKey)
     }
     const message = payload?.message
       || (response.status === 404 ? 'Tính năng Lưới cầu thủ 3×3 chưa được bật.' : 'Không thể xử lý yêu cầu Lưới cầu thủ.')
     throw new GridError(message, { status: response.status, code })
   }
+
+  if (refreshKey) refreshedKeys.delete(refreshKey)
   return payload
 }
 

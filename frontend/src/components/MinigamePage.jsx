@@ -14,6 +14,7 @@ import {
 import {
   clearGridInfoCache,
   gridHubSummary,
+  isGridFeatureUnavailableStatus,
   readGridInfoCache,
   resolveGridHubState,
   writeGridInfoCache,
@@ -131,15 +132,15 @@ function Hub({ account, source, wordleInfo, cachedWordleInfo, gridInfo, cachedGr
   const showWordleSlot = wordleHub.mode !== 'hidden'
   const showGridSlot = gridHub.mode !== 'hidden'
   const showMultiToday = showWordleSlot || showGridSlot
-  const wordleDisabled = wordleInfo.status === 'disabled'
-  const gridDisabled = gridInfo.status === 'disabled'
-  const [wordle, setWordle] = useState(() => ({ data: null, loading: Boolean(account?.id) && !wordleDisabled, error: '' }))
+  const wordleEnabled = wordleInfo.status === 'enabled'
+  const gridEnabled = gridInfo.status === 'enabled'
+  const [wordle, setWordle] = useState(() => ({ data: null, loading: Boolean(account?.id) && wordleEnabled, error: '' }))
   const [wordleReload, setWordleReload] = useState(0)
-  const [grid, setGrid] = useState(() => ({ data: null, loading: Boolean(account?.id) && !gridDisabled, error: '' }))
+  const [grid, setGrid] = useState(() => ({ data: null, loading: Boolean(account?.id) && gridEnabled, error: '' }))
   const [gridReload, setGridReload] = useState(0)
 
   useEffect(() => {
-    if (!account?.id || wordleDisabled) {
+    if (!account?.id || !wordleEnabled) {
       setWordle({ data: null, loading: false, error: '' })
       return undefined
     }
@@ -153,13 +154,13 @@ function Hub({ account, source, wordleInfo, cachedWordleInfo, gridInfo, cachedGr
       })
       .catch(failure => {
         if (controller.signal.aborted) return
-        setWordle({ data: null, loading: false, error: failure.status === 404 ? '' : failure.message })
+        setWordle({ data: null, loading: false, error: isGridFeatureUnavailableStatus(failure.status) ? '' : failure.message })
       })
     return () => controller.abort()
-  }, [account?.id, wordleDisabled, wordleReload])
+  }, [account?.id, wordleEnabled, wordleReload])
 
   useEffect(() => {
-    if (!account?.id || gridDisabled) {
+    if (!account?.id || !gridEnabled) {
       setGrid({ data: null, loading: false, error: '' })
       return undefined
     }
@@ -173,10 +174,10 @@ function Hub({ account, source, wordleInfo, cachedWordleInfo, gridInfo, cachedGr
       })
       .catch(failure => {
         if (controller.signal.aborted) return
-        setGrid({ data: null, loading: false, error: failure.status === 404 ? '' : failure.message })
+        setGrid({ data: null, loading: false, error: isGridFeatureUnavailableStatus(failure.status) ? '' : failure.message })
       })
     return () => controller.abort()
-  }, [account?.id, gridDisabled, gridReload])
+  }, [account?.id, gridEnabled, gridReload])
 
   const game = daily.game
   const legacyStatus = !account ? 'Đăng nhập để chơi thử thách hằng ngày.' : daily.loading ? 'Đang kiểm tra tiến trình hôm nay…' :
@@ -498,7 +499,7 @@ export default function MinigamePage({ account, authLoading, authError, route, t
       })
       .catch(failure => {
         if (controller.signal.aborted) return
-        if (failure.status === 404) {
+        if (isGridFeatureUnavailableStatus(failure.status)) {
           clearWordleInfoCache()
           setCachedWordleInfo(null)
           setWordleInfo({ status: 'disabled', data: null, error: '' })
@@ -523,7 +524,7 @@ export default function MinigamePage({ account, authLoading, authError, route, t
       })
       .catch(failure => {
         if (controller.signal.aborted) return
-        if (failure.status === 404) {
+        if (isGridFeatureUnavailableStatus(failure.status)) {
           clearGridInfoCache()
           setCachedGridInfo(null)
           setGridInfo({ status: 'disabled', data: null, error: '' })
