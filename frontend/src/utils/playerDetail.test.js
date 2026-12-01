@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { effectiveStat, matchRating, matchResult, matchState, seasonSummary } from './playerDetail.js'
@@ -61,7 +62,7 @@ test('manual participation keeps an ungraded appearance separate from a DNP', ()
   assert.equal(seasonSummary([played, dnp]).totalMinutes, null)
 })
 
-test('seasonSummary excludes PROVISIONAL_FPL rows so provisional matches never inflate season totals', () => {
+test('seasonSummary includes PROVISIONAL_FPL rows in totals while keeping averageRating to rated matches', () => {
   const confirmed = {
     match: finished, clubId: 10, dataStatus: 'CONFIRMED',
     stats: { participationStatus: 'PLAYED', minutes: 90, goals: 1, assists: 0, yellowCards: 0, redCards: 0, rating: '8.0' },
@@ -71,9 +72,25 @@ test('seasonSummary excludes PROVISIONAL_FPL rows so provisional matches never i
     stats: { participationStatus: 'PLAYED', minutes: 90, goals: 2, assists: 1, yellowCards: 0, redCards: 0, rating: null },
   }
   const summary = seasonSummary([confirmed, provisional])
-  assert.equal(summary.appearances, 1)
-  assert.equal(summary.totalMinutes, 90)
-  assert.equal(summary.goals, 1)
-  assert.equal(summary.assists, 0)
+  assert.equal(summary.appearances, 2)
+  assert.equal(summary.totalMinutes, 180)
+  assert.equal(summary.goals, 3)
+  assert.equal(summary.assists, 1)
   assert.equal(summary.averageRating, 8.0)
+  assert.equal(summary.ratedMatches.length, 1)
+})
+
+test('PlayerMatchRow shows W/D/L result for PROVISIONAL_FPL matches with no provisional label', () => {
+  const provisionalLoss = {
+    match: { id: 1000560655, matchweek: 12, status: 'FINISHED', homeClubId: 66, awayClubId: 402, homeGoals: 0, awayGoals: 4 },
+    clubId: 66,
+    dataStatus: 'PROVISIONAL_FPL',
+    stats: { participationStatus: 'PLAYED', minutes: 90, goals: 0, assists: 0, yellowCards: 0, redCards: 0, rating: null },
+  }
+  assert.equal(matchResult(provisionalLoss), 'L')
+
+  const rowSource = readFileSync(new URL('../components/player/PlayerMatchRow.jsx', import.meta.url), 'utf8')
+  assert.ok(!rowSource.includes('pd-res-prov'), 'PlayerMatchRow must not use pd-res-prov')
+  assert.ok(!rowSource.includes('Tạm'), 'PlayerMatchRow must not render "Tạm"')
+  assert.ok(!rowSource.includes('PROVISIONAL_FPL'), 'PlayerMatchRow must not branch on PROVISIONAL_FPL')
 })

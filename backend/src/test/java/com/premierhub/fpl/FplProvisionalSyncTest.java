@@ -490,12 +490,12 @@ class FplProvisionalSyncTest {
                 .andExpect(jsonPath("$[0].stats.minutes", greaterThan(0)))
                 .andExpect(jsonPath("$[0].stats.extra.bps", notNullValue()));
 
-        // Season profile totals MUST NOT include provisional match!
+        // Season profile totals include finished provisional match (rating remains null until confirmed)
         PlayerSeasonProfileResponse profile = profileService.seasonProfile(wirtzId, 2026);
-        assertEquals(0, profile.totals().appearances());
-        assertEquals(0, profile.totals().clubFinishedMatches());
-        assertEquals(0, profile.totals().minutes());
-        assertEquals(0, profile.totals().goals());
+        assertEquals(1, profile.totals().appearances());
+        assertEquals(1, profile.totals().clubFinishedMatches());
+        assertTrue(profile.totals().minutes() > 0);
+        assertTrue(profile.totals().goals() >= 1);
         assertNull(profile.totals().averageRating());
 
         // 3) CONFIRMED state once manual stats are imported

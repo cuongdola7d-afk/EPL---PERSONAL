@@ -428,15 +428,6 @@
 .pd-res-D { background: linear-gradient(160deg, #8796a0, #5f6f78); }
 .pd-res-L { background: linear-gradient(160deg, #f07a72, #d0413a); }
 .pd-res-U { background: var(--pd-chip); color: var(--pd-muted); box-shadow: none; }
-.pd-res-prov {
-  background: var(--pd-prov-soft);
-  color: var(--pd-prov);
-  border: 1px solid var(--pd-prov-border);
-  box-shadow: none;
-  font-size: .76rem;
-  font-weight: 800;
-  letter-spacing: .01em;
-}
 
 .pd-mmain { min-width: 0; }
 .pd-mmain > b { display: block; font-size: .93rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

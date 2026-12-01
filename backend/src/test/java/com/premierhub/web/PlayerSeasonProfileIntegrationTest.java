@@ -384,4 +384,37 @@ class PlayerSeasonProfileIntegrationTest {
         mockMvc.perform(get("/api/players/999999/season-profile").param("season", "2026"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void seasonTotalsIncludeProvisionalFplMatchesWithoutDoubleCountingConfirmedMatches() throws Exception {
+        // Player 9105 has 2 confirmed matches (95001, 95002): 180m, 2 goals, 0 assists, avg rating 6.8, xG=0.80, xA=0.20.
+        // 1) Add provisional FPL row on FINISHED fixture 95008 (GW8, 3-1, no manual stats yet) -> must be included!
+        jdbc.update("""
+                INSERT INTO fpl_provisional_player_stats
+                (fixture_id, player_id, league_id, season_year, club_id, minutes, goals, assists,
+                 yellow_cards, red_cards, starts, clean_sheets, goals_conceded, own_goals,
+                 penalties_saved, penalties_missed, saves, bonus, bps,
+                 clearances_blocks_interceptions, recoveries, tackles, defensive_contribution,
+                 expected_goals, expected_assists, expected_goal_involvements, expected_goals_conceded,
+                 influence, creativity, threat, ict_index, fpl_status, fetched_at)
+                VALUES
+                  (95008, 9105, 39, 2026, 9001, 90, 1, 2, 1, 0, 1, 0, 1, 0, 0, 0, 0, 2, 30, 1, 3, 2, 6, 0.75, 0.50, 1.25, 1.00, 35.0, 25.0, 40.0, 10.0, 'PROVISIONAL', CURRENT_TIMESTAMP),
+                  (95001, 9105, 39, 2026, 9001, 90, 5, 5, 0, 0, 1, 1, 0, 0, 0, 0, 0, 3, 50, 1, 2, 1, 4, 2.00, 2.00, 4.00, 0.00, 50.0, 50.0, 50.0, 15.0, 'PROVISIONAL', CURRENT_TIMESTAMP)
+                """);
+        // 2) Fixture 95001 already has manual_fixture_player_stats for 9105 -> the provisional row (5g, 5a) must NOT be double-counted!
+
+        mockMvc.perform(get("/api/players/9105/season-profile").param("season", "2026"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totals.appearances").value(3))
+                .andExpect(jsonPath("$.totals.clubFinishedMatches").value(7))
+                .andExpect(jsonPath("$.totals.minutes").value(270))
+                .andExpect(jsonPath("$.totals.goals").value(3))
+                .andExpect(jsonPath("$.totals.assists").value(2))
+                .andExpect(jsonPath("$.totals.yellowCards").value(1))
+                .andExpect(jsonPath("$.totals.averageRating").value(6.8))
+                .andExpect(jsonPath("$.totals.ratedMatches").value(2))
+                .andExpect(jsonPath("$.totals.expectedGoals").value(1.55))
+                .andExpect(jsonPath("$.totals.expectedAssists").value(0.7))
+                .andExpect(jsonPath("$.teamContribution.teamGoals").value(15));
+    }
 }

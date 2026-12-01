@@ -172,7 +172,7 @@ test('normalizePlayerTab and rate formatters handle legacy season tab and null i
   assert.equal(formatPerMatch(null, 9), null)
 })
 
-test('formatFormDetail labels PROVISIONAL_FPL unrated match cleanly', () => {
+test('formatFormDetail treats PROVISIONAL_FPL unrated match like any unrated match', () => {
   const provisionalRow = {
     clubId: 1,
     dataStatus: 'PROVISIONAL_FPL',
@@ -192,5 +192,6 @@ test('formatFormDetail labels PROVISIONAL_FPL unrated match cleanly', () => {
   assert.equal(series.items[0].rating, null)
   const detail = formatFormDetail(series.items[0])
   assert.equal(detail.headline, 'GW11 · Liverpool FC 4–0 Manchester United FC')
-  assert.match(detail.suffix, /số liệu tạm \(FPL\) · 2 bàn · 1 kiến tạo/)
+  assert.match(detail.suffix, /chưa được chấm điểm · 2 bàn · 1 kiến tạo/)
+  assert.doesNotMatch(detail.suffix, /tạm/i)
 })

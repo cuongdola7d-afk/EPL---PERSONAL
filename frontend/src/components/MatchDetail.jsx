@@ -735,11 +735,9 @@ function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đ
         {season === 2026 ? <MatchKickoff match={match} season={season} /> : <time dateTime={match.date}>{dateLabel(match.date)}</time>}
         <MatchStatus status={match.status} liveState={effectiveLiveState} detail />
       </div>
-      {isProvisional && provisionalTime && (
+      {isProvisional && provisionalTime && (display.isLive || match.status !== 'FINISHED') && (
         <p className="mx-prov-updated">
-          {display.isLive || match.status !== 'FINISHED'
-            ? `Chỉ số cầu thủ cập nhật lúc ${provisionalTime} · tự làm mới mỗi 2 phút`
-            : `Chỉ số cầu thủ cập nhật lúc ${provisionalTime}`}
+          {`Chỉ số cầu thủ cập nhật lúc ${provisionalTime} · tự làm mới mỗi 2 phút`}
         </p>
       )}
       <div className="mx-detail-score"><div className="mx-detail-club"><ClubCrest name={match.homeClub} large />

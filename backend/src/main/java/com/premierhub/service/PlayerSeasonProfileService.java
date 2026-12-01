@@ -88,26 +88,36 @@ public class PlayerSeasonProfileService {
                 WHERE f.league_id = ? AND f.season_year = ?
                   AND f.status = 'FINISHED'
                   AND mem.player_id = ?
-                  AND EXISTS (
-                      SELECT 1
-                      FROM manual_fixture_player_stats ms
-                      JOIN manual_player_memberships ms_mem
-                        ON ms_mem.league_id = ms.league_id
-                       AND ms_mem.season_year = ms.season_year
-                       AND ms_mem.player_id = ms.player_id
-                       AND ms_mem.club_id = ms.club_id
-                       AND ms_mem.start_date <= f.match_date
-                       AND (ms_mem.end_date IS NULL OR ms_mem.end_date > f.match_date)
-                      WHERE ms.fixture_id = f.id
-                        AND ms.league_id = f.league_id
-                        AND ms.season_year = f.season_year
-                        AND ms.club_id IN (f.home_club_id, f.away_club_id)
+                  AND (
+                      EXISTS (
+                          SELECT 1
+                          FROM manual_fixture_player_stats ms
+                          JOIN manual_player_memberships ms_mem
+                            ON ms_mem.league_id = ms.league_id
+                           AND ms_mem.season_year = ms.season_year
+                           AND ms_mem.player_id = ms.player_id
+                           AND ms_mem.club_id = ms.club_id
+                           AND ms_mem.start_date <= f.match_date
+                           AND (ms_mem.end_date IS NULL OR ms_mem.end_date > f.match_date)
+                          WHERE ms.fixture_id = f.id
+                            AND ms.league_id = f.league_id
+                            AND ms.season_year = f.season_year
+                            AND ms.club_id IN (f.home_club_id, f.away_club_id)
+                      )
+                      OR EXISTS (
+                          SELECT 1
+                          FROM fpl_provisional_player_stats fp
+                          WHERE fp.fixture_id = f.id
+                            AND fp.league_id = f.league_id
+                            AND fp.season_year = f.season_year
+                            AND fp.club_id IN (f.home_club_id, f.away_club_id)
+                      )
                   )
                 """, (rs, row) -> new ClubContext(toInt(rs.getObject("finished_matches")),
                 toInt(rs.getObject("team_goals"))), FootballQueries.LEAGUE_ID, 2026, playerId)
                 .stream().findFirst().orElse(new ClubContext(0, 0));
 
-        List<PlayedRow> playedRows = jdbc.query("""
+        List<PlayedRow> playedRows = new ArrayList<>(jdbc.query("""
                 SELECT m.minutes, m.goals, m.assists, m.yellow_cards, m.red_cards, m.rating,
                        e.fixture_id AS extra_fixture_id,
                        e.expected_goals, e.expected_assists, e.tackles,
@@ -153,7 +163,50 @@ public class PlayerSeasonProfileService {
                 rs.getObject("clean_sheets", Integer.class),
                 rs.getObject("bps", Integer.class),
                 rs.getObject("bonus", Integer.class)
-        ), FootballQueries.LEAGUE_ID, 2026, playerId);
+        ), FootballQueries.LEAGUE_ID, 2026, playerId));
+
+        playedRows.addAll(jdbc.query("""
+                SELECT fp.minutes, fp.goals, fp.assists, fp.yellow_cards, fp.red_cards,
+                       fp.expected_goals, fp.expected_assists, fp.tackles,
+                       fp.clearances_blocks_interceptions, fp.recoveries,
+                       fp.saves, fp.goals_conceded, fp.clean_sheets, fp.bps, fp.bonus
+                FROM fpl_provisional_player_stats fp
+                JOIN fixtures f
+                  ON f.id = fp.fixture_id
+                 AND f.league_id = fp.league_id
+                 AND f.season_year = fp.season_year
+                WHERE fp.league_id = ? AND fp.season_year = ?
+                  AND fp.player_id = ?
+                  AND f.status = 'FINISHED'
+                  AND fp.minutes > 0
+                  AND fp.club_id IN (f.home_club_id, f.away_club_id)
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM manual_fixture_player_stats ms
+                      WHERE ms.fixture_id = fp.fixture_id
+                        AND ms.league_id = fp.league_id
+                        AND ms.season_year = fp.season_year
+                        AND ms.player_id = fp.player_id
+                  )
+                """, (rs, row) -> new PlayedRow(
+                rs.getObject("minutes", Integer.class),
+                rs.getObject("goals", Integer.class),
+                rs.getObject("assists", Integer.class),
+                rs.getObject("yellow_cards", Integer.class),
+                rs.getObject("red_cards", Integer.class),
+                null,
+                true,
+                rs.getBigDecimal("expected_goals"),
+                rs.getBigDecimal("expected_assists"),
+                rs.getObject("tackles", Integer.class),
+                rs.getObject("clearances_blocks_interceptions", Integer.class),
+                rs.getObject("recoveries", Integer.class),
+                rs.getObject("saves", Integer.class),
+                rs.getObject("goals_conceded", Integer.class),
+                rs.getObject("clean_sheets", Integer.class),
+                rs.getObject("bps", Integer.class),
+                rs.getObject("bonus", Integer.class)
+        ), FootballQueries.LEAGUE_ID, 2026, playerId));
 
         Totals totals = aggregateTotals(playedRows, clubContext.finishedMatches());
 

@@ -183,9 +183,7 @@ function PlayerMatchSheet({ player, club, season, evidenceStatus, isProvisional 
             Xem hồ sơ cầu thủ ›
           </a>
           <p className="mx-sh-src">
-            {isProvisional
-              ? 'Số liệu tạm tính · Chờ xác nhận rating sau trận'
-              : 'Rating: Sofascore · Chỉ số mở rộng: Fantasy Premier League'}
+            Rating: Sofascore · Chỉ số mở rộng: Fantasy Premier League
           </p>
         </div>
       </div>
