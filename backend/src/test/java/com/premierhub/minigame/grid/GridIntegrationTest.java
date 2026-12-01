@@ -31,6 +31,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -48,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "premierhub.auth-proxy.enabled=false",
         "PREMIERHUB_GOOGLE_CLIENT_ID=",
         "PREMIERHUB_GOOGLE_CLIENT_SECRET=",
+        "PREMIERHUB_CORS_ALLOWED_ORIGINS=https://prismaxi.vercel.app",
         "logging.level.root=WARN",
         "debug=false"
 })
@@ -389,5 +391,51 @@ class GridIntegrationTest {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    void allowsCorsPreflightAndPostFromAllowedOriginAndRejectsUnlistedOrigin() throws Exception {
+        String allowedOrigin = "https://prismaxi.vercel.app";
+
+        // Preflight OPTIONS for POST /today/guesses
+        mvc.perform(options(API + "/today/guesses")
+                        .header("Origin", allowedOrigin)
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "Content-Type, X-CSRF-TOKEN, X-PrismaXI-Account-ID"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", allowedOrigin))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+
+        // Preflight OPTIONS for POST /today/give-up
+        mvc.perform(options(API + "/today/give-up")
+                        .header("Origin", allowedOrigin)
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "X-CSRF-TOKEN, X-PrismaXI-Account-ID"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", allowedOrigin))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+
+        // Actual POST /today/guesses from allowed origin must succeed (not 403 Invalid CORS request)
+        mvc.perform(post(API + "/today/guesses")
+                        .header("Origin", allowedOrigin)
+                        .header("X-PrismaXI-Account-ID", "101")
+                        .with(user("a@example.test").roles("USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"playerId\":" + outsideClubPlayerId + "}"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", allowedOrigin))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+
+        // Unlisted origin must be rejected with 403
+        mvc.perform(post(API + "/today/guesses")
+                        .header("Origin", "https://evil.example")
+                        .header("X-PrismaXI-Account-ID", "101")
+                        .with(user("a@example.test").roles("USER"))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"playerId\":" + outsideClubPlayerId + "}"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 }
