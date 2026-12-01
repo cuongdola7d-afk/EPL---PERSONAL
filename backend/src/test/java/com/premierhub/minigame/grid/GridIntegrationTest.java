@@ -89,27 +89,31 @@ class GridIntegrationTest {
                 + "(1,'Arsenal FC','London'),"
                 + "(2,'Liverpool FC','Liverpool'),"
                 + "(3,'Manchester City FC','Manchester'),"
-                + "(4,'Chelsea FC','London')");
-        jdbc.update("INSERT INTO season_clubs VALUES (39,2026,1),(39,2026,2),(39,2026,3),(39,2026,4)");
+                + "(4,'Chelsea FC','London'),"
+                + "(5,'Tottenham Hotspur FC','London'),"
+                + "(6,'Newcastle United FC','Newcastle'),"
+                + "(7,'Fulham FC','London')");
+        jdbc.update("INSERT INTO season_clubs VALUES (39,2026,1),(39,2026,2),(39,2026,3),(39,2026,4),(39,2026,5),(39,2026,6),(39,2026,7)");
 
-        // Populate clubs 1, 2, 3 with 3 nationalities (England, France, Brazil) x 2 players each
-        // Club 4 gets only 1 player so Club 4 can never be selected as a row -> great for NOT_IN_CLUBS test!
+        // Populate clubs 1..6 with 6 nationalities x 3 players each so day 1 and day 2 have disjoint clubs & columns
+        // Club 7 gets only 1 player so Club 7 can never be selected as a row -> great for NOT_IN_CLUBS test!
         int pid = 1000;
-        for (int clubId : List.of(1, 2, 3)) {
-            addPlayer(pid++, "Eng One C" + clubId, clubId, "England", 84);
-            addPlayer(pid++, "Eng Two C" + clubId, clubId, "England", 76);
-            addPlayer(pid++, "Fra One C" + clubId, clubId, "France", 85);
-            addPlayer(pid++, "Fra Two C" + clubId, clubId, "France", 74);
-            addPlayer(pid++, "Bra One C" + clubId, clubId, "Brazil", 86);
-            addPlayer(pid++, "Bra Two C" + clubId, clubId, "Brazil", 72);
+        for (int clubId : List.of(1, 2, 3, 4, 5, 6)) {
+            for (String nat : List.of("England", "France", "Spain", "Netherlands", "Germany", "Portugal")) {
+                addPlayer(pid++, nat + " One C" + clubId, clubId, nat, 84);
+                addPlayer(pid++, nat + " Two C" + clubId, clubId, nat, 76);
+                addPlayer(pid++, nat + " Three C" + clubId, clubId, nat, 72);
+            }
         }
-        // Player in Club 1 with nationality Japan (never matches England/France/Brazil/SOUTH_AMERICA)
-        mismatchNationalityPlayerId = pid++;
-        addPlayer(mismatchNationalityPlayerId, "Japan Player C1", 1, "Japan", 80);
-
-        // Player in Club 4 (never in row clubs 1,2,3)
+        // Player in Club 7 (never in row clubs 1..6)
         outsideClubPlayerId = pid++;
-        addPlayer(outsideClubPlayerId, "Outside Club Player", 4, "England", 82);
+        addPlayer(outsideClubPlayerId, "Outside Club Player", 7, "England", 82);
+
+        // Japan players in clubs 1..6 (never match any column)
+        mismatchNationalityPlayerId = pid;
+        for (int clubId : List.of(1, 2, 3, 4, 5, 6)) {
+            addPlayer(pid++, "Japan Player C" + clubId, clubId, "Japan", 80);
+        }
     }
 
     private void addPlayer(int id, String name, int clubId, String nationality, int ovr) {
@@ -195,12 +199,14 @@ class GridIntegrationTest {
                 .andExpect(jsonPath("$.today.guessCount").value(1))
                 .andExpect(jsonPath("$.today.wrongCount").value(1));
 
-        // 2. NATIONALITY_MISMATCH -> wrongCount = 2, guessCount = 2
+        // 2. NATIONALITY_MISMATCH (Japan player in puzzle's first row club) -> wrongCount = 2, guessCount = 2
+        int row0ClubId = puzzle.rows().get(0).id();
+        int japanInRow0 = mismatchNationalityPlayerId + (row0ClubId - 1);
         mvc.perform(post(API + "/today/guesses")
                         .with(user("a@example.test").roles("USER"))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"playerId\":" + mismatchNationalityPlayerId + "}"))
+                        .content("{\"playerId\":" + japanInRow0 + "}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.correct").value(false))
                 .andExpect(jsonPath("$.reason").value("NATIONALITY_MISMATCH"))
@@ -310,7 +316,7 @@ class GridIntegrationTest {
                 .andExpect(jsonPath("$.status").value("GAVE_UP"))
                 .andExpect(jsonPath("$.rarityScore").value(850))
                 .andExpect(jsonPath("$.cellSummaries.length()").value(9))
-                .andExpect(jsonPath("$.cellSummaries[0].answerCount").value(2))
+                .andExpect(jsonPath("$.cellSummaries[0].answerCount").value(3))
                 .andExpect(jsonPath("$.cellSummaries[0].samplePlayer.name").isNotEmpty());
 
         // Player B cannot guess after GAVE_UP
@@ -356,6 +362,11 @@ class GridIntegrationTest {
         assertEquals(2, day2.puzzleNumber());
         assertEquals(LocalDate.of(2026, 12, 2), day2.date());
         assertEquals(PlayStatus.IN_PROGRESS, day2.status());
+
+        var day1Clubs = day1.rows().stream().map(GridData.ClubInfo::id).toList();
+        var day1Cols = day1.cols().stream().map(GridData.ColumnSpec::key).toList();
+        day2.rows().forEach(c -> assertFalse(day1Clubs.contains(c.id()), "Day 2 must not reuse Day 1 club " + c.name()));
+        day2.cols().forEach(c -> assertFalse(day1Cols.contains(c.key()), "Day 2 must not reuse Day 1 col " + c.key()));
     }
 
     @Test

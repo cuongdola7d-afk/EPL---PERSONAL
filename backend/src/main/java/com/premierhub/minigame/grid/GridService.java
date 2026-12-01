@@ -271,7 +271,14 @@ public class GridService {
             var clubs = repository.loadSeasonClubs();
             var candidates = repository.loadCandidatesOnDate(puzzleDate);
             var recent = repository.recentSignatures(puzzleDate, LOOKBACK_DAYS);
-            var generated = GridPuzzleGenerator.generate(puzzleDate, clubs, candidates, recent)
+            Set<Integer> yesterdayClubs = new HashSet<>();
+            Set<String> yesterdayCols = new HashSet<>();
+            repository.findPuzzleByDate(puzzleDate.minusDays(1)).ifPresent(prev -> {
+                prev.rows().forEach(c -> yesterdayClubs.add(c.id()));
+                prev.cols().forEach(c -> yesterdayCols.add(c.key()));
+            });
+            var generated = GridPuzzleGenerator.generate(
+                            puzzleDate, clubs, candidates, recent, yesterdayClubs, yesterdayCols)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "INSUFFICIENT_DATA"));
 
             int puzzleNumber = repository.nextPuzzleNumber();

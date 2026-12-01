@@ -4,6 +4,7 @@ export function parseMinigameRoute(hash) {
   if (hash === '#minigame') return { mode: null }
   if (hash === '#minigame/higher') return { game: 'HIGHER', mode: null }
   if (hash === '#minigame/wordle' || hash.startsWith('#minigame/wordle?')) return { game: 'WORDLE', mode: null }
+  if (hash === '#minigame/grid' || hash.startsWith('#minigame/grid?')) return { game: 'GRID', mode: null }
   const match = /^#minigame\/guess\/(daily|practice)$/.exec(hash)
   return match ? { mode: match[1].toUpperCase() } : null
 }

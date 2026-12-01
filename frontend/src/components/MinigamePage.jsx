@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchGuessHistory, fetchGuessInfo, fetchGuessLeaderboard, fetchGuessPlayers } from '../api/playerGuess.js'
 import { fetchWordleInfo, fetchWordleToday } from '../api/wordle.js'
+import { fetchGridInfo, fetchGridToday } from '../api/grid.js'
 import usePlayerGuessGame from '../hooks/usePlayerGuessGame.js'
 import { formatCountdown, gameHash, isFinished, remainingSeconds } from '../minigame/playerGuess.js'
 import {
@@ -10,8 +11,16 @@ import {
   wordleHubSummary,
   writeWordleInfoCache,
 } from '../minigame/wordle.js'
+import {
+  clearGridInfoCache,
+  gridHubSummary,
+  readGridInfoCache,
+  resolveGridHubState,
+  writeGridInfoCache,
+} from '../minigame/grid.js'
 import { matchesPlayerSearch } from '../utils/playerSort.js'
 import { getInitials } from '../utils/initials.js'
+import GridGame from './GridGame.jsx'
 import HigherLowerGame from './HigherLowerGame.jsx'
 import WordleGame from './WordleGame.jsx'
 import FlagIcon from './FlagIcon.jsx'
@@ -107,17 +116,27 @@ function ModePicker({ account, source, onClose }) {
     </a>)}
   </Sheet>
 }
-function Hub({ account, source, wordleInfo, cachedWordleInfo, onRefresh, onPick }) {
+function Hub({ account, source, wordleInfo, cachedWordleInfo, gridInfo, cachedGridInfo, onRefresh, onPick }) {
   const daily = usePlayerGuessGame(account?.id, 'DAILY')
   const wordleHub = resolveWordleHubState({
     infoStatus: wordleInfo.status,
     cachedInfo: cachedWordleInfo,
     infoData: wordleInfo.data,
   })
+  const gridHub = resolveGridHubState({
+    infoStatus: gridInfo.status,
+    cachedInfo: cachedGridInfo,
+    infoData: gridInfo.data,
+  })
   const showWordleSlot = wordleHub.mode !== 'hidden'
+  const showGridSlot = gridHub.mode !== 'hidden'
+  const showMultiToday = showWordleSlot || showGridSlot
   const wordleDisabled = wordleInfo.status === 'disabled'
+  const gridDisabled = gridInfo.status === 'disabled'
   const [wordle, setWordle] = useState(() => ({ data: null, loading: Boolean(account?.id) && !wordleDisabled, error: '' }))
   const [wordleReload, setWordleReload] = useState(0)
+  const [grid, setGrid] = useState(() => ({ data: null, loading: Boolean(account?.id) && !gridDisabled, error: '' }))
+  const [gridReload, setGridReload] = useState(0)
 
   useEffect(() => {
     if (!account?.id || wordleDisabled) {
@@ -139,34 +158,62 @@ function Hub({ account, source, wordleInfo, cachedWordleInfo, onRefresh, onPick 
     return () => controller.abort()
   }, [account?.id, wordleDisabled, wordleReload])
 
+  useEffect(() => {
+    if (!account?.id || gridDisabled) {
+      setGrid({ data: null, loading: false, error: '' })
+      return undefined
+    }
+    const controller = new AbortController()
+    setGrid(prev => ({ ...prev, loading: true, error: '' }))
+    fetchGridToday(account.id, controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setGrid({ data, loading: false, error: '' })
+        }
+      })
+      .catch(failure => {
+        if (controller.signal.aborted) return
+        setGrid({ data: null, loading: false, error: failure.status === 404 ? '' : failure.message })
+      })
+    return () => controller.abort()
+  }, [account?.id, gridDisabled, gridReload])
+
   const game = daily.game
   const legacyStatus = !account ? 'Đăng nhập để chơi thử thách hằng ngày.' : daily.loading ? 'Đang kiểm tra tiến trình hôm nay…' :
     isFinished(game) ? `Hôm nay bạn đã chơi xong: ${game.finalScore} điểm. Hẹn gặp lại ngày mai.` : game ? 'Bạn đang chơi dở. Tiếp tục để hoàn thành ván hôm nay.' : 'Mọi người nhận cùng một cầu thủ bí ẩn. Mỗi tài khoản có một ván mỗi ngày.'
   const compactGuessStatus = !account ? 'Đăng nhập để chơi' : daily.loading ? 'Đang kiểm tra tiến trình hôm nay…' :
     isFinished(game) ? `Đã xong · ${game.finalScore} điểm` : game ? 'Đang chơi dở' : 'Chưa chơi'
   const wdSummary = wordleHubSummary(account, wordle, wordleHub.data)
+  const grSummary = gridHubSummary(account, grid, gridHub.data)
   const freshWordleClock = wordle.data
     ? { serverTime: wordle.data.serverTime, nextDailyAt: wordle.data.nextAt }
+    : null
+  const freshGridClock = grid.data
+    ? { serverTime: grid.data.serverTime, nextDailyAt: grid.data.nextAt }
     : null
   const infoWordleClock = wordleInfo.data
     ? { serverTime: wordleInfo.data.serverTime, nextDailyAt: wordleInfo.data.nextAt }
     : null
-  const clockSource = freshWordleClock ?? daily.current ?? source ?? infoWordleClock
+  const infoGridClock = gridInfo.data
+    ? { serverTime: gridInfo.data.serverTime, nextDailyAt: gridInfo.data.nextAt }
+    : null
+  const clockSource = freshWordleClock ?? freshGridClock ?? daily.current ?? source ?? infoWordleClock ?? infoGridClock
   const handleExpire = () => {
     daily.refresh()
     setWordleReload(value => value + 1)
+    setGridReload(value => value + 1)
     onRefresh()
   }
 
   return <>
     <section className="mg-hero"><svg className="mg-deco" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><circle cx="100" cy="100" r="80" /><circle cx="100" cy="100" r="46" /><circle cx="100" cy="100" r="6" /><path d="M100 20v160" /></svg>
       <p className="mg-eyebrow">PRISMAXI / PLAY</p><h1>Minigame</h1><p>Chơi vui, thử trí nhớ bóng đá của bạn và leo bảng xếp hạng riêng của từng trò.</p></section>
-    {showWordleSlot ? (
+    {showMultiToday ? (
       <div className="mg-daily">
         <div className="mg-today-wrap">
           <h3>Thử thách hôm nay</h3>
           <div className="mg-today">
-            {wordleHub.mode === 'skeleton' ? (
+            {showWordleSlot && (wordleHub.mode === 'skeleton' ? (
               <div className="mg-tg mg-tg-skeleton" aria-hidden="true">
                 <span className="mg-mode-icon mg-skel-fill" />
                 <div className="mg-tg-copy">
@@ -184,7 +231,28 @@ function Hub({ account, source, wordleInfo, cachedWordleInfo, onRefresh, onPick 
                 </div>
                 <a href="#minigame/wordle">{wdSummary.actionLabel} <span aria-hidden="true">→</span></a>
               </div>
-            )}
+            ))}
+            {showGridSlot && (gridHub.mode === 'skeleton' ? (
+              <div className="mg-tg mg-tg-skeleton" aria-hidden="true">
+                <span className="mg-mode-icon mg-skel-fill" />
+                <div className="mg-tg-copy">
+                  <span className="mg-skel-line mg-skel-line-title" />
+                  <span className="mg-skel-line mg-skel-line-sub" />
+                </div>
+                <span className="mg-skel-line mg-skel-line-cta" />
+              </div>
+            ) : (
+              <div className="mg-tg">
+                <span className="mg-mode-icon mg-mode-gr" aria-hidden="true">
+                  <span className="mg-mode-gr-dots"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
+                </span>
+                <div className="mg-tg-copy">
+                  <b>{grSummary.title}</b>
+                  <span className={grSummary.statusDone ? 'mg-tg-done' : ''}>{grSummary.statusText}</span>
+                </div>
+                <a href="#minigame/grid">{grSummary.actionLabel} <span aria-hidden="true">→</span></a>
+              </div>
+            ))}
             <div className="mg-tg">
               <span className="mg-mode-icon">?</span>
               <div className="mg-tg-copy">
@@ -202,7 +270,7 @@ function Hub({ account, source, wordleInfo, cachedWordleInfo, onRefresh, onPick 
         <div className="mg-daily-clock"><span>Câu hỏi mới sau</span><Countdown source={daily.current ?? source} onExpire={() => { daily.refresh(); onRefresh() }} /></div></div>
     )}
     <ErrorBox message={daily.error} onRetry={daily.refresh} disabled={daily.loading} retryLabel="Kiểm tra tiến trình" />
-    <h2 className="mg-section-title">Chọn trò chơi</h2><div className={`mg-game-grid${showWordleSlot ? ' mg-game-grid-4' : ''}`}>
+    <h2 className="mg-section-title">Chọn trò chơi</h2><div className={`mg-game-grid${showMultiToday ? ' mg-game-grid-4' : ''}`}>
       {wordleHub.mode === 'skeleton' ? (
         <article className="mg-game-card mg-game-card-skeleton" aria-hidden="true">
           <div className="mg-art mg-skel-fill" />
@@ -219,6 +287,33 @@ function Hub({ account, source, wordleInfo, cachedWordleInfo, onRefresh, onPick 
           <div className="mg-card-body"><h3>Wordle cầu thủ</h3><p>Đoán tên một cầu thủ Premier League trong 6 lượt. Ô xanh là đúng chữ đúng chỗ, ô vàng là có chữ nhưng sai chỗ. Mỗi ngày một tên mới.</p><a className="mg-primary" href="#minigame/wordle">Chơi ngay <Icon name="arrow" /></a></div>
         </article>
       )}
+      {gridHub.mode === 'skeleton' ? (
+        <article className="mg-game-card mg-game-card-skeleton" aria-hidden="true">
+          <div className="mg-art mg-skel-fill" />
+          <div className="mg-card-body">
+            <span className="mg-skel-line mg-skel-card-title" />
+            <span className="mg-skel-line mg-skel-card-text" />
+            <span className="mg-skel-line mg-skel-card-text mg-skel-card-text-short" />
+            <span className="mg-skel-btn mg-skel-fill" />
+          </div>
+        </article>
+      ) : gridHub.mode === 'card' && (
+        <article className="mg-game-card">
+          <div className="mg-art mg-art-grid">
+            <div className="mg-grid-mini" aria-hidden="true">
+              <i className="f" /><i /><i className="g" />
+              <i /><i className="f" /><i />
+              <i className="f" /><i className="g" /><i />
+            </div>
+            <span className="mg-badge mg-badge-new">Mới · hằng ngày</span>
+          </div>
+          <div className="mg-card-body">
+            <h3>Lưới cầu thủ 3×3</h3>
+            <p>Điền 9 cầu thủ khớp cả CLB lẫn quốc tịch. Chọn người ít ai nghĩ tới để có độ hiếm cao.</p>
+            <a className="mg-primary" href="#minigame/grid">Chơi ngay <Icon name="arrow" /></a>
+          </div>
+        </article>
+      )}
       <article className="mg-game-card">
         <div className="mg-art"><img src="/minigame/guess.svg" alt="" /><span className="mg-badge">Có thử thách hằng ngày</span></div>
         <div className="mg-card-body"><h3>Đoán cầu thủ qua gợi ý</h3><p>Bắt đầu với 100 điểm và ba gợi ý. Mở thêm gợi ý hoặc đoán, càng ít gợi ý bạn càng được nhiều điểm.</p><button className="mg-primary" onClick={onPick}>Chơi ngay <Icon name="arrow" /></button></div>
@@ -231,7 +326,7 @@ function Hub({ account, source, wordleInfo, cachedWordleInfo, onRefresh, onPick 
         <div className="mg-art"><img src="/minigame/lineup.svg" alt="" /><span className="mg-badge">Sắp ra mắt</span></div>
         <div className="mg-card-body"><h3>Đội hình bí ẩn</h3><p>Nhận diện các cầu thủ trong đội hình. Thử trí nhớ của bạn qua những gương mặt quen thuộc.</p><button className="mg-primary" disabled>Sắp ra mắt</button></div>
       </article>
-    </div><p className="mg-footnote">{showWordleSlot ? 'Đoán cầu thủ có bảng xếp hạng. Wordle cầu thủ chỉ lưu thống kê của riêng bạn. Điểm Minigame độc lập với Fantasy.' : 'Mỗi trò có bảng xếp hạng riêng. Điểm Minigame độc lập với Fantasy.'}</p>
+    </div><p className="mg-footnote">{showMultiToday ? 'Đoán cầu thủ có bảng xếp hạng. Wordle và Lưới cầu thủ 3×3 chỉ lưu thống kê của riêng bạn. Điểm Minigame độc lập với Fantasy.' : 'Mỗi trò có bảng xếp hạng riêng. Điểm Minigame độc lập với Fantasy.'}</p>
   </>
 }
 function Leaderboard({ account, revision }) {
@@ -373,10 +468,14 @@ export default function MinigamePage({ account, authLoading, authError, route, t
   const [cachedWordleInfo, setCachedWordleInfo] = useState(() => readWordleInfoCache())
   const [wordleInfo, setWordleInfo] = useState({ status: 'loading', data: null, error: '' })
   const [wordleInfoReload, setWordleInfoReload] = useState(0)
+  const [cachedGridInfo, setCachedGridInfo] = useState(() => readGridInfoCache())
+  const [gridInfo, setGridInfo] = useState({ status: 'loading', data: null, error: '' })
+  const [gridInfoReload, setGridInfoReload] = useState(0)
   const [sheet, setSheet] = useState(null)
   const isHigher = route?.game === 'HIGHER'
   const isWordle = route?.game === 'WORDLE'
-  const skipGuessInfo = isHigher || isWordle
+  const isGrid = route?.game === 'GRID'
+  const skipGuessInfo = isHigher || isWordle || isGrid
   useEffect(() => {
     if (skipGuessInfo) return undefined
     const controller = new AbortController()
@@ -385,7 +484,7 @@ export default function MinigamePage({ account, authLoading, authError, route, t
     return () => controller.abort()
   }, [reload, skipGuessInfo])
   useEffect(() => {
-    if (isHigher) return undefined
+    if (isHigher || isGrid) return undefined
     const controller = new AbortController()
     const bypassCache = reload > 0 || wordleInfoReload > 0
     setWordleInfo(prev => prev.status === 'enabled' ? prev : { status: 'loading', data: null, error: '' })
@@ -408,15 +507,41 @@ export default function MinigamePage({ account, authLoading, authError, route, t
         }
       })
     return () => controller.abort()
-  }, [isHigher, reload, wordleInfoReload])
+  }, [isHigher, isGrid, reload, wordleInfoReload])
+  useEffect(() => {
+    if (isHigher || isWordle) return undefined
+    const controller = new AbortController()
+    const bypassCache = reload > 0 || gridInfoReload > 0
+    setGridInfo(prev => prev.status === 'enabled' ? prev : { status: 'loading', data: null, error: '' })
+    fetchGridInfo(controller.signal, { bypassCache })
+      .then(data => {
+        if (!controller.signal.aborted) {
+          writeGridInfoCache(data)
+          setCachedGridInfo({ enabled: true, puzzleNumber: data.puzzleNumber ?? null, date: data.date })
+          setGridInfo({ status: 'enabled', data, error: '' })
+        }
+      })
+      .catch(failure => {
+        if (controller.signal.aborted) return
+        if (failure.status === 404) {
+          clearGridInfoCache()
+          setCachedGridInfo(null)
+          setGridInfo({ status: 'disabled', data: null, error: '' })
+        } else {
+          setGridInfo({ status: 'error', data: null, error: failure.message })
+        }
+      })
+    return () => controller.abort()
+  }, [isHigher, isWordle, reload, gridInfoReload])
   const mode = route?.mode
   return <div className="minigame-page" data-mg-theme={theme}><div className="mg-wrap">
     <div className="mg-toolbar"><span>PREMIER LEAGUE · 2026/27</span></div>
     {!skipGuessInfo && <ErrorBox message={error} onRetry={() => setReload(value => value + 1)} />}
     {isHigher ? <HigherLowerGame /> :
       isWordle ? <WordleGame account={account} authLoading={authLoading} authError={authError} wordleInfo={wordleInfo} onRetryInfo={() => setWordleInfoReload(value => value + 1)} /> :
-        mode ? <GamePage key={mode} account={account} authLoading={authLoading} authError={authError} mode={mode} source={info} onRules={() => setSheet('rules')} /> :
-          <Hub account={account} source={info} wordleInfo={wordleInfo} cachedWordleInfo={cachedWordleInfo} onRefresh={() => setReload(value => value + 1)} onPick={() => setSheet('modes')} />}
+        isGrid ? <GridGame account={account} authLoading={authLoading} authError={authError} gridInfo={gridInfo} onRetryInfo={() => setGridInfoReload(value => value + 1)} /> :
+          mode ? <GamePage key={mode} account={account} authLoading={authLoading} authError={authError} mode={mode} source={info} onRules={() => setSheet('rules')} /> :
+            <Hub account={account} source={info} wordleInfo={wordleInfo} cachedWordleInfo={cachedWordleInfo} gridInfo={gridInfo} cachedGridInfo={cachedGridInfo} onRefresh={() => setReload(value => value + 1)} onPick={() => setSheet('modes')} />}
     {!skipGuessInfo && sheet === 'modes' && <ModePicker account={account} source={info} onClose={() => setSheet(null)} />}
     {!skipGuessInfo && sheet === 'rules' && <Rules onClose={() => setSheet(null)} />}
   </div></div>

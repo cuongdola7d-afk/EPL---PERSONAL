@@ -19,15 +19,19 @@ import java.util.TreeSet;
 
 public final class GridPuzzleGenerator {
     public static final int MIN_ANSWERS_PER_CELL = 2;
+    public static final int MAX_TWO_ANSWER_CELLS = 3;
     private static final int MIN_VARIETY_POOL = 60;
 
     public record GeneratedGrid(List<ClubInfo> rows, List<ColumnSpec> cols,
                                 String comboSignature, List<Set<Integer>> cellAnswers,
-                                int minCellAnswers, int totalValidCombinations) { }
+                                int minCellAnswers, int totalAnswers,
+                                int twoAnswerCells, int totalValidCombinations) { }
 
     private record ValidCombo(int club0, int club1, int club2,
                               int col0, int col1, int col2,
-                              String signature, int minCellAnswers) { }
+                              String signature, int minCellAnswers,
+                              int totalAnswers, int twoAnswerCells,
+                              int yesterdayClubOverlap, int yesterdayColOverlap) { }
 
     private GridPuzzleGenerator() { }
 
@@ -35,6 +39,15 @@ public final class GridPuzzleGenerator {
                                                    List<ClubInfo> allClubs,
                                                    List<Candidate> candidates,
                                                    Set<String> recentSignatures) {
+        return generate(puzzleDate, allClubs, candidates, recentSignatures, Set.of(), Set.of());
+    }
+
+    public static Optional<GeneratedGrid> generate(LocalDate puzzleDate,
+                                                   List<ClubInfo> allClubs,
+                                                   List<Candidate> candidates,
+                                                   Set<String> recentSignatures,
+                                                   Set<Integer> excludedClubIds,
+                                                   Set<String> excludedColumnKeys) {
         List<ClubInfo> clubs = allClubs.stream()
                 .sorted(Comparator.comparingInt(ClubInfo::id))
                 .toList();
@@ -75,16 +88,24 @@ public final class GridPuzzleGenerator {
             }
         }
 
-        // Enumerate all valid (3 clubs, 3 columns) combinations
+        Set<Integer> blockedClubs = excludedClubIds == null ? Set.of() : excludedClubIds;
+        Set<String> blockedCols = excludedColumnKeys == null ? Set.of() : excludedColumnKeys;
+
+        // Enumerate all valid (3 clubs, 3 columns) combinations satisfying:
+        // - every cell >= 2 answers
+        // - at most 3 cells have exactly 2 answers
+        // - max 1 England column
+        // - no country + region containing it
         List<ValidCombo> allValid = new ArrayList<>();
-        List<ValidCombo> nonRecentValid = new ArrayList<>();
-        int maxMinCell = 0;
+        List<ValidCombo> nonRecent = new ArrayList<>();
 
         for (int c0 = 0; c0 < numCols; c0++) {
             ColumnSpec col0 = columns.get(c0);
+            int c0Overlap = blockedCols.contains(col0.key()) ? 1 : 0;
             for (int c1 = c0 + 1; c1 < numCols; c1++) {
                 ColumnSpec col1 = columns.get(c1);
                 if (GridCriteria.conflicts(col0, col1)) continue;
+                int c01Overlap = c0Overlap + (blockedCols.contains(col1.key()) ? 1 : 0);
                 for (int c2 = c1 + 1; c2 < numCols; c2++) {
                     ColumnSpec col2 = columns.get(c2);
                     if (GridCriteria.conflicts(col0, col2) || GridCriteria.conflicts(col1, col2)) continue;
@@ -92,6 +113,7 @@ public final class GridPuzzleGenerator {
                             + (GridCriteria.isEngland(col1) ? 1 : 0)
                             + (GridCriteria.isEngland(col2) ? 1 : 0);
                     if (engCount > 1) continue;
+                    int colOverlap = c01Overlap + (blockedCols.contains(col2.key()) ? 1 : 0);
 
                     // Qualifying clubs for this column triple
                     int[] qual = new int[numClubs];
@@ -108,23 +130,41 @@ public final class GridPuzzleGenerator {
                     List<ColumnSpec> colList = List.of(col0, col1, col2);
                     for (int i = 0; i < qualLen; i++) {
                         int r0 = qual[i];
-                        int min0 = Math.min(cellMap[r0][c0].size(), Math.min(cellMap[r0][c1].size(), cellMap[r0][c2].size()));
+                        int s00 = cellMap[r0][c0].size(), s01 = cellMap[r0][c1].size(), s02 = cellMap[r0][c2].size();
+                        int min0 = Math.min(s00, Math.min(s01, s02));
+                        int sum0 = s00 + s01 + s02;
+                        int two0 = (s00 == 2 ? 1 : 0) + (s01 == 2 ? 1 : 0) + (s02 == 2 ? 1 : 0);
+                        if (two0 > MAX_TWO_ANSWER_CELLS) continue;
+                        int r0Overlap = blockedClubs.contains(clubs.get(r0).id()) ? 1 : 0;
+
                         for (int j = i + 1; j < qualLen; j++) {
                             int r1 = qual[j];
-                            int min01 = Math.min(min0, Math.min(cellMap[r1][c0].size(), Math.min(cellMap[r1][c1].size(), cellMap[r1][c2].size())));
+                            int s10 = cellMap[r1][c0].size(), s11 = cellMap[r1][c1].size(), s12 = cellMap[r1][c2].size();
+                            int two01 = two0 + (s10 == 2 ? 1 : 0) + (s11 == 2 ? 1 : 0) + (s12 == 2 ? 1 : 0);
+                            if (two01 > MAX_TWO_ANSWER_CELLS) continue;
+                            int min01 = Math.min(min0, Math.min(s10, Math.min(s11, s12)));
+                            int sum01 = sum0 + s10 + s11 + s12;
+                            int r01Overlap = r0Overlap + (blockedClubs.contains(clubs.get(r1).id()) ? 1 : 0);
+
                             for (int k = j + 1; k < qualLen; k++) {
                                 int r2 = qual[k];
-                                int minCell = Math.min(min01, Math.min(cellMap[r2][c0].size(), Math.min(cellMap[r2][c1].size(), cellMap[r2][c2].size())));
+                                int s20 = cellMap[r2][c0].size(), s21 = cellMap[r2][c1].size(), s22 = cellMap[r2][c2].size();
+                                int twoCount = two01 + (s20 == 2 ? 1 : 0) + (s21 == 2 ? 1 : 0) + (s22 == 2 ? 1 : 0);
+                                if (twoCount > MAX_TWO_ANSWER_CELLS) continue;
+
+                                int minCell = Math.min(min01, Math.min(s20, Math.min(s21, s22)));
+                                int totalAnswers = sum01 + s20 + s21 + s22;
+                                int clubOverlap = r01Overlap + (blockedClubs.contains(clubs.get(r2).id()) ? 1 : 0);
                                 String sig = GridCriteria.comboSignature(
                                         List.of(clubs.get(r0).id(), clubs.get(r1).id(), clubs.get(r2).id()),
                                         colList);
-                                ValidCombo combo = new ValidCombo(r0, r1, r2, c0, c1, c2, sig, minCell);
+                                ValidCombo combo = new ValidCombo(
+                                        r0, r1, r2, c0, c1, c2, sig, minCell, totalAnswers, twoCount,
+                                        clubOverlap, colOverlap);
                                 allValid.add(combo);
+
                                 if (!recentSignatures.contains(sig)) {
-                                    nonRecentValid.add(combo);
-                                    if (minCell > maxMinCell) {
-                                        maxMinCell = minCell;
-                                    }
+                                    nonRecent.add(combo);
                                 }
                             }
                         }
@@ -133,19 +173,29 @@ public final class GridPuzzleGenerator {
             }
         }
 
-        if (nonRecentValid.isEmpty()) {
+        if (nonRecent.isEmpty()) {
             return Optional.empty();
         }
 
-        // Prioritize combos with the largest minCellAnswers; expand downward only if the top tier is small (< 60)
-        List<ValidCombo> pool = new ArrayList<>();
-        for (int threshold = maxMinCell; threshold >= MIN_ANSWERS_PER_CELL; threshold--) {
-            final int t = threshold;
-            pool = nonRecentValid.stream().filter(c -> c.minCellAnswers() >= t).toList();
-            if (pool.size() >= MIN_VARIETY_POOL || threshold == MIN_ANSWERS_PER_CELL) {
-                break;
-            }
-        }
+        // Strict preference: 0 club overlap and 0 column overlap with yesterday.
+        // Only if zero combinations exist with 0/0 overlap, relax minimally (keep 0 club overlap first,
+        // then minimize column overlap) so daily puzzle generation never unexpectedly fails with 503.
+        int bestClubOverlap = nonRecent.stream().mapToInt(ValidCombo::yesterdayClubOverlap).min().orElse(0);
+        List<ValidCombo> clubFiltered = nonRecent.stream()
+                .filter(c -> c.yesterdayClubOverlap() == bestClubOverlap)
+                .toList();
+        int bestColOverlap = clubFiltered.stream().mapToInt(ValidCombo::yesterdayColOverlap).min().orElse(0);
+        List<ValidCombo> eligible = new ArrayList<>(clubFiltered.stream()
+                .filter(c -> c.yesterdayColOverlap() == bestColOverlap)
+                .toList());
+
+        // Prioritize combos with larger totalAnswers across all 9 cells (tie-break by minCellAnswers desc, signature asc)
+        eligible.sort(Comparator.comparingInt(ValidCombo::totalAnswers).reversed()
+                .thenComparing(Comparator.comparingInt(ValidCombo::minCellAnswers).reversed())
+                .thenComparing(ValidCombo::signature));
+
+        int poolSize = Math.min(eligible.size(), Math.max(1, Math.min(MIN_VARIETY_POOL, eligible.size() / 2)));
+        List<ValidCombo> pool = eligible.subList(0, poolSize);
 
         long seed = puzzleDate.toEpochDay() * 0x9E3779B97F4A7C15L ^ 0x517CC1B727220A95L;
         Random rng = new Random(seed);
@@ -171,6 +221,8 @@ public final class GridPuzzleGenerator {
                 chosen.signature(),
                 List.copyOf(cellAnswers),
                 chosen.minCellAnswers(),
+                chosen.totalAnswers(),
+                chosen.twoAnswerCells(),
                 allValid.size()
         ));
     }
