@@ -1,0 +1,37 @@
+.flag-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -2px;
+  border-radius: 3px;
+  border: 1px solid rgba(128, 128, 128, 0.32);
+  background-size: cover;
+  background-position: center;
+  box-sizing: border-box;
+}
+
+.flag-icon-sm {
+  width: 20px;
+  height: 14px;
+}
+
+.flag-icon-md {
+  width: 28px;
+  height: 20px;
+  border-radius: 4px;
+}
+
+.flag-icon-lg {
+  width: 40px;
+  height: 28px;
+  border-radius: 4px;
+}
+
+.flag-icon-fallback {
+  background: rgba(143, 166, 165, 0.32);
+}
+
+.flag-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

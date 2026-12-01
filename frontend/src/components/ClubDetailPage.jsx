@@ -6,6 +6,7 @@ import { fetchStandings } from '../api/standings.js'
 import { useApiList } from '../hooks/useApiList.js'
 import { useApiResource } from '../hooks/useApiResource.js'
 import { clubDetailHash } from '../utils/clubRoute.js'
+import FlagIcon from './FlagIcon.jsx'
 import {
   calculateAge,
   clampTooltipPosition,
@@ -142,7 +143,12 @@ function SquadTables({ players, stats, statsResource, season, fromHash }) {
                     <b>{player.name}</b>
                     {(metaParts.length > 0 || chips.length > 0) && (
                       <span className="cd-pr-meta">
-                        {metaParts.length > 0 && <small>{metaParts.join(' · ')}</small>}
+                        {metaParts.length > 0 && (
+                          <small className={player.nationality ? 'flag-inline' : undefined}>
+                            {player.nationality && <FlagIcon nationality={player.nationality} size="sm" />}
+                            <span>{metaParts.join(' · ')}</span>
+                          </small>
+                        )}
                         {chips.map(code => <em key={code}>{code}</em>)}
                       </span>
                     )}

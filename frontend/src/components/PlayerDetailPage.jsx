@@ -15,6 +15,7 @@ import PlayerTeamShare from './player/PlayerTeamShare.jsx'
 import PlayerSeasonGroups from './player/PlayerSeasonGroups.jsx'
 import PlayerMatchRow from './player/PlayerMatchRow.jsx'
 import { PitchIcon, SectionHeader } from './player/PlayerSectionIcons.jsx'
+import FlagIcon from './FlagIcon.jsx'
 import './PlayerDetailPage.css'
 
 const dateLabel = (date) => new Intl.DateTimeFormat('vi-VN', {
@@ -115,7 +116,12 @@ function InfoTab({ player, season }) {
     [season === 2026 ? 'OVR FC 27' : 'OVR', player.fc27Overall,
       estimated ? 'Ước tính prismaXI · chưa đủ điều kiện Fantasy'
         : player.fc27Overall == null ? 'Chưa có OVR' : 'Chỉ số đang lưu'],
-    ['Quốc tịch', player.nationality],
+    ['Quốc tịch', player.nationality == null ? null : (
+      <span className="flag-inline">
+        <FlagIcon nationality={player.nationality} size="sm" />
+        <span>{player.nationality}</span>
+      </span>
+    )],
     ['Ngày sinh', player.birthDate ? dateLabel(player.birthDate) : null],
     ['Chân thuận', footLabel[player.preferredFoot] ?? null],
     ['Chiều cao', player.heightCm == null ? null : `${player.heightCm} cm`],

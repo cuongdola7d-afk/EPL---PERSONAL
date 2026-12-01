@@ -52,7 +52,7 @@ public final class PlayerProfileCsvReader {
             if (playerId <= 0 || clubId <= 0) throw invalid(lineNumber, "IDs must be positive");
             if (!playerIds.add(playerId)) throw invalid(lineNumber, "Duplicate player_id: " + playerId);
 
-            String nationality = optionalText(fields[2], "nationality", lineNumber);
+            String nationality = normalizeNationality(optionalText(fields[2], "nationality", lineNumber));
             LocalDate birthDate = optionalDate(fields[3], lineNumber);
             Integer heightCm = optionalNumber(fields[4], "height_cm", 100, 250, lineNumber);
             String preferredFoot = fields[5].strip();
@@ -82,6 +82,15 @@ public final class PlayerProfileCsvReader {
         int value = requiredNumber(raw, field, line);
         if (value < min || value > max) throw invalid(line, field + " must be " + min + ".." + max + " or blank");
         return value;
+    }
+
+    public static String normalizeNationality(String value) {
+        if (value == null) return null;
+        String trimmed = value.strip();
+        if (trimmed.equalsIgnoreCase("Côte d'Ivoire") || trimmed.equalsIgnoreCase("Cote d'Ivoire")) {
+            return "Ivory Coast";
+        }
+        return trimmed;
     }
 
     private static String optionalText(String raw, String field, int line) {

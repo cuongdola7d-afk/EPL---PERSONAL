@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import FlagIcon from './FlagIcon.jsx'
 import {
   fetchWordleDictionary,
   fetchWordleStats,
@@ -762,11 +763,10 @@ export default function WordleGame({ account, authLoading, authError, wordleInfo
       : { name: decoded, club: '', word: decoded }
   }, [answer, data?.key, dictionaryByLetters, finished])
   const answerVisual = answer ? clubVisual(answer.club) : (preliminaryAnswer?.club ? clubVisual(preliminaryAnswer.club) : null)
-  const answerMeta = answer
-    ? [answer.club, answer.position, answer.nationality, answer.age != null ? `${answer.age} tuổi` : null]
-        .filter(Boolean)
-        .join(' · ')
+  const answerPrefix = answer
+    ? [answer.club, answer.position].filter(Boolean).join(' · ')
     : ''
+  const answerSuffix = answer && answer.age != null ? `${answer.age} tuổi` : ''
 
   if (routeAction === 'redirect') return null
 
@@ -1052,7 +1052,18 @@ export default function WordleGame({ account, authLoading, authError, wordleInfo
                   </span>
                   <div className="wd-pc-copy">
                     <b>{answer.name}</b>
-                    <small>{answerMeta}</small>
+                    <small className="flag-inline">
+                      {answerPrefix && <span>{answerPrefix}</span>}
+                      {answerPrefix && answer.nationality && <span aria-hidden="true">·</span>}
+                      {answer.nationality && (
+                        <>
+                          <FlagIcon nationality={answer.nationality} size="sm" />
+                          <span>{answer.nationality}</span>
+                        </>
+                      )}
+                      {(answerPrefix || answer.nationality) && answerSuffix && <span aria-hidden="true">·</span>}
+                      {answerSuffix && <span>{answerSuffix}</span>}
+                    </small>
                   </div>
                   {answer.overall != null && (
                     <span className="wd-ovr" title="OVR FC 27">{answer.overall}</span>

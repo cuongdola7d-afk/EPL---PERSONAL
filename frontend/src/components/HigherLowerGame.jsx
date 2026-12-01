@@ -15,6 +15,7 @@ import {
 } from '../minigame/higherLower.js'
 import { getInitials } from '../utils/initials.js'
 import { clubVisual } from '../utils/matchView.js'
+import FlagIcon from './FlagIcon.jsx'
 import './HigherLowerGame.css'
 
 const RULES_ITEMS = [
@@ -144,7 +145,12 @@ function PlayerCard({ player, mode, statKey, displayValue }) {
   const color = clubVisual(player.club).color
 
   const info = [
-    ['Quốc tịch', player.nationality],
+    ['Quốc tịch', (
+      <span className="flag-inline">
+        <FlagIcon nationality={player.nationality} size="sm" />
+        <span>{player.nationality}</span>
+      </span>
+    )],
     ['CLB', player.club],
     ['Tuổi', age === null ? '—' : `${age} tuổi`],
     ['Chiều cao', `${player.heightCm} cm`],

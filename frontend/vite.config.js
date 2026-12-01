@@ -4,6 +4,9 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  build: {
+    assetsInlineLimit: (filePath) => (filePath.includes('flag-icons') ? false : undefined),
+  },
   server: {
     proxy: {
       '/api': {

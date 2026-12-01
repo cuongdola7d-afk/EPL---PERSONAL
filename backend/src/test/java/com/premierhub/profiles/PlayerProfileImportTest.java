@@ -271,6 +271,20 @@ class PlayerProfileImportTest {
                 .getMessage().contains("fc27_overall"));
     }
 
+    @Test
+    void normalizesCoteDIvoireToIvoryCoastWhenReadingCsv() throws Exception {
+        String csv = """
+                player_id,club_id,nationality,birth_date,height_cm,preferred_foot,shirt_number,fc27_overall
+                1001,10,Côte d'Ivoire,2000-01-01,180,RIGHT,11,78
+                1002,10,Cote d'Ivoire,2001-02-02,175,LEFT,7,79
+                1003,10,England,1999-03-03,182,RIGHT,9,82
+                """;
+        var rows = new PlayerProfileCsvReader().read(new StringReader(csv));
+        assertEquals("Ivory Coast", rows.get(0).nationality());
+        assertEquals("Ivory Coast", rows.get(1).nationality());
+        assertEquals("England", rows.get(2).nationality());
+    }
+
     private int count(String sql) {
         return jdbc.queryForObject(sql, Integer.class);
     }

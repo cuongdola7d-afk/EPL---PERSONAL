@@ -14,6 +14,7 @@ import { matchesPlayerSearch } from '../utils/playerSort.js'
 import { getInitials } from '../utils/initials.js'
 import HigherLowerGame from './HigherLowerGame.jsx'
 import WordleGame from './WordleGame.jsx'
+import FlagIcon from './FlagIcon.jsx'
 import './MinigamePage.css'
 
 const openAccount = () => window.dispatchEvent(new Event('prismaxi-open-account'))
@@ -310,7 +311,7 @@ function GameBoard({ game, accountId, state, historical = false, onBoard }) {
       <div className="mg-turns"><div className="mg-pips">{[0, 1, 2].map(index => <span className={index < game.guessesUsed ? 'mg-used' : 'mg-live'} key={index} aria-hidden="true">{index < game.guessesUsed ? '×' : index + 1}</span>)}</div><span>{game.guessesRemaining} lượt còn lại</span></div>
       <div className="mg-hint-count"><b>{game.hints.filter(hint => hint.revealed).length}<span>/8</span></b><small>Gợi ý đã mở</small></div></div>
       <div className="mg-hint-grid">{game.hints.map(hint => <div key={hint.key} className={`mg-hint ${hint.revealed ? 'mg-open' : 'mg-locked'} ${hint.key === game.nextHintKey ? 'mg-next' : ''} ${state.effect?.revealedHintKey === hint.key ? 'mg-new' : ''}`}>
-        <span className="mg-hint-icon"><Icon name={hint.key} /></span><div><span className="mg-hint-label">{hint.label}</span><b className={hint.key === 'ovr' && hint.revealed ? 'mg-ovr' : ''}>{hint.revealed ? hint.value : '•••'}</b></div>
+        <span className="mg-hint-icon"><Icon name={hint.key} /></span><div><span className="mg-hint-label">{hint.label}</span><b className={hint.key === 'ovr' && hint.revealed ? 'mg-ovr' : ''}>{hint.revealed ? (hint.key === 'nationality' ? <span className="flag-inline"><FlagIcon nationality={hint.value} size="sm" /><span>{hint.value}</span></span> : hint.value) : '•••'}</b></div>
       </div>)}</div>
       <button className="mg-reveal" disabled={locked || !game.canRevealHint} onClick={state.reveal}>{finished ? 'Đã hiển thị toàn bộ gợi ý' : game.canRevealHint ? 'Mở gợi ý tiếp theo · −10 điểm' : 'Đã mở hết gợi ý'}</button>
     </section>

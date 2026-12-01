@@ -1,0 +1,147 @@
+export const NATIONALITY_ISO = Object.freeze({
+  Albania: 'al',
+  Algeria: 'dz',
+  Argentina: 'ar',
+  Australia: 'au',
+  Austria: 'at',
+  Belgium: 'be',
+  'Bosnia and Herzegovina': 'ba',
+  Brazil: 'br',
+  Bulgaria: 'bg',
+  'Burkina Faso': 'bf',
+  Cameroon: 'cm',
+  Canada: 'ca',
+  Chile: 'cl',
+  Colombia: 'co',
+  "Côte d'Ivoire": 'ci',
+  "Cote d'Ivoire": 'ci',
+  Croatia: 'hr',
+  Czechia: 'cz',
+  'Czech Republic': 'cz',
+  'DR Congo': 'cd',
+  Denmark: 'dk',
+  Ecuador: 'ec',
+  Egypt: 'eg',
+  England: 'gb-eng',
+  France: 'fr',
+  Gambia: 'gm',
+  Georgia: 'ge',
+  Germany: 'de',
+  Ghana: 'gh',
+  Greece: 'gr',
+  Guinea: 'gn',
+  Haiti: 'ht',
+  Hungary: 'hu',
+  Iceland: 'is',
+  Ireland: 'ie',
+  'Republic of Ireland': 'ie',
+  Israel: 'il',
+  Italy: 'it',
+  'Ivory Coast': 'ci',
+  Jamaica: 'jm',
+  Japan: 'jp',
+  Mali: 'ml',
+  Mexico: 'mx',
+  Morocco: 'ma',
+  Mozambique: 'mz',
+  Netherlands: 'nl',
+  'New Zealand': 'nz',
+  Nigeria: 'ng',
+  'Northern Ireland': 'gb-nir',
+  Norway: 'no',
+  Paraguay: 'py',
+  Poland: 'pl',
+  Portugal: 'pt',
+  Scotland: 'gb-sct',
+  Senegal: 'sn',
+  Serbia: 'rs',
+  Slovakia: 'sk',
+  Slovenia: 'si',
+  'South Korea': 'kr',
+  'Korea Republic': 'kr',
+  Spain: 'es',
+  Sweden: 'se',
+  Switzerland: 'ch',
+  Turkey: 'tr',
+  Türkiye: 'tr',
+  USA: 'us',
+  'United States': 'us',
+  Ukraine: 'ua',
+  Uruguay: 'uy',
+  Uzbekistan: 'uz',
+  Wales: 'gb-wls',
+})
+
+export const NATIONALITY_VI = Object.freeze({
+  Australia: 'Úc',
+  Austria: 'Áo',
+  Belgium: 'Bỉ',
+  'Bosnia and Herzegovina': 'Bosnia và Herzegovina',
+  "Côte d'Ivoire": 'Bờ Biển Ngà',
+  "Cote d'Ivoire": 'Bờ Biển Ngà',
+  Czechia: 'Séc',
+  'Czech Republic': 'Séc',
+  'DR Congo': 'CHDC Congo',
+  Denmark: 'Đan Mạch',
+  Egypt: 'Ai Cập',
+  England: 'Anh',
+  France: 'Pháp',
+  Georgia: 'Gruzia',
+  Germany: 'Đức',
+  Greece: 'Hy Lạp',
+  Italy: 'Ý',
+  'Ivory Coast': 'Bờ Biển Ngà',
+  Japan: 'Nhật Bản',
+  Morocco: 'Ma-rốc',
+  Netherlands: 'Hà Lan',
+  'Northern Ireland': 'Bắc Ireland',
+  Norway: 'Na Uy',
+  Poland: 'Ba Lan',
+  Portugal: 'Bồ Đào Nha',
+  'South Korea': 'Hàn Quốc',
+  'Korea Republic': 'Hàn Quốc',
+  Spain: 'Tây Ban Nha',
+  Sweden: 'Thụy Điển',
+  Switzerland: 'Thụy Sĩ',
+  Turkey: 'Thổ Nhĩ Kỳ',
+  Türkiye: 'Thổ Nhĩ Kỳ',
+  USA: 'Mỹ',
+  'United States': 'Mỹ',
+  Wales: 'Xứ Wales',
+})
+
+export const KNOWN_NATIONALITIES_2026 = Object.freeze([
+  'Albania', 'Algeria', 'Argentina', 'Australia', 'Austria', 'Belgium',
+  'Bosnia and Herzegovina', 'Brazil', 'Bulgaria', 'Burkina Faso', 'Cameroon',
+  'Canada', 'Chile', 'Colombia', 'Croatia', 'Czechia', 'DR Congo', 'Denmark',
+  'Ecuador', 'Egypt', 'England', 'France', 'Gambia', 'Georgia', 'Germany',
+  'Ghana', 'Greece', 'Guinea', 'Haiti', 'Hungary', 'Iceland', 'Ireland',
+  'Israel', 'Italy', 'Ivory Coast', 'Jamaica', 'Japan', 'Mali', 'Mexico',
+  'Morocco', 'Mozambique', 'Netherlands', 'New Zealand', 'Nigeria',
+  'Northern Ireland', 'Norway', 'Paraguay', 'Poland', 'Portugal', 'Scotland',
+  'Senegal', 'Serbia', 'Slovakia', 'Slovenia', 'South Korea', 'Spain',
+  'Sweden', 'Switzerland', 'Turkey', 'USA', 'Ukraine', 'Uruguay', 'Uzbekistan',
+  'Wales',
+])
+
+const ISO_BY_LOWER = new Map(
+  Object.entries(NATIONALITY_ISO).map(([name, code]) => [name.toLowerCase(), code]),
+)
+
+const VI_BY_LOWER = new Map(
+  Object.entries(NATIONALITY_VI).map(([name, label]) => [name.toLowerCase(), label]),
+)
+
+export function nationalityCode(nationality) {
+  if (typeof nationality !== 'string') return null
+  const key = nationality.trim().toLowerCase()
+  if (!key) return null
+  return ISO_BY_LOWER.get(key) ?? null
+}
+
+export function nationalityLabel(nationality) {
+  if (typeof nationality !== 'string') return ''
+  const trimmed = nationality.trim()
+  if (!trimmed) return ''
+  return VI_BY_LOWER.get(trimmed.toLowerCase()) ?? trimmed
+}
