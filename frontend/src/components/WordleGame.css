@@ -458,9 +458,15 @@
 }
 
 .wd-k.wd-miss {
-  background: var(--wd-miss);
+  background: rgba(255, 255, 255, 0.03);
+  color: #5b6b70;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.minigame-page[data-mg-theme='light'] .wd-k.wd-miss {
+  background: #9aa7ab;
   color: #fff;
-  opacity: 0.75;
+  border: 0;
 }
 
 .wd-res {
