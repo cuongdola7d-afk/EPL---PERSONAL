@@ -1,0 +1,401 @@
+﻿sofa_event_id,home_team,away_team,score,side,team,formation,sofa_player_id,player_name,shirt_number,position,role,minutes_played,rating
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,158263,Emiliano Martínez,1,G,STARTER,90,7.1
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,1397736,Marco Palestra,2,D,STARTER,73,7.2
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,1403050,Josh Acheampong,34,D,STARTER,90,7.2
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,996911,Levi Colwill,6,D,STARTER,90,7
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,1010421,Pep Chavarría,29,D,STARTER,90,7.5
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,987650,Moisés Caicedo,25,M,STARTER,90,8.4
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,1069488,Roméo Lavia,45,M,STARTER,90,7.3
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,982780,Cole Palmer,10,M,STARTER,83,6.8
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,948261,Morgan Rogers,17,M,STARTER,90,6.9
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,879349,Pedro Neto,7,M,STARTER,83,7.6
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,33902,Danny Welbeck,18,F,STARTER,61,6.7
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,1048333,Emmanuel Emegha,22,F,SUB_USED,29,6.8
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,996958,Malo Gusto,27,D,SUB_USED,17,7.2
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,1127057,Valentín Barco,4,M,SUB_USED,13,6.5
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,1597265,Estêvão,41,F,SUB_USED,13,7.8
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,1149148,Mike Penders,39,G,SUB_UNUSED,,
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,923894,Wesley Fofana,3,D,SUB_UNUSED,,
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,42694,Jordan Henderson,14,M,SUB_UNUSED,,
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,1140599,Jamie Gittens,11,F,SUB_UNUSED,,
+16363701,Chelsea,Liverpool FC,3-0,home,Chelsea,4-2-3-1,1403165,Geovany Quenda,23,M,SUB_UNUSED,,
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,243609,Alisson,1,G,STARTER,90,7.6
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,925097,Ronald Araújo,33,D,STARTER,83,6.9
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,1445625,Jérémy Jacquet,5,D,STARTER,90,6.5
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,151545,Virgil van Dijk,4,D,STARTER,90,6.8
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,1097425,Miloš Kerkez,6,D,STARTER,90,6.2
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,895324,Alexis Mac Allister,10,M,STARTER,64,6.8
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,869856,Dominik Szoboszlai,8,M,STARTER,89,6.6
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,1145642,Víctor Muñoz,23,M,STARTER,90,6.7
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,1019322,Florian Wirtz,7,M,STARTER,83,7.3
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,996952,Bradley Barcola,29,M,STARTER,60,5.6
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,823941,Alexander Isak,9,F,STARTER,64,7.5
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,1445945,Trey Nyoni,42,M,SUB_USED,26,6.7
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,1403111,Lewis Koumas,67,F,SUB_USED,26,6.7
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,318927,Joe Gomez,2,D,SUB_USED,13,6
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,1881902,Rio Ngumoha,73,F,SUB_USED,13,6.6
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,1138428,James McConnell,53,M,SUB_USED,1,
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,930997,Giorgi Mamardashvili,25,G,SUB_UNUSED,,
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,786259,Kostas Tsimikas,21,D,SUB_UNUSED,,
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,1134530,Luke Chambers,44,D,SUB_UNUSED,,
+16363701,Chelsea,Liverpool FC,3-0,away,Liverpool FC,4-2-3-1,845386,Federico Chiesa,14,F,SUB_UNUSED,,
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,905351,Zion Suzuki,1,G,STARTER,90,5.4
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,833956,Matty Cash,2,D,STARTER,45,6.6
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,143334,Victor Lindelöf,3,D,STARTER,90,6.3
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,864169,Pau Torres,14,D,STARTER,90,6.2
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,976263,Ian Maatsen,22,D,STARTER,90,5.7
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,980637,Taylor Harwood-Bellis,4,M,STARTER,90,7.3
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,1015267,João Gomes,35,M,STARTER,60,5.8
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,250223,John McGinn,7,M,STARTER,78,6.9
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,1518931,Johan Manzambi,44,M,STARTER,45,6.7
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,783126,Emiliano Buendía,10,M,STARTER,90,6.3
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,1085381,Nicolas Jackson,11,F,STARTER,60,6.5
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,1631879,Alysson,47,F,SUB_USED,45,7.8
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,1590918,Ibrahim Mbaye,19,F,SUB_USED,45,8.7
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,184661,Leon Goretzka,27,M,SUB_USED,30,6.7
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,2070311,Brian Madjo,39,F,SUB_USED,30,7.4
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,98435,Ross Barkley,6,M,SUB_USED,12,6.9
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,100390,Marco Bizot,40,G,SUB_UNUSED,,
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,863653,Aaron Wan-Bissaka,29,D,SUB_UNUSED,,
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,1944705,Modou Kéba Cissé,48,D,SUB_UNUSED,,
+16363695,Aston Villa,Crystal Palace,3-3,home,Aston Villa,4-2-3-1,826204,Boubacar Kamara,8,M,SUB_UNUSED,,
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,788134,Dean Henderson,1,G,STARTER,90,6.2
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,931844,Chris Richards,26,D,STARTER,90,6.2
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,827243,Axel Disasi,5,D,STARTER,90,6.6
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,1471671,Jaydee Canvot,6,D,STARTER,90,6.2
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,859773,Óscar Mingueza,30,M,STARTER,90,6.6
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,1109771,Adam Wharton,20,M,STARTER,88,6.3
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,794338,Daichi Kamada,18,M,STARTER,90,6.8
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,802695,Ben Chilwell,33,M,STARTER,77,6.9
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,1106824,Darío Osorio,24,F,STARTER,69,7.1
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,984624,Yéremy Pino,10,F,STARTER,77,8.4
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,848276,Jean-Philippe Mateta,14,F,STARTER,78,8.4
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,935543,Dwight McNeil,11,F,SUB_USED,21,7
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,1403362,Anan Khalaili,25,D,SUB_USED,13,5.7
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,959805,Quinten Timber,23,M,SUB_USED,13,6.2
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,876599,Jørgen Strand Larsen,22,F,SUB_USED,12,6.7
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,355796,Jefferson Lerma,8,M,SUB_USED,9,6.4
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,249859,Walter Benítez,44,G,SUB_UNUSED,,
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,193554,Will Hughes,19,M,SUB_UNUSED,,
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,1578999,Zavier Gozo,12,F,SUB_UNUSED,,
+16363695,Aston Villa,Crystal Palace,3-3,away,Crystal Palace,3-4-2-1,858194,Eddie Nketiah,9,F,SUB_UNUSED,,
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,882604,Đorđe Petrović,1,G,STARTER,90,7.2
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,44566,Adam Smith,15,D,STARTER,71,6.2
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,1156586,James Hill,5,D,STARTER,90,5.8
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,1006069,António Silva,14,D,STARTER,90,8.1
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,999028,Adrien Truffert,3,D,STARTER,90,6.4
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,800419,Tyler Adams,12,M,STARTER,63,6.7
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,1104986,Alex Scott,8,M,STARTER,63,7
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,1464966,Rayan,37,M,STARTER,63,6.4
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,851596,Justin Kluivert,19,M,STARTER,90,6.5
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,895576,Marcus Tavernier,16,M,STARTER,76,6.6
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,998490,Evanilson,9,F,STARTER,90,7.4
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,548188,Lewis Cook,4,M,SUB_USED,27,6.8
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,322391,Ryan Christie,10,M,SUB_USED,27,6.8
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,1426228,Eli Junior Kroupi,22,F,SUB_USED,27,6.3
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,855731,David Brooks,7,M,SUB_USED,19,7.2
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,991478,Amine Adli,21,F,SUB_USED,14,6.5
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,844609,Michele Di Gregorio,20,G,SUB_UNUSED,,
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,1201520,Julio Soler,6,D,SUB_UNUSED,,
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,962408,Bafodé Diakité,18,D,SUB_UNUSED,,
+16363698,Bournemouth,Hull City,0-2,home,Bournemouth,4-2-3-1,1154587,Álvaro Rodriguez,30,F,SUB_UNUSED,,
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,953414,Konstantinos Tzolakis,19,G,STARTER,90,8.8
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,1087514,Brooke Norton-Cuffy,18,D,STARTER,71,7
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,307274,Semi Ajayi,6,D,STARTER,90,7.4
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,100578,John Egan,15,D,STARTER,90,7.1
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,1458073,Nobel Mendy,32,D,STARTER,90,7.2
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,931304,Ryan Giles,3,D,STARTER,89,7.3
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,140479,Matt Crooks,25,M,STARTER,90,7.1
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,1012657,Lucas Gourna-Douath,29,M,STARTER,64,8
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,864474,Regan Slater,27,M,STARTER,90,7.4
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,911039,Sorba Thomas,7,M,STARTER,71,7.1
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,1063235,Mohamed Ali Cho,50,F,STARTER,64,6.3
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,1125839,Mohamed Belloumi,10,F,SUB_USED,26,8.3
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,1427971,Jens Hjertø-Dahl,14,M,SUB_USED,26,6.5
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,827587,Lewie Coyle,2,D,SUB_USED,19,7
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,1462742,Ilyas Ansah,28,F,SUB_USED,19,6.1
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,592876,Paddy McNair,17,D,SUB_USED,8,6.7
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,98448,Jack Butland,1,G,SUB_UNUSED,,
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,1138398,Charlie Hughes,4,D,SUB_UNUSED,,
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,1646783,Lucas Herrington,22,D,SUB_UNUSED,,
+16363698,Bournemouth,Hull City,0-2,away,Hull City,5-4-1,1416540,Christos Mouzakitis,36,M,SUB_UNUSED,,
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,980643,James Trafford,1,G,STARTER,90,6
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,827681,James Justin,24,D,STARTER,76,6.5
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,282229,Nico Elvedi,30,D,STARTER,90,7.9
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,1118177,Tarik Muharemović,5,D,STARTER,90,7.3
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,929132,Jayden Bogle,2,M,STARTER,90,7
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,847097,Ethan Ampadu,4,M,STARTER,90,7
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,871886,Ao Tanaka,22,M,STARTER,76,6.8
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,834308,Gabriel Gudmundsson,3,M,STARTER,90,6.9
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,866191,Sean Longstaff,8,F,STARTER,64,6.6
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,865523,Noah Okafor,19,F,STARTER,45,6.2
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,372344,Dominic Calvert-Lewin,9,F,STARTER,90,7.9
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,973431,Brenden Aaronson,11,M,SUB_USED,44,6.4
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,889861,Anton Stach,18,M,SUB_USED,26,6.4
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,355528,Harry Wilson,10,F,SUB_USED,14,6.4
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,803185,Lukas Nmecha,14,F,SUB_USED,14,6.7
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,886930,Jaka Bijol,15,D,SUB_USED,1,
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,190161,Michael Zetterer,16,G,SUB_UNUSED,,
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,906075,Melvin Bard,26,D,SUB_UNUSED,,
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,828640,Joe Rodon,6,D,SUB_UNUSED,,
+16363703,Leeds United,Ipswich Town,2-1,home,Leeds United,3-4-2-1,911679,Ilia Gruev,44,M,SUB_UNUSED,,
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,198038,Christian Walton,28,G,STARTER,90,5.6
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,856719,Dara O'Shea,26,D,STARTER,90,7
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,825719,Issa Diop,6,D,STARTER,90,6.6
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,990821,Jacob Greaves,24,D,STARTER,90,6.9
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,1930811,Abdoul Ouattara,42,M,STARTER,88,6.7
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,855845,Florentino Luís,12,M,STARTER,90,7.4
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,371222,Saša Lukić,23,M,STARTER,75,6.8
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,963493,Leif Davis,3,M,STARTER,90,6.5
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,1103589,Abdul Fatawu Issahaku,7,F,STARTER,64,6.4
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,973556,Julio Enciso,10,F,STARTER,64,6.3
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,1128844,Emersonn,19,F,STARTER,75,5.7
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,921005,Jack Clarke,47,F,SUB_USED,26,7
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,832420,Daizen Maeda,38,F,SUB_USED,26,6.4
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,856495,Azor Matusiwa,5,M,SUB_USED,15,6.5
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,875137,Zian Flemming,9,F,SUB_USED,15,6.9
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,886802,Cédric Kipré,4,D,SUB_USED,2,
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,852394,Kjell Scherpen,37,G,SUB_UNUSED,,
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,1014461,Jaden Philogene-Bidace,11,F,SUB_UNUSED,,
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,1014801,Marcelino Núñez,32,M,SUB_UNUSED,,
+16363703,Leeds United,Ipswich Town,2-1,away,Ipswich Town,3-4-2-1,190867,Chuba Akpom,29,F,SUB_UNUSED,,
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,964753,Senne Lammens,1,G,STARTER,90,8.2
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,843200,Diogo Dalot,2,D,STARTER,90,7.8
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,1153315,Leny Yoro,15,D,STARTER,4,
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,149380,Harry Maguire,5,D,STARTER,76,7.5
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,190839,Luke Shaw,23,D,STARTER,45,7.1
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,331737,Youri Tielemans,18,M,STARTER,90,7.1
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,1105779,Andrey Santos,17,M,STARTER,90,8.3
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,927083,Bryan Mbeumo,19,M,STARTER,76,6.9
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,288205,Bruno Fernandes,8,M,STARTER,90,10
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,836694,Mason Mount,7,M,STARTER,90,6.1
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,886363,Matheus Cunha,10,F,STARTER,69,8
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,803031,Matthijs de Ligt,4,D,SUB_USED,86,6.8
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,1445799,Ayden Heaven,26,D,SUB_USED,45,6.6
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,1397168,Patrick Dorgu,13,D,SUB_USED,21,7
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,847030,Noussair Mazraoui,3,D,SUB_USED,14,6.8
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,917007,Joshua Zirkzee,11,F,SUB_USED,14,6.2
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,123689,Karl Darlow,12,G,SUB_UNUSED,,
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,1402850,Tyler Fletcher,39,M,SUB_UNUSED,,
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,1465865,Shea Lacey,31,F,SUB_UNUSED,,
+16363705,Manchester United,Coventry City,3-1,home,Manchester United,4-2-3-1,971037,Amad Diallo,16,F,SUB_UNUSED,,
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,1005800,Carl Rushworth,19,G,STARTER,90,7.1
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,948723,Milan van Ewijk,27,D,STARTER,62,6.1
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,1033352,Bobby Thomas,4,D,STARTER,90,6.5
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,855864,Ethan Pinnock,2,D,STARTER,90,6.4
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,1402791,Stephen Mfuni,12,D,STARTER,90,6.7
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,837011,Victor Torp,29,M,STARTER,90,6.8
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,340713,Matt Grimes,6,M,STARTER,62,6.8
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,978927,Tatsuhiro Sakamoto,7,M,STARTER,90,7.5
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,979565,Jack Rudoni,5,M,STARTER,90,7.1
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,911851,Yann Gboho,34,M,STARTER,45,6.4
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,846061,Brandon Thomas-Asante,23,F,STARTER,79,6.3
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,791985,Jay DaSilva,3,D,SUB_USED,45,6.7
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,861315,Ephron Mason-Clark,10,M,SUB_USED,28,6.3
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,837495,Gustavo Hamer,38,M,SUB_USED,28,6.7
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,1514916,Sidiki Cherif,49,F,SUB_USED,11,6.4
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,101367,Daniel Bentley,25,G,SUB_UNUSED,,
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,859763,Joel Latibeaudiere,22,D,SUB_UNUSED,,
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,885864,Frank Onyeka,16,M,SUB_UNUSED,,
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,1004505,Loum Tchaouna,17,F,SUB_UNUSED,,
+16363705,Manchester United,Coventry City,3-1,away,Coventry City,4-2-3-1,991614,Ellis Simms,9,F,SUB_UNUSED,,
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,78152,Matz Sels,26,G,STARTER,90,6.5
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,1170722,Jair,23,D,STARTER,90,6.8
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,1394342,Ousmane Diomande,2,D,STARTER,90,8.2
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,1199282,Murillo,5,D,STARTER,90,7.9
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,870360,Daniel Muñoz,27,M,STARTER,90,6.9
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,791079,Xaver Schlager,21,M,STARTER,90,7
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,846252,Ryan Yates,22,M,STARTER,57,6.9
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,927356,Neco Williams,3,M,STARTER,69,6.6
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,944327,Dan Ndoye,14,F,STARTER,57,6.8
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,865912,Morgan Gibbs-White,10,F,STARTER,90,7.6
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,981619,Igor Jesus,11,F,STARTER,79,5.9
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,843754,Ibrahim Sangaré,6,M,SUB_USED,33,7.1
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,50480,Chris Wood,9,F,SUB_USED,33,6.7
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,979144,Luca Netz,25,D,SUB_USED,21,6.7
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,867442,Callum Hudson Odoi,7,F,SUB_USED,11,6.9
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,840103,John Victor,12,G,SUB_UNUSED,,
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,800417,Ola Aina,34,D,SUB_UNUSED,,
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,836168,Nikola Milenković,31,D,SUB_UNUSED,,
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,1567716,Grady McDonnell,49,M,SUB_UNUSED,,
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,home,Nottingham Forest,3-4-2-1,954061,Arnaud Kalimuendo,15,F,SUB_UNUSED,,
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,994363,Bart Verbruggen,1,G,STARTER,90,7.6
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,988333,Costinha,20,D,STARTER,90,7.4
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,1405212,Luka Vušković,44,D,STARTER,90,8.7
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,836675,Pascal Struijk,4,D,STARTER,90,7.5
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,825844,Ferdi Kadıoğlu,24,D,STARTER,68,7
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,48480,Pascal Groß,13,M,STARTER,90,6.8
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,1464641,Chema Andrés,14,M,STARTER,90,7.3
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,1065588,Diego Gómez,25,M,STARTER,79,6.8
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,1036269,Yasin Ayari,26,M,STARTER,90,6.9
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,997152,Maxim De Cuyper,29,M,STARTER,68,6.3
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,946695,Georginio Rutter,10,F,STARTER,79,6.1
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,1049534,Jaouen Hadjam,3,D,SUB_USED,22,7
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,1400106,Yankuba Minteh,11,F,SUB_USED,22,6.3
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,1142315,Jack Hinshelwood,8,M,SUB_USED,11,6.5
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,1416535,Charalampos Kostoulas,19,F,SUB_USED,11,6.3
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,31867,Jason Steele,23,G,SUB_UNUSED,,
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,788784,Olivier Boscagli,21,D,SUB_UNUSED,,
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,959628,Mats Wieffer,27,M,SUB_UNUSED,,
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,888340,Michael Svoboda,30,D,SUB_UNUSED,,
+16363707,Nottingham Forest,Brighton & Hove Albion,0-0,away,Brighton & Hove Albion,4-2-3-1,1007093,Femi Azeez,39,F,SUB_UNUSED,,
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,827362,Caoimhin Kelleher,1,G,STARTER,90,8.2
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,1137431,Michael Kayode,33,D,STARTER,90,6
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,576384,Kristoffer Ajer,20,D,STARTER,90,7.6
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,924378,Sepp van den Berg,4,D,STARTER,90,7.5
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,972421,Keane Lewis-Potter,23,D,STARTER,67,6.9
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,1064697,Mamadou Sangare,18,M,STARTER,67,6.7
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,814873,Vitaly Janelt,27,M,STARTER,80,6.9
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,1020680,Jaidon Anthony,19,M,STARTER,67,6.5
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,907072,Mikkel Damsgaard,24,M,STARTER,85,6.7
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,1106451,Dango Ouattara,11,M,STARTER,90,6.6
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,1016907,Igor Thiago,9,F,STARTER,90,6.6
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,1471764,El Hadji Malick Diouf,25,D,SUB_USED,23,7.2
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,1031258,Yehor Yarmoliuk,6,M,SUB_USED,23,6.4
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,1006387,Kevin Schade,7,M,SUB_USED,23,6.5
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,799251,Mathias Jensen,8,M,SUB_USED,10,6.9
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,991604,Fabio Carvalho,14,M,SUB_USED,12,6.6
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,1005959,Hákon Rafn Valdimarsson,12,G,SUB_UNUSED,,
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,1474198,Jannik Schuster,44,D,SUB_UNUSED,,
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,856260,Josh Dasilva,10,M,SUB_UNUSED,,
+16363700,Brentford,Manchester City,1-1,home,Brentford,4-2-3-1,1514747,Gustavo Nunes,39,F,SUB_UNUSED,,
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,824509,Gianluigi Donnarumma,1,G,STARTER,90,7.6
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,945122,Matheus Nunes,27,D,STARTER,90,6.8
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,318941,Rúben Dias,3,D,STARTER,90,7.6
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,877994,Marc Guéhi,6,D,STARTER,90,6.5
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,1142703,Nico O'Reilly,33,D,STARTER,77,6.8
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,994546,Elliot Anderson,5,M,STARTER,90,7
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,136710,Mateo Kovačić,8,M,STARTER,55,7.2
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,914309,Iliman Ndiaye,7,M,STARTER,55,6.8
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,974505,Enzo Fernández,17,M,STARTER,66,6.8
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,934354,Antoine Semenyo,42,M,STARTER,66,7.6
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,839956,Erling Haaland,9,F,STARTER,90,7
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,1564180,Ayyoub Bouaddi,32,M,SUB_USED,35,6.4
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,859765,Phil Foden,47,M,SUB_USED,35,6.7
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,964994,Joško Gvardiol,24,D,SUB_USED,24,6.4
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,934386,Jérémy Doku,11,F,SUB_USED,24,6.8
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,979128,Rayan Cherki,10,M,SUB_USED,13,6.8
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,128383,Gerónimo Rulli,28,G,SUB_UNUSED,,
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,1485300,Vitor Reis,22,D,SUB_UNUSED,,
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,1194333,Abdukodir Khusanov,45,D,SUB_UNUSED,,
+16363700,Brentford,Manchester City,1-1,away,Manchester City,4-2-3-1,1835889,Allan,37,F,SUB_UNUSED,,
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,138530,Jordan Pickford,1,G,STARTER,90,6.5
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,1064082,Merlin Röhl,34,D,STARTER,90,6.5
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,110846,Michael Keane,5,D,STARTER,90,6.2
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,979563,Jarrad Branthwaite,4,D,STARTER,90,6.9
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,876643,Vitaliy Mykolenko,16,D,STARTER,90,6.2
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,1008471,Hayden Hackney,30,M,STARTER,86,6.9
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,927361,James Garner,37,M,STARTER,90,7.2
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,1174472,Tyler Dibling,20,M,STARTER,86,6.7
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,861970,Kiernan Dewsbury-Hall,8,M,STARTER,90,7.9
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,189061,Jack Grealish,10,M,STARTER,90,7
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,1395746,Thierno Barry,11,F,STARTER,90,6.7
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,1627560,Harrison Armstrong,45,M,SUB_USED,8,6.6
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,1403061,Tyrique George,19,F,SUB_USED,8,6.5
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,856720,Mark Travers,12,G,SUB_UNUSED,,
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,603922,Tom King,31,G,SUB_UNUSED,,
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,352768,Ainsley Maitland-Niles,2,M,SUB_UNUSED,,
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,998253,Jake O'Brien,15,D,SUB_UNUSED,,
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,1017392,Carlos Alcaraz,24,M,SUB_UNUSED,,
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,1085180,Brennan Johnson,22,F,SUB_UNUSED,,
+16363702,Everton,Fulham,2-2,home,Everton,4-2-3-1,1481988,Braiden Graham,58,F,SUB_UNUSED,,
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,103335,Bernd Leno,1,G,STARTER,90,6.9
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,329417,Timothy Castagne,21,D,STARTER,59,6.8
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,988672,David Affengruber,22,D,STARTER,90,6.8
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,861972,Calvin Bassey,3,D,STARTER,90,7.3
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,803174,Antonee Robinson,33,D,STARTER,90,6.4
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,793167,Sander Berge,16,M,STARTER,90,7.2
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,1131449,Shea Charles,19,M,STARTER,90,7.6
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,836698,Ryan Sessegnon,30,M,STARTER,14,6.7
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,1142211,Hugo Larsson,15,M,STARTER,30,8.3
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,1402688,César Palacios,8,M,STARTER,59,6.7
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,1015256,Rodrigo Muniz,9,F,STARTER,90,6.5
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,1112879,Kevin,11,F,SUB_USED,76,7.2
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,1546231,Josh King,24,M,SUB_USED,29,6.6
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,190877,Kenny Tete,2,D,SUB_USED,31,7.7
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,82566,Tom Cairney,10,M,SUB_USED,31,6.7
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,352770,Alex Iwobi,17,F,SUB_USED,31,7.2
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,1640453,Dino Kaiser,37,G,SUB_UNUSED,,
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,868715,Jorge Cuenca,4,D,SUB_UNUSED,,
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,1142683,Manuel Ángel Morán,20,M,SUB_UNUSED,,
+16363702,Everton,Fulham,2-2,away,Fulham,4-2-3-1,1402716,Gonzalo García,7,F,SUB_UNUSED,,
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,963744,Lukáš Horníček,21,G,STARTER,90,6.4
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,980634,Tino Livramento,2,D,STARTER,22,6.8
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,1014286,Malick Thiaw,12,D,STARTER,90,6.7
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,99090,Dan Burn,33,D,STARTER,90,6.5
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,1136730,Lewis Hall,3,D,STARTER,90,6.7
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,1400650,Lewis Miley,67,M,STARTER,90,7.3
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,975937,Jacob Ramsey,41,M,STARTER,80,7
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,979232,Anthony Elanga,19,M,STARTER,80,7
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,888550,Joe Willock,28,M,STARTER,63,7.3
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,855647,Harvey Barnes,11,M,STARTER,90,7.4
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,1122603,William Osula,10,F,STARTER,80,6.7
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,1102791,Amar Dedić,37,D,SUB_USED,30,5.1
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,560128,Joelinton,7,M,SUB_USED,27,6.8
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,954056,Nico González,6,M,SUB_USED,10,6.5
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,372336,Jacob Murphy,23,M,SUB_USED,10,6.6
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,1149144,Matías Fernández-Pardo,20,F,SUB_USED,10,6.7
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,162653,Nick Pope,1,G,SUB_UNUSED,,
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,910046,Sven Botman,4,D,SUB_UNUSED,,
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,101882,Fabian Schär,5,D,SUB_UNUSED,,
+16363706,Newcastle United,Sunderland,0-1,home,Newcastle United,4-2-3-1,805123,Yoane Wissa,9,F,SUB_UNUSED,,
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,1012928,Robin Roefs,22,G,STARTER,90,7.9
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,780014,Nordi Mukiele,20,D,STARTER,90,7.1
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,794953,Kevin Danso,4,D,STARTER,90,7.5
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,365812,Luke O'Nien,13,D,STARTER,90,7.5
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,831424,Reinildo Mandava,17,D,STARTER,90,7.5
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,2137673,Jules Ahoka,29,M,STARTER,90,6.7
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,1171539,Noah Sadiki,27,M,STARTER,90,7
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,989034,Trai Hume,32,M,STARTER,90,7.8
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,1394089,Chris Rigg,11,M,STARTER,90,6.9
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,1142675,Chemsdine Talbi,7,M,STARTER,63,6.9
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,877980,Wilson Isidor,18,F,STARTER,81,6.4
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,1116571,Nilson Angulo,10,F,SUB_USED,27,6.5
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,1432254,Timur Tuterov,57,F,SUB_USED,9,6.6
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,1099795,Melker Ellborg,31,G,SUB_UNUSED,,
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,1185668,Jenson Jones,48,D,SUB_UNUSED,,
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,1894003,Dayann Methalie,6,D,SUB_UNUSED,,
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,2138729,Jocelin Ta Bi,37,F,SUB_UNUSED,,
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,1195784,Malick Fofana,39,F,SUB_UNUSED,,
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,2029595,Tom Proctor,77,M,SUB_UNUSED,,
+16363706,Newcastle United,Sunderland,0-1,away,Sunderland,4-2-3-1,2057385,Juan Riquelme Angulo,50,F,SUB_UNUSED,,
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,1031251,Antonín Kinský,31,G,STARTER,90,7.2
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,913654,Pedro Porro,23,D,STARTER,90,6.3
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,962012,Jan Paul van Hecke,6,D,STARTER,90,7
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,998247,Micky van de Ven,37,D,STARTER,90,7.4
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,262911,Andy Robertson,3,D,STARTER,90,7.4
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,892673,Sandro Tonali,16,M,STARTER,89,6.8
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,791190,Rodrigo Bentancur,30,M,STARTER,90,7.3
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,905163,Mohammed Kudus,20,M,STARTER,89,7.4
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,356398,James Maddison,10,M,STARTER,71,6.6
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,1471591,Luca Williams-Barnett,68,M,STARTER,89,6.5
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,361420,Dominic Solanke,19,F,STARTER,90,6.4
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,1391251,Lucas Bergvall,15,M,SUB_USED,19,6.6
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,928124,Dejan Kulusevski,21,M,SUB_USED,1,
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,873554,Omar Marmoush,22,F,SUB_USED,1,
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,1142335,Archie Gray,14,M,SUB_USED,1,
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,42209,Martin Dúbravka,39,G,SUB_UNUSED,,
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,830659,Marcos Senesi,5,D,SUB_UNUSED,,
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,352668,Tosin Adarabioyo,4,D,SUB_UNUSED,,
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,904970,Conor Gallagher,8,M,SUB_UNUSED,,
+16363708,Tottenham Hotspur,Arsenal,1-1,home,Tottenham Hotspur,4-2-3-1,1142562,Mateus Fernandes,18,M,SUB_UNUSED,,
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,581310,David Raya,1,G,STARTER,90,7.3
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,958959,Jurriën Timber,12,D,STARTER,90,6.9
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,827679,Ezri Konsa,15,D,STARTER,90,7.2
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,869792,Gabriel Magalhães,6,D,STARTER,90,8.2
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,957602,Riccardo Calafiori,33,D,STARTER,61,6.6
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,856714,Declan Rice,41,M,STARTER,90,7.8
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,866469,Bruno Guimarães,39,M,STARTER,81,7
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,966547,Noni Madueke,20,M,STARTER,70,6.3
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,547410,Martin Ødegaard,8,M,STARTER,62,6.5
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,864921,Eberechi Eze,10,M,STARTER,90,7.5
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,836705,Kai Havertz,29,F,STARTER,61,6.5
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,1002837,Piero Hincapié,5,D,SUB_USED,29,6.9
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,804508,Viktor Gyökeres,14,F,SUB_USED,29,6.8
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,592010,Mikel Merino,23,M,SUB_USED,28,6.9
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,1917626,Max Dowman,56,F,SUB_USED,20,6.5
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,1423711,Myles Lewis-Skelly,49,D,SUB_USED,9,6.9
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,232422,Kepa Arrizabalaga,13,G,SUB_UNUSED,,
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,846036,Ben White,4,D,SUB_UNUSED,,
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,941168,William Saliba,2,D,SUB_UNUSED,,
+16363708,Tottenham Hotspur,Arsenal,1-1,away,Arsenal,4-2-3-1,1031259,Christos Tzolis,17,F,SUB_UNUSED,,
