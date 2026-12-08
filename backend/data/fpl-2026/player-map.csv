@@ -577,5 +577,5 @@ fpl_element_id,player_id,fpl_name,player_name,source,verified_on
 675,2000030267,Tom Proctor,Tom Proctor,gw12-lineup-and-fpl-bootstrap,2026-12-01
 676,2000030268,George Pickford,George Pickford,gw13-sofascore-csv-and-fpl-bootstrap,2026-12-04
 677,2000030269,Jenson Jones,Jenson Jones,gw13-sofascore-csv-and-fpl-bootstrap,2026-12-04
-678,2000030270,Luke Chambers,,,
-679,2000030271,Grady McDonnell,,,
+678,2000030270,Luke Chambers,Luke Chambers,gw14-sofascore-csv-and-fpl-bootstrap,2026-12-08
+679,2000030271,Grady McDonnell,Grady McDonnell,gw14-sofascore-csv-and-fpl-bootstrap,2026-12-08
