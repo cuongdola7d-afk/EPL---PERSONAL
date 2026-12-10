@@ -15,6 +15,7 @@ Mục tiêu vận hành từ 21/10/2026: người dùng gửi ảnh rating/danh 
   - kiểm tra `fixtures/?event=N` trên FPL đã `finished=true` (nếu mới `finished_provisional` thì **không nhập**, báo lại cho người dùng và chờ — trong lúc chờ web đã có số liệu tạm từ `FplProvisionalSync`);
   - lấy FPL, ghép ảnh, tạo hồ sơ tối thiểu nếu thiếu theo quy tắc 23/11/2026; ghi trạng thái FPL lúc lấy vào `sources.md` và báo cáo;
   - tạo H2 thử nghiệm **từ dump Aiven mới nhất** (không dùng lại file H2 cũ), chạy nhập H2 rồi production 2 lượt (không cần backup Aiven với nhập vòng thường);
+  - nếu có sửa bất kỳ file nào trong `backend/data/` được đóng gói vào JAR (`fpl-2026/player-map.csv`, `team-map.csv`, `match-lineups-2026-10-04/{clubs,players}.csv`), **bắt buộc** chạy `.\mvnw.cmd test` (hoặc ít nhất `.\mvnw.cmd -Dtest=FplMappingReaderTest test`) từ `backend/` trước khi báo xong;
   - kiểm tra web thật;
   - người dùng tự commit và push (không cần deploy nếu chỉ có dữ liệu).
 - **C. Chốt vòng:** đủ 10 trận thì kiểm tra tổng mùa, Đội hình tiêu biểu và readiness; người dùng tự công bố Fantasy bằng tài khoản ADMIN.
@@ -273,7 +274,7 @@ GW6 production đã OPEN và lưu đội thật đã kiểm chứng, không lặ
 4. CSV thống kê cuối, đội hình, bằng chứng Fantasy và nguồn/missing/checkpoint; trạng thái kiểm tra, backup, nhập local/production, idempotence, đối chiếu API/trình duyệt, tổng mùa thực tế và cảnh báo readiness theo fixture/nguyên nhân. Nêu rõ bước đã xong và bước chờ ảnh/rating/trận chưa đá. Nếu chưa nhập thì ghi rõ.
 5. File cần commit và commit message phù hợp phần thực sự đã thay đổi. Không tự commit, push, deploy, tạo cron hoặc Pre-deploy Command.
 
-Chỉ dữ liệu/tài liệu: không viết test Java cho từng GW, không chạy full test/build. Nếu mã/schema được yêu cầu sửa, chạy kiểm tra/build đúng phạm vi một lần; mọi hạn chế chưa xử lý phải được báo thay vì lách bằng dữ liệu giả.
+Chỉ dữ liệu/tài liệu không đóng gói vào JAR: không viết test Java cho từng GW, không cần chạy full test/build. **Ngoại lệ bắt buộc (08/12/2026):** bất cứ khi nào sửa file trong `backend/data/` được đóng gói vào JAR (xem `<resources>` trong `backend/pom.xml`: `fpl-2026/player-map.csv`, `fpl-2026/team-map.csv`, `match-lineups-2026-10-04/{clubs,players}.csv`), phải chạy `.\mvnw.cmd test` (hoặc ít nhất `.\mvnw.cmd -Dtest=FplMappingReaderTest test` với ánh xạ FPL) từ `backend/` trước khi báo xong để bắt sớm lỗi thiếu cột/sai định dạng. Nếu mã/schema được yêu cầu sửa, chạy kiểm tra/build đúng phạm vi một lần; mọi hạn chế chưa xử lý phải được báo thay vì lách bằng dữ liệu giả.
 
 ## Căn cứ trong repo và câu lệnh dùng cho vòng tiếp theo
 
