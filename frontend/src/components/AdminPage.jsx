@@ -6,7 +6,7 @@ import {
   initialOpenCheckKeys,
   summarizeDataHealth,
 } from '../utils/adminDataHealth.js'
-import { PAGE_LABELS } from '../utils/analytics.js'
+import { isAnalyticsOptedOut, PAGE_LABELS, setAnalyticsOptOut } from '../utils/analytics.js'
 import './AdminPage.css'
 
 const VN_TZ = 'Asia/Ho_Chi_Minh'
@@ -312,8 +312,14 @@ function DataHealthSection({ state, onRetry }) {
 
 export default function AdminPage({ theme = 'dark', account, authLoading }) {
   const [range, setRange] = useState(30)
+  const [optedOut, setOptedOut] = useState(() => isAnalyticsOptedOut())
   const [state, setState] = useState({ loading: true, error: '', data: null })
   const [healthState, setHealthState] = useState({ loading: true, error: '', data: null })
+
+  const handleOptOutChange = next => {
+    setAnalyticsOptOut(next)
+    setOptedOut(next)
+  }
 
   const load = useCallback((selectedRange, signal) => {
     setState(prev => ({ ...prev, loading: true, error: '' }))
@@ -470,6 +476,14 @@ export default function AdminPage({ theme = 'dark', account, authLoading }) {
                     : 'chưa có dữ liệu cùng ngày tuần trước'}
                 </span>
               </div>
+            </div>
+
+            <div className="adm-auto" style={{ marginTop: 12, marginBottom: 0, background: 'var(--adm-card)' }}>
+              <span>Không đếm thiết bị này</span>
+              <span className="adm-seg" role="group" aria-label="Không đếm thiết bị này">
+                <button type="button" aria-pressed={!optedOut} onClick={() => handleOptOutChange(false)}>Tắt</button>
+                <button type="button" aria-pressed={optedOut} onClick={() => handleOptOutChange(true)}>Bật</button>
+              </span>
             </div>
 
             <div className="adm-grid2 adm-grid2-top">

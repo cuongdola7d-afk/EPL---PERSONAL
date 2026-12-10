@@ -15,7 +15,7 @@ import { parseMinigameRoute } from './minigame/playerGuess.js'
 import { parseClubRoute, clubDetailHash } from './utils/clubRoute.js'
 import { parsePlayerDetailHash, parsePlayerListHash, playerDetailHash, playerListHash } from './utils/playerRoute.js'
 import { parseMatchRoute, matchListHash } from './utils/matchRoute.js'
-import { resolvePageKey, sendPageview } from './utils/analytics.js'
+import { isAnalyticsOptedOut, resolvePageKey, sendPageview } from './utils/analytics.js'
 import './App.css'
 import './DarkSite.css'
 import './components/StandingsBands.css'
@@ -180,7 +180,7 @@ function App() {
               <a key={name} href={`#${name}`}>{item.navLabel}</a>)}</nav></>}
         </div>
       </footer>
-      <Analytics />
+      <Analytics beforeSend={event => (isAnalyticsOptedOut() ? null : event)} />
     </div>
   )
 }

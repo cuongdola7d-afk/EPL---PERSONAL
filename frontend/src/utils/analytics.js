@@ -1,7 +1,36 @@
 const VISITOR_KEY = 'prismaxi_visitor_id'
+export const OPTOUT_KEY = 'prismaxi_analytics_optout'
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 let sessionVisitorId = null
+
+function defaultStorage() {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null
+  } catch {
+    return null
+  }
+}
+
+export function isAnalyticsOptedOut(storage = defaultStorage()) {
+  try {
+    return storage?.getItem(OPTOUT_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function setAnalyticsOptOut(enabled, storage = defaultStorage()) {
+  try {
+    if (enabled) {
+      storage?.setItem(OPTOUT_KEY, '1')
+    } else {
+      storage?.removeItem(OPTOUT_KEY)
+    }
+  } catch {
+    // Ignore storage errors (private mode / blocked storage).
+  }
+}
 
 function generateUuid() {
   try {
@@ -61,7 +90,7 @@ export function resolvePageKey({ page, playerDetail, clubRoute, matchRoute, live
 }
 
 export function sendPageview(pageKey) {
-  if (!pageKey) return
+  if (!pageKey || isAnalyticsOptedOut()) return
   try {
     const payload = JSON.stringify({ visitorId: getVisitorId(), page: pageKey })
     if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
