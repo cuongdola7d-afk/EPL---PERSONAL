@@ -1,0 +1,75 @@
+.who-page { max-width: 760px; margin: 0 auto; }
+.who-page .mg-game-heading { margin-bottom: 16px; }
+
+.who-intro { text-align: left; padding: 28px 26px; background: linear-gradient(125deg, rgba(70, 226, 181, .14), rgba(111, 173, 246, .08)), var(--mg-card); }
+.minigame-page .who-intro h1 { font-size: 34px; font-weight: 800; letter-spacing: -.035em; line-height: 1.15; margin: 0 0 12px; }
+.who-intro > p:not(.mg-eyebrow) { color: var(--mg-mute); font-size: 15px; }
+.who-intro-points { margin: 0 0 22px; padding: 0; list-style: none; display: grid; gap: 8px; }
+.who-intro-points li { position: relative; padding-left: 24px; font-size: 14px; line-height: 1.55; }
+.who-intro-points li::before { content: ""; position: absolute; left: 4px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--mg-accent); }
+.who-intro .mg-primary { min-width: 180px; justify-content: space-between; }
+.who-intro-note { margin: 12px 0 0; font-size: 12px; }
+
+.who-question { padding: 24px; }
+.who-progress { height: 8px; border-radius: 99px; background: var(--mg-card2); border: 1px solid var(--mg-line); overflow: hidden; margin-bottom: 14px; }
+.who-progress > span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--mg-accent2), var(--mg-accent)); transition: width .3s ease; }
+.who-step { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--mg-accent); text-transform: uppercase; margin-bottom: 8px; }
+.minigame-page .who-question h2 { font-size: 24px; font-weight: 800; letter-spacing: -.025em; line-height: 1.3; margin-bottom: 18px; outline: none; }
+.who-options { display: grid; gap: 10px; }
+.minigame-page .who-option { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--mg-line); background: var(--mg-card2); font-size: 15px; font-weight: 600; line-height: 1.45; transition: border-color .15s, transform .15s, background .15s; }
+.minigame-page .who-option:hover { border-color: var(--mg-accent); transform: translateY(-1px); }
+.minigame-page .who-option.who-picked { border-color: var(--mg-accent); background: rgba(70, 226, 181, .12); }
+.who-option-key { flex-shrink: 0; width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; background: var(--mg-card); border: 1px solid var(--mg-line); font-size: 13px; font-weight: 800; color: var(--mg-accent); }
+.minigame-page .who-back-step { margin-top: 14px; border: 0; background: none; color: var(--mg-mute); font-size: 13px; font-weight: 600; padding: 6px 2px; }
+
+.who-wait { text-align: center; padding: 40px 18px; }
+.who-wait p { color: var(--mg-mute); margin: 14px 0 0; }
+.who-spinner { width: 42px; height: 42px; margin: 0 auto; border-radius: 50%; border: 4px solid var(--mg-line); border-top-color: var(--mg-accent); animation: who-spin .9s linear infinite; }
+@keyframes who-spin { to { transform: rotate(360deg); } }
+
+.who-result { display: grid; gap: 14px; }
+.who-card { --who-club: #487783; position: relative; overflow: hidden; border-radius: 30px; padding: 26px 24px; color: #eaf5f2; border: 1px solid rgba(255, 255, 255, .1); box-shadow: var(--mg-shadow);
+  background: radial-gradient(ellipse at 90% 0, color-mix(in srgb, var(--who-club) 55%, transparent), transparent 60%), linear-gradient(150deg, #0f2a30, #0a171d 60%, #071015); }
+.who-card-kicker { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8aa6ae; margin-bottom: 12px; }
+.who-card-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.who-card-avatar { flex-shrink: 0; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--who-club); border: 3px solid rgba(255, 255, 255, .85); color: #fff; font-size: 26px; font-weight: 800; }
+.who-card-id { min-width: 0; }
+.minigame-page .who-card h1 { font-size: 34px; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0 0 6px; overflow-wrap: anywhere; color: #fff; }
+.who-card-id > span { font-size: 13px; color: #c7dbd8; }
+.who-card-title { display: inline-block; padding: 7px 16px; border-radius: 99px; background: #46e2b5; color: #05241c; font-weight: 800; font-size: 15px; margin-bottom: 12px; }
+.minigame-page .who-card-line { font-size: 16px; line-height: 1.6; margin-bottom: 18px; color: #eaf5f2; }
+.who-card-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.who-card-stats > div { padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); }
+.who-card-stats b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; color: #fff; }
+.who-card-stats b.who-accent { color: #46e2b5; }
+.who-card-stats span { display: block; margin-top: 4px; font-size: 11px; color: #8aa6ae; }
+.minigame-page .who-card-reasons h2 { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8aa6ae; margin-bottom: 8px; }
+.who-card-reasons ul { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.who-card-reasons li { position: relative; padding-left: 20px; font-size: 14px; }
+.who-card-reasons li::before { content: ""; position: absolute; left: 2px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: #46e2b5; }
+.who-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.who-tags > span { padding: 5px 12px; border-radius: 99px; background: rgba(70, 226, 181, .14); color: #9af2cf; font-size: 12px; font-weight: 700; }
+.minigame-page .who-runners { margin: 0; font-size: 12px; color: #8aa6ae; }
+
+.who-actions h2 { margin-bottom: 12px; }
+.who-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.who-note { min-height: 1.4em; margin: 10px 0 0; font-size: 13px; }
+.minigame-page .who-replay { display: inline-block; margin-top: 4px; color: var(--mg-mute); font-size: 13px; font-weight: 600; }
+.who-next { display: grid; gap: 2px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--mg-line); }
+.minigame-page .who-next > a { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; color: var(--mg-accent); font-weight: 700; font-size: 14px; }
+
+.mg-art-who { background: linear-gradient(135deg, #123a40, #0b1f26); display: grid; place-items: center; }
+.mg-art-who svg { width: 46% !important; height: auto !important; color: #46e2b5; }
+
+@media (max-width: 560px) {
+  .who-intro { padding: 22px 18px; }
+  .minigame-page .who-intro h1 { font-size: 28px; }
+  .who-question { padding: 18px 16px; }
+  .minigame-page .who-question h2 { font-size: 20px; }
+  .minigame-page .who-option { font-size: 14px; padding: 12px 14px; }
+  .who-card { padding: 22px 18px; }
+  .minigame-page .who-card h1 { font-size: 27px; }
+  .who-card-avatar { width: 62px; height: 62px; font-size: 21px; }
+  .who-card-stats b { font-size: 24px; }
+  .who-buttons > * { flex: 1 1 100%; }
+}

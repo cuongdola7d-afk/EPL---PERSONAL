@@ -24,6 +24,7 @@ import { getInitials } from '../utils/initials.js'
 import GridGame from './GridGame.jsx'
 import HigherLowerGame from './HigherLowerGame.jsx'
 import WordleGame from './WordleGame.jsx'
+import WhoAreYouGame from './WhoAreYouGame.jsx'
 import FlagIcon from './FlagIcon.jsx'
 import './MinigamePage.css'
 
@@ -272,6 +273,10 @@ function Hub({ account, source, wordleInfo, cachedWordleInfo, gridInfo, cachedGr
     )}
     <ErrorBox message={daily.error} onRetry={daily.refresh} disabled={daily.loading} retryLabel="Kiểm tra tiến trình" />
     <h2 className="mg-section-title">Chọn trò chơi</h2><div className={`mg-game-grid${showMultiToday ? ' mg-game-grid-4' : ''}`}>
+      <article className="mg-game-card">
+        <div className="mg-art mg-art-who"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" aria-hidden="true"><path d="m20 8 12 6 12-6 14 10-7 11-6-3v30H19V26l-6 3-7-11z" /><path d="M27.5 31.5a4.5 4.5 0 1 1 6.6 4c-1.5.8-2.1 1.7-2.1 3.3M32 44.5v.5" strokeLinecap="round" /></svg><span className="mg-badge mg-badge-new">Mới · không cần đăng nhập</span></div>
+        <div className="mg-card-body"><h3>Bạn là cầu thủ nào?</h3><p>Trả lời 8 câu hỏi vui về cách bạn đá bóng. prismaXI soi dữ liệu mùa 2026/27 và ghép bạn với một cầu thủ Premier League, kèm thẻ để khoe.</p><a className="mg-primary" href="#minigame/who">Chơi ngay <Icon name="arrow" /></a></div>
+      </article>
       {wordleHub.mode === 'skeleton' ? (
         <article className="mg-game-card mg-game-card-skeleton" aria-hidden="true">
           <div className="mg-art mg-skel-fill" />
@@ -476,7 +481,8 @@ export default function MinigamePage({ account, authLoading, authError, route, t
   const isHigher = route?.game === 'HIGHER'
   const isWordle = route?.game === 'WORDLE'
   const isGrid = route?.game === 'GRID'
-  const skipGuessInfo = isHigher || isWordle || isGrid
+  const isWho = route?.game === 'WHO'
+  const skipGuessInfo = isHigher || isWordle || isGrid || isWho
   useEffect(() => {
     if (skipGuessInfo) return undefined
     const controller = new AbortController()
@@ -485,7 +491,7 @@ export default function MinigamePage({ account, authLoading, authError, route, t
     return () => controller.abort()
   }, [reload, skipGuessInfo])
   useEffect(() => {
-    if (isHigher || isGrid) return undefined
+    if (isHigher || isGrid || isWho) return undefined
     const controller = new AbortController()
     const bypassCache = reload > 0 || wordleInfoReload > 0
     setWordleInfo(prev => prev.status === 'enabled' ? prev : { status: 'loading', data: null, error: '' })
@@ -508,9 +514,9 @@ export default function MinigamePage({ account, authLoading, authError, route, t
         }
       })
     return () => controller.abort()
-  }, [isHigher, isGrid, reload, wordleInfoReload])
+  }, [isHigher, isGrid, isWho, reload, wordleInfoReload])
   useEffect(() => {
-    if (isHigher || isWordle) return undefined
+    if (isHigher || isWordle || isWho) return undefined
     const controller = new AbortController()
     const bypassCache = reload > 0 || gridInfoReload > 0
     setGridInfo(prev => prev.status === 'enabled' ? prev : { status: 'loading', data: null, error: '' })
@@ -533,12 +539,12 @@ export default function MinigamePage({ account, authLoading, authError, route, t
         }
       })
     return () => controller.abort()
-  }, [isHigher, isWordle, reload, gridInfoReload])
+  }, [isHigher, isWordle, isWho, reload, gridInfoReload])
   const mode = route?.mode
   return <div className="minigame-page" data-mg-theme={theme}><div className="mg-wrap">
     <div className="mg-toolbar"><span>PREMIER LEAGUE · 2026/27</span></div>
     {!skipGuessInfo && <ErrorBox message={error} onRetry={() => setReload(value => value + 1)} />}
-    {isHigher ? <HigherLowerGame /> :
+    {isWho ? <WhoAreYouGame route={route} /> : isHigher ? <HigherLowerGame /> :
       isWordle ? <WordleGame account={account} authLoading={authLoading} authError={authError} wordleInfo={wordleInfo} onRetryInfo={() => setWordleInfoReload(value => value + 1)} /> :
         isGrid ? <GridGame account={account} authLoading={authLoading} authError={authError} gridInfo={gridInfo} onRetryInfo={() => setGridInfoReload(value => value + 1)} /> :
           mode ? <GamePage key={mode} account={account} authLoading={authLoading} authError={authError} mode={mode} source={info} onRules={() => setSheet('rules')} /> :

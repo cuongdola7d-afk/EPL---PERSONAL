@@ -1,6 +1,10 @@
+import { parseWhoRoute } from './whoAreYou.js'
+
 export const HINT_KEYS = ['height', 'foot', 'age', 'ovr', 'nationality', 'position', 'club', 'shirtNumber']
 export const isFinished = game => !!game && game.status !== 'IN_PROGRESS'
 export function parseMinigameRoute(hash) {
+  const who = parseWhoRoute(hash)
+  if (who) return who
   if (hash === '#minigame') return { mode: null }
   if (hash === '#minigame/higher') return { game: 'HIGHER', mode: null }
   if (hash === '#minigame/wordle' || hash.startsWith('#minigame/wordle?')) return { game: 'WORDLE', mode: null }
