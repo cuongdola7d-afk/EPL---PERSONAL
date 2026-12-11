@@ -10,8 +10,7 @@ import {
   pickResult,
   whoResultHash,
 } from '../minigame/whoAreYou.js'
-import { CARD_SIZES, cardFileName, drawWhoCard } from '../minigame/whoCard.js'
-import { getInitials } from '../utils/initials.js'
+import { CARD_SIZES, SHIRT_CLIP, cardFileName, drawWhoCard, jerseyInk, jerseyName, loadCardFonts, playerSubtitle } from '../minigame/whoCard.js'
 import { clubVisual } from '../utils/matchView.js'
 import { playerDetailHash } from '../utils/playerRoute.js'
 import './WhoAreYouGame.css'
@@ -31,47 +30,80 @@ function canvasToBlob(canvas) {
   })
 }
 
+function Jersey({ color, name, number, blank = false }) {
+  const scale = Math.min(1, 9 / Math.max(name.length, 1))
+  return <div className={`who-jersey${blank ? ' who-jersey-blank' : ''}`}
+    style={{ clipPath: SHIRT_CLIP, background: color, '--who-ink': blank ? undefined : jerseyInk(color), '--who-name-scale': scale }}>
+    <span className="who-jersey-name">{name}</span>
+    <span className="who-jersey-number">{number}</span>
+  </div>
+}
+
+function PitchLines() {
+  return <svg className="who-pitch" aria-hidden="true" viewBox="0 0 400 400" fill="none" stroke="currentColor" strokeWidth="2">
+    <circle cx="200" cy="200" r="90" /><line x1="0" y1="200" x2="400" y2="200" /><circle cx="200" cy="200" r="4" fill="currentColor" />
+  </svg>
+}
+
 function Intro({ onStart, loading }) {
-  return <section className="who-intro mg-panel">
-    <p className="mg-eyebrow">PRISMAXI / BẠN LÀ AI</p>
-    <h1>Bạn là cầu thủ nào?</h1>
-    <p>8 câu hỏi, không cần đăng nhập. Trả lời thật lòng, prismaXI sẽ soi dữ liệu Premier League 2026/27 và tìm cầu thủ giống bạn nhất.</p>
-    <ul className="who-intro-points">
-      <li>Ghép theo vị trí, lối chơi, chân thuận, vóc dáng và phong độ mùa này</li>
-      <li>Nhận thẻ kết quả để tải về hoặc chia sẻ cho hội bạn</li>
-    </ul>
-    <button className="mg-primary" onClick={onStart}>Bắt đầu <span aria-hidden="true">→</span></button>
-    {loading && <p className="mg-muted who-intro-note">Đang tải danh sách cầu thủ trong lúc bạn trả lời…</p>}
+  return <section className="who-intro">
+    <div className="who-shirt-panel">
+      <PitchLines />
+      <Jersey blank color="var(--who-blank)" name="TÊN BẠN" number="?" />
+    </div>
+    <div className="who-intro-copy">
+      <h1>Bạn là cầu thủ nào?</h1>
+      <p>Trả lời 8 câu về cách bạn đá phủi, nhận về một cầu thủ Premier League thật của mùa này và chiếc áo in tên họ.</p>
+      <div className="who-chips"><span>Khoảng 1 phút</span><span>Không cần đăng nhập</span><span>Có ảnh để khoe</span></div>
+      <button className="who-cta" onClick={onStart}>Bắt đầu</button>
+      {loading && <p className="who-small">Đang tải danh sách cầu thủ trong lúc bạn trả lời…</p>}
+    </div>
   </section>
 }
 
 function Question({ index, answers, onAnswer, onBack }) {
   const question = QUESTIONS[index]
+  const total = QUESTIONS.length
   const headingRef = useRef(null)
   useEffect(() => { headingRef.current?.focus() }, [index])
-  return <section className="who-question mg-panel" aria-labelledby="who-q-title">
-    <div className="who-progress" aria-hidden="true"><span style={{ width: `${((index + 1) / QUESTIONS.length) * 100}%` }} /></div>
-    <p className="who-step">Câu {index + 1}/{QUESTIONS.length}</p>
-    <h2 id="who-q-title" ref={headingRef} tabIndex={-1}>{question.title}</h2>
-    <div className="who-options">
-      {question.options.map((option, optionIndex) => <button key={option.label} type="button"
-        className={`who-option${answers[index] === optionIndex ? ' who-picked' : ''}`} onClick={() => onAnswer(optionIndex)}>
-        <span className="who-option-key" aria-hidden="true">{String.fromCharCode(65 + optionIndex)}</span>
-        <span>{option.label}</span>
-      </button>)}
+  const left = total - index - 1
+  return <section className="who-question" aria-labelledby="who-q-title">
+    <div className="who-progress" role="progressbar" aria-label="Tiến độ" aria-valuemin={1} aria-valuemax={total} aria-valuenow={index + 1}>
+      {QUESTIONS.map((item, itemIndex) => <span key={item.title} className={itemIndex <= index ? 'who-done' : ''} />)}
     </div>
-    {index > 0 && <button type="button" className="who-back-step" onClick={onBack}>← Câu trước</button>}
+    <div className="who-question-body">
+      <div className="who-question-head">
+        <p className="who-step" aria-hidden="true">{index + 1}<span>/{total}</span></p>
+        <h2 id="who-q-title" ref={headingRef} tabIndex={-1}><span className="who-sr">Câu {index + 1} trên {total}. </span>{question.title}</h2>
+        <p className="who-small">Chọn theo phản xạ đầu tiên, không có đáp án sai.</p>
+      </div>
+      <div className="who-options">
+        {question.options.map((option, optionIndex) => <button key={option.label} type="button"
+          className={`who-option${answers[index] === optionIndex ? ' who-picked' : ''}`} onClick={() => onAnswer(optionIndex)}>
+          <span className="who-option-key" aria-hidden="true">{String.fromCharCode(65 + optionIndex)}</span>
+          <span className="who-option-text">{option.label}</span>
+        </button>)}
+      </div>
+    </div>
+    <div className="who-question-foot">
+      {index > 0 ? <button type="button" className="who-back-step" onClick={onBack}>Quay lại câu {index}</button> : <span />}
+      <span className="who-small">{left > 0 ? `Còn ${left} câu, chưa tới một phút` : 'Câu cuối rồi, chọn xong là có kết quả'}</span>
+    </div>
   </section>
 }
 
 function ResultView({ result, code, own }) {
-  const { player, archetype, reasons, tags, runnersUp } = result
+  const { player, archetype, reasons, tags, facts } = result
   const club = clubVisual(player.club)
   const [busy, setBusy] = useState('')
   const [note, setNote] = useState('')
   const shareLink = `${WHO_SHARE_URL}/r/${code}`
+  const number = player.shirtNumber != null ? String(player.shirtNumber) : ''
+
+  useEffect(() => { loadCardFonts() }, [])
 
   async function makeBlob(sizeKey) {
+    await loadCardFonts()
     const canvas = document.createElement('canvas')
     drawWhoCard(canvas, result, sizeKey)
     return canvasToBlob(canvas)
@@ -99,7 +131,7 @@ function ResultView({ result, code, own }) {
 
   async function share() {
     setBusy('share'); setNote('')
-    const text = `Mình là ${player.name} (${archetype.title}) trên prismaXI. Còn bạn là ai?`
+    const text = `Mình đá phủi giống ${player.name} (${archetype.title}) trên prismaXI. Còn bạn là cầu thủ nào?`
     try {
       const blob = await makeBlob('story')
       const file = typeof File === 'function' ? new File([blob], cardFileName(player, 'story'), { type: 'image/png' }) : null
@@ -126,47 +158,61 @@ function ResultView({ result, code, own }) {
   }
 
   return <div className="who-result">
-    <section className="who-card" style={{ '--who-club': club.color }} aria-label={`Kết quả: ${player.name}`}>
-      <p className="who-card-kicker">{own ? 'Bạn chính là' : 'Người chơi này là'}</p>
-      <div className="who-card-head">
-        <span className="who-card-avatar" aria-hidden="true">{getInitials(player.name)}</span>
-        <div className="who-card-id">
-          <h1>{player.name}</h1>
-          <span>{player.club} · {player.primaryPosition ?? player.position} · #{player.shirtNumber ?? '–'}</span>
-        </div>
-      </div>
-      <span className="who-card-title">{archetype.title}</span>
-      <p className="who-card-line">{archetype.line}</p>
-      <div className="who-card-stats">
-        <div><b className="who-accent">{player.fc27Overall}</b><span>OVR FC 27</span></div>
-        <div><b>{player.goals ?? 0}</b><span>Bàn thắng</span></div>
-        <div><b>{player.assists ?? 0}</b><span>Kiến tạo</span></div>
-      </div>
-      {reasons.length > 0 && <div className="who-card-reasons"><h2>Giống {own ? 'bạn' : 'người chơi'} ở chỗ</h2>
-        <ul>{reasons.map(reason => <li key={reason}>{reason}</li>)}</ul></div>}
-      {tags.length > 0 && <div className="who-tags">{tags.map(tag => <span key={tag}>{tag}</span>)}</div>}
-      {runnersUp.length > 0 && <p className="who-runners">Suýt nữa thì là: {runnersUp.map(item => item.name).join(', ')}</p>}
+    <section className="who-shirt-panel who-result-shirt" aria-label={`Áo đấu của ${player.name}`}>
+      <PitchLines />
+      <p className="who-shirt-caption">{own ? 'Áo của bạn đã in xong' : 'Áo đã in xong'}</p>
+      <Jersey color={club.color} name={jerseyName(player.name)} number={number} />
+      <p className="who-shirt-sub">{playerSubtitle(player)}</p>
     </section>
 
-    <section className="who-actions mg-panel">
-      {own ? <>
-        <h2>Khoe với hội bạn</h2>
-        <div className="who-buttons">
-          <button className="mg-primary" disabled={!!busy} onClick={share}>{busy === 'share' ? 'Đang tạo ảnh…' : 'Chia sẻ kết quả'}</button>
-          <button className="mg-secondary" disabled={!!busy} onClick={() => download('story')}>{busy === 'story' ? 'Đang tạo…' : 'Tải ảnh 9:16'}</button>
-          <button className="mg-secondary" disabled={!!busy} onClick={() => download('feed')}>{busy === 'feed' ? 'Đang tạo…' : 'Tải ảnh 4:5'}</button>
+    <section className="who-detail" aria-label={`Kết quả: ${player.name}`}>
+      <div className="who-identity">
+        <p className="who-kicker">{own ? 'Bạn chính là' : 'Người chơi này là'}</p>
+        <h1>{player.name}</h1>
+        <p className="who-identity-sub">{playerSubtitle(player)}</p>
+        <span className="who-archetype">{archetype.title}</span>
+      </div>
+      <p className="who-line">{archetype.line}</p>
+
+      <div className="who-stats">
+        <div><b className="who-accent">{player.fc27Overall ?? '–'}</b><span>Chỉ số FC 27</span></div>
+        <div><b>{player.goals ?? 0}</b><span>Bàn thắng<span className="who-wide"> mùa này</span></span></div>
+        <div><b>{player.assists ?? 0}</b><span>Kiến tạo<span className="who-wide"> mùa này</span></span></div>
+      </div>
+
+      <div className="who-why">
+        {(reasons.length > 0 || tags.length > 0) && <div>
+          <h2>Giống {own ? 'bạn' : 'người chơi'} ở chỗ</h2>
+          {reasons.length > 0 && <ul>{reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>}
+          {tags.length > 0 && <div className="who-chips who-tags">{tags.map(tag => <span key={tag}>{tag}</span>)}</div>}
+        </div>}
+        {facts?.length > 0 && <div>
+          <h2>Hồ sơ cầu thủ</h2>
+          <div className="who-chips">{facts.map(fact => <span key={fact}>{fact}</span>)}</div>
+        </div>}
+      </div>
+
+      <div className="who-actions">
+        {own ? <>
+          <div className="who-buttons">
+            <button className="who-cta" disabled={!!busy} onClick={share}>{busy === 'share' ? 'Đang tạo ảnh…' : 'Chia sẻ kết quả'}</button>
+            <button className="who-ghost" disabled={!!busy} onClick={() => download('story')}>{busy === 'story' ? 'Đang tạo…' :
+              <><span className="who-wide">Tải ảnh dọc cho TikTok</span><span className="who-narrow">Ảnh dọc TikTok</span></>}</button>
+            <button className="who-ghost" disabled={!!busy} onClick={() => download('feed')}>{busy === 'feed' ? 'Đang tạo…' :
+              <><span className="who-wide">Tải ảnh vuông cho feed</span><span className="who-narrow">Ảnh vuông feed</span></>}</button>
+          </div>
+          <p className="who-small who-note" role="status">{note}</p>
+        </> : <div className="who-invite">
+          <h2>Còn bạn là cầu thủ nào?</h2>
+          <p className="who-small">8 câu hỏi, chưa tới một phút, không cần đăng nhập.</p>
+          <div className="who-buttons"><a className="who-cta" href={WHO_HASH}>Chơi ngay</a></div>
+        </div>}
+        <div className="who-links">
+          {own && <a href={WHO_HASH}>Làm lại từ đầu</a>}
+          <a href={playerDetailHash(player.id, WHO_SEASON, `${WHO_HASH}/r/${code}`)}>Xem hồ sơ {player.name}</a>
+          <a href="#minigame/wordle">Thử Wordle cầu thủ hôm nay</a>
+          <a href="#fantasy">Lập đội Fantasy vòng tới</a>
         </div>
-        <p className="mg-muted who-note" role="status">{note}</p>
-        <a className="who-replay" href={WHO_HASH}>Làm lại từ đầu</a>
-      </> : <>
-        <h2>Còn bạn là cầu thủ nào?</h2>
-        <p className="mg-muted">8 câu hỏi, chưa tới một phút, không cần đăng nhập.</p>
-        <div className="who-buttons"><a className="mg-primary" href={WHO_HASH}>Chơi ngay <span aria-hidden="true">→</span></a></div>
-      </>}
-      <div className="who-next">
-        <a href={playerDetailHash(player.id, WHO_SEASON, `${WHO_HASH}/r/${code}`)}>Xem hồ sơ {player.name} <span aria-hidden="true">→</span></a>
-        <a href="#minigame/wordle">Thử Wordle cầu thủ hôm nay <span aria-hidden="true">→</span></a>
-        <a href="#fantasy">Lập đội Fantasy vòng tới <span aria-hidden="true">→</span></a>
       </div>
     </section>
   </div>

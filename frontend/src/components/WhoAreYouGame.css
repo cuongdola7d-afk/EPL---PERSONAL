@@ -1,75 +1,135 @@
-.who-page { max-width: 760px; margin: 0 auto; }
-.who-page .mg-game-heading { margin-bottom: 16px; }
+.who-page { --who-shirt-font: "Barlow Condensed", "Arial Narrow", sans-serif; --who-chip: var(--mg-sheet); --who-soft: color-mix(in srgb, var(--mg-text) 78%, var(--mg-mute)); --who-blank: #2a4a52; max-width: 1120px; margin: 0 auto; }
+.minigame-page[data-mg-theme=light] .who-page { --who-chip: rgba(16, 44, 54, .06); --who-blank: #c9dbd6; }
+.who-page .mg-game-heading { margin-bottom: 24px; }
+.who-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.who-small { margin: 0; font-size: 14px; color: var(--mg-mute); }
 
-.who-intro { text-align: left; padding: 28px 26px; background: linear-gradient(125deg, rgba(70, 226, 181, .14), rgba(111, 173, 246, .08)), var(--mg-card); }
-.minigame-page .who-intro h1 { font-size: 34px; font-weight: 800; letter-spacing: -.035em; line-height: 1.15; margin: 0 0 12px; }
-.who-intro > p:not(.mg-eyebrow) { color: var(--mg-mute); font-size: 15px; }
-.who-intro-points { margin: 0 0 22px; padding: 0; list-style: none; display: grid; gap: 8px; }
-.who-intro-points li { position: relative; padding-left: 24px; font-size: 14px; line-height: 1.55; }
-.who-intro-points li::before { content: ""; position: absolute; left: 4px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--mg-accent); }
-.who-intro .mg-primary { min-width: 180px; justify-content: space-between; }
-.who-intro-note { margin: 12px 0 0; font-size: 12px; }
+/* Áo đấu */
+.who-shirt-panel { position: relative; overflow: hidden; border-radius: 28px; background: var(--mg-sheet); border: 1px solid var(--mg-line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 32px 24px 28px; }
+.who-pitch { position: absolute; width: 520px; height: 520px; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: .08; color: var(--mg-text); pointer-events: none; }
+.who-jersey { --who-ink: #fff; --who-w: 340px; position: relative; flex-shrink: 0; width: var(--who-w); height: calc(var(--who-w) * 1.088); display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--who-w) * .21); box-sizing: border-box; color: var(--who-ink); font-family: var(--who-shirt-font); font-weight: 800; }
+.who-jersey-name { font-size: calc(var(--who-w) * .118 * var(--who-name-scale, 1)); letter-spacing: .06em; line-height: 1.1; white-space: nowrap; }
+.who-jersey-number { font-size: calc(var(--who-w) * .59); line-height: .9; }
+.who-jersey-blank .who-jersey-name { color: var(--mg-mute); }
+.who-jersey-blank .who-jersey-number { color: var(--mg-accent); }
+.who-shirt-caption, .who-shirt-sub { position: relative; margin: 0; text-align: center; }
+.who-shirt-caption { font-size: 16px; color: var(--who-soft); }
+.who-shirt-sub { font-size: 14px; color: var(--mg-mute); }
 
-.who-question { padding: 24px; }
-.who-progress { height: 8px; border-radius: 99px; background: var(--mg-card2); border: 1px solid var(--mg-line); overflow: hidden; margin-bottom: 14px; }
-.who-progress > span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--mg-accent2), var(--mg-accent)); transition: width .3s ease; }
-.who-step { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--mg-accent); text-transform: uppercase; margin-bottom: 8px; }
-.minigame-page .who-question h2 { font-size: 24px; font-weight: 800; letter-spacing: -.025em; line-height: 1.3; margin-bottom: 18px; outline: none; }
-.who-options { display: grid; gap: 10px; }
-.minigame-page .who-option { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--mg-line); background: var(--mg-card2); font-size: 15px; font-weight: 600; line-height: 1.45; transition: border-color .15s, transform .15s, background .15s; }
-.minigame-page .who-option:hover { border-color: var(--mg-accent); transform: translateY(-1px); }
-.minigame-page .who-option.who-picked { border-color: var(--mg-accent); background: rgba(70, 226, 181, .12); }
-.who-option-key { flex-shrink: 0; width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; background: var(--mg-card); border: 1px solid var(--mg-line); font-size: 13px; font-weight: 800; color: var(--mg-accent); }
-.minigame-page .who-back-step { margin-top: 14px; border: 0; background: none; color: var(--mg-mute); font-size: 13px; font-weight: 600; padding: 6px 2px; }
+.who-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.who-chips > span { padding: 6px 12px; border-radius: 99px; background: var(--who-chip); border: 1px solid var(--mg-line); font-size: 13px; color: var(--who-soft); }
+.who-chips.who-tags > span { background: rgba(70, 226, 181, .12); border-color: transparent; color: var(--mg-accent); font-weight: 600; }
+
+.minigame-page .who-cta, .minigame-page .who-ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 12px 24px; border-radius: 99px; font: inherit; font-size: 15px; line-height: 1.3; text-decoration: none; }
+.minigame-page .who-cta { border: 0; background: var(--mg-accent); color: var(--mg-onaccent); font-weight: 800; }
+.minigame-page .who-ghost { border: 1px solid color-mix(in srgb, var(--mg-text) 18%, transparent); background: none; color: var(--mg-text); font-weight: 600; }
+.minigame-page .who-cta:hover:not(:disabled) { filter: brightness(1.08); }
+.minigame-page .who-ghost:hover:not(:disabled) { border-color: var(--mg-accent); }
+.minigame-page .who-cta:disabled, .minigame-page .who-ghost:disabled { opacity: .6; }
+.who-page a:focus-visible, .who-page button:focus-visible { outline: 3px solid var(--mg-accent); outline-offset: 3px; }
+.who-narrow { display: none; }
+
+/* Màn mở đầu */
+.who-intro { display: flex; flex-wrap: wrap; gap: 40px; align-items: center; }
+.who-intro .who-shirt-panel { flex: 1 1 380px; min-height: 420px; }
+.who-intro .who-jersey { --who-w: 300px; }
+.who-intro-copy { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
+.minigame-page .who-intro h1 { margin: 0; font-size: 52px; font-weight: 800; line-height: 1.08; letter-spacing: -.035em; }
+.who-intro-copy > p:not(.who-small) { margin: 0; font-size: 18px; line-height: 1.6; color: var(--who-soft); max-width: 30em; }
+.who-intro .who-cta { min-width: 220px; min-height: 56px; font-size: 17px; }
+
+/* Câu hỏi */
+.who-progress { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-bottom: 40px; }
+.who-progress > span { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--mg-text) 12%, transparent); transition: background .25s; }
+.who-progress > span.who-done { background: var(--mg-accent); }
+.who-question-body { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+.who-question-head { flex: 1 1 360px; min-width: 0; }
+.minigame-page .who-step { margin: 0; font-family: var(--who-shirt-font); font-weight: 800; font-size: 120px; line-height: .9; color: var(--mg-accent); }
+.who-step > span { font-size: 48px; color: var(--mg-mute); }
+.minigame-page .who-question h2 { margin: 18px 0 16px; font-size: 38px; font-weight: 800; line-height: 1.25; letter-spacing: -.03em; max-width: 13em; outline: none; }
+.who-options { flex: 1.3 1 480px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.minigame-page .who-option { min-height: 150px; padding: 20px; border-radius: 22px; border: 2px solid var(--mg-line); background: var(--mg-sheet); color: var(--mg-text); font: inherit; text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; transition: border-color .15s, background .15s; }
+.minigame-page .who-option:hover { border-color: color-mix(in srgb, var(--mg-accent) 60%, transparent); }
+.minigame-page .who-option.who-picked { border-color: var(--mg-accent); background: rgba(70, 226, 181, .1); }
+.who-option-key { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--mg-text) 20%, transparent); color: var(--mg-accent); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+.who-picked .who-option-key { border: 0; background: var(--mg-accent); color: var(--mg-onaccent); }
+.who-option-text { font-size: 18px; font-weight: 600; line-height: 1.4; }
+.who-question-foot { margin-top: 36px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.minigame-page .who-back-step { border: 0; background: none; padding: 6px 0; color: var(--mg-mute); font: inherit; font-size: 14px; font-weight: 600; }
+.minigame-page .who-back-step:hover { color: var(--mg-text); }
 
 .who-wait { text-align: center; padding: 40px 18px; }
 .who-wait p { color: var(--mg-mute); margin: 14px 0 0; }
 .who-spinner { width: 42px; height: 42px; margin: 0 auto; border-radius: 50%; border: 4px solid var(--mg-line); border-top-color: var(--mg-accent); animation: who-spin .9s linear infinite; }
 @keyframes who-spin { to { transform: rotate(360deg); } }
 
-.who-result { display: grid; gap: 14px; }
-.who-card { --who-club: #487783; position: relative; overflow: hidden; border-radius: 30px; padding: 26px 24px; color: #eaf5f2; border: 1px solid rgba(255, 255, 255, .1); box-shadow: var(--mg-shadow);
-  background: radial-gradient(ellipse at 90% 0, color-mix(in srgb, var(--who-club) 55%, transparent), transparent 60%), linear-gradient(150deg, #0f2a30, #0a171d 60%, #071015); }
-.who-card-kicker { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8aa6ae; margin-bottom: 12px; }
-.who-card-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
-.who-card-avatar { flex-shrink: 0; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--who-club); border: 3px solid rgba(255, 255, 255, .85); color: #fff; font-size: 26px; font-weight: 800; }
-.who-card-id { min-width: 0; }
-.minigame-page .who-card h1 { font-size: 34px; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; margin: 0 0 6px; overflow-wrap: anywhere; color: #fff; }
-.who-card-id > span { font-size: 13px; color: #c7dbd8; }
-.who-card-title { display: inline-block; padding: 7px 16px; border-radius: 99px; background: #46e2b5; color: #05241c; font-weight: 800; font-size: 15px; margin-bottom: 12px; }
-.minigame-page .who-card-line { font-size: 16px; line-height: 1.6; margin-bottom: 18px; color: #eaf5f2; }
-.who-card-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
-.who-card-stats > div { padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); }
-.who-card-stats b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; color: #fff; }
-.who-card-stats b.who-accent { color: #46e2b5; }
-.who-card-stats span { display: block; margin-top: 4px; font-size: 11px; color: #8aa6ae; }
-.minigame-page .who-card-reasons h2 { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8aa6ae; margin-bottom: 8px; }
-.who-card-reasons ul { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 6px; }
-.who-card-reasons li { position: relative; padding-left: 20px; font-size: 14px; }
-.who-card-reasons li::before { content: ""; position: absolute; left: 2px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: #46e2b5; }
-.who-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.who-tags > span { padding: 5px 12px; border-radius: 99px; background: rgba(70, 226, 181, .14); color: #9af2cf; font-size: 12px; font-weight: 700; }
-.minigame-page .who-runners { margin: 0; font-size: 12px; color: #8aa6ae; }
-
-.who-actions h2 { margin-bottom: 12px; }
+/* Kết quả */
+.who-result { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; }
+.who-result-shirt { flex: 1 1 420px; min-width: 0; }
+.who-detail { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 24px; padding-top: 8px; }
+.who-kicker { margin: 0 0 6px; font-size: 16px; color: var(--mg-mute); }
+.minigame-page .who-detail h1 { margin: 0 0 14px; font-size: 56px; font-weight: 800; line-height: 1.05; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.who-identity-sub { display: none; margin: 0 0 14px; font-size: 14px; color: var(--mg-mute); }
+.who-archetype { display: inline-block; padding: 8px 18px; border-radius: 99px; background: var(--mg-accent); color: var(--mg-onaccent); font-weight: 800; font-size: 16px; }
+.minigame-page .who-line { margin: 0; font-size: 19px; line-height: 1.6; max-width: 34em; }
+.who-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.who-stats > div { padding: 16px 18px; border-radius: 18px; border: 1px solid var(--mg-line); }
+.who-stats b { display: block; font-family: var(--who-shirt-font); font-weight: 800; font-size: 44px; line-height: 1; }
+.who-stats b.who-accent { color: var(--mg-accent); }
+.who-stats > div > span { font-size: 13px; color: var(--mg-mute); }
+.who-why { display: flex; flex-wrap: wrap; gap: 24px 32px; }
+.who-why > div { flex: 1 1 220px; min-width: 0; }
+.minigame-page .who-why h2, .minigame-page .who-invite h2 { margin: 0 0 10px; font-size: 16px; font-weight: 700; letter-spacing: 0; }
+.who-why ul { margin: 0 0 10px; padding-left: 20px; font-size: 15px; line-height: 1.8; color: var(--who-soft); }
+.who-actions { border-top: 1px solid var(--mg-line); padding-top: 22px; display: flex; flex-direction: column; gap: 14px; }
 .who-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
-.who-note { min-height: 1.4em; margin: 10px 0 0; font-size: 13px; }
-.minigame-page .who-replay { display: inline-block; margin-top: 4px; color: var(--mg-mute); font-size: 13px; font-weight: 600; }
-.who-next { display: grid; gap: 2px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--mg-line); }
-.minigame-page .who-next > a { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; color: var(--mg-accent); font-weight: 700; font-size: 14px; }
+.who-note { min-height: 1.4em; }
+.who-note:empty { display: none; }
+.who-invite { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.who-links { display: flex; flex-wrap: wrap; gap: 12px 20px; font-size: 14px; font-weight: 600; }
+.minigame-page .who-links a { color: var(--mg-accent); }
 
 .mg-art-who { background: linear-gradient(135deg, #123a40, #0b1f26); display: grid; place-items: center; }
 .mg-art-who svg { width: 46% !important; height: auto !important; color: #46e2b5; }
 
-@media (max-width: 560px) {
-  .who-intro { padding: 22px 18px; }
-  .minigame-page .who-intro h1 { font-size: 28px; }
-  .who-question { padding: 18px 16px; }
-  .minigame-page .who-question h2 { font-size: 20px; }
-  .minigame-page .who-option { font-size: 14px; padding: 12px 14px; }
-  .who-card { padding: 22px 18px; }
-  .minigame-page .who-card h1 { font-size: 27px; }
-  .who-card-avatar { width: 62px; height: 62px; font-size: 21px; }
-  .who-card-stats b { font-size: 24px; }
-  .who-buttons > * { flex: 1 1 100%; }
+@media (max-width: 760px) {
+  .who-intro, .who-result { gap: 22px; }
+  .who-intro .who-shirt-panel { min-height: 300px; flex-basis: 100%; padding: 24px; }
+  .who-intro .who-jersey, .who-result .who-jersey { --who-w: 230px; }
+  .who-pitch { width: 380px; height: 380px; }
+  .minigame-page .who-intro h1 { font-size: 32px; }
+  .who-intro-copy { gap: 16px; }
+  .who-intro-copy > p:not(.who-small) { font-size: 16px; }
+  .who-intro .who-cta { width: 100%; }
+  .who-progress { margin-bottom: 24px; }
+  .who-question-body { gap: 0; }
+  .minigame-page .who-step { font-size: 72px; }
+  .who-step > span { font-size: 32px; }
+  .minigame-page .who-question h2 { margin: 14px 0 8px; font-size: 27px; }
+  .who-question-head .who-small { margin-bottom: 20px; }
+  .who-options { grid-template-columns: 1fr; gap: 10px; flex-basis: 100%; }
+  .minigame-page .who-option { min-height: 64px; padding: 14px 16px; border-radius: 18px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
+  .who-option-key { width: 32px; height: 32px; font-size: 13px; }
+  .who-option-text { font-size: 16px; }
+  .who-question-foot { margin-top: 24px; }
+  .who-result-shirt { flex-basis: 100%; padding: 22px 20px; gap: 0; }
+  .who-result-shirt .who-shirt-caption, .who-result-shirt .who-shirt-sub { display: none; }
+  .who-detail { gap: 20px; padding-top: 0; }
+  .who-kicker { font-size: 15px; margin-bottom: 4px; }
+  .minigame-page .who-detail h1 { font-size: 40px; margin-bottom: 4px; }
+  .who-identity-sub { display: block; }
+  .who-archetype { font-size: 15px; padding: 7px 16px; }
+  .minigame-page .who-line { font-size: 17px; }
+  .who-stats { gap: 8px; }
+  .who-stats > div { padding: 12px; border-radius: 16px; }
+  .who-stats b { font-size: 36px; }
+  .who-stats > div > span { font-size: 12px; }
+  .who-wide { display: none; }
+  .who-narrow { display: inline; }
+  .who-actions .who-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .who-actions .who-buttons .who-cta { grid-column: 1 / -1; min-height: 54px; font-size: 16px; }
+  .minigame-page .who-ghost { min-height: 48px; padding: 10px 12px; font-size: 14px; }
+  .who-invite .who-buttons { display: flex; width: 100%; }
+  .who-invite .who-cta { width: 100%; }
+  .who-links { flex-direction: column; font-size: 15px; }
 }

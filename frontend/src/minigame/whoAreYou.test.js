@@ -9,6 +9,8 @@ import {
   eligibleWhoPlayers,
   encodeAnswers,
   parseWhoRoute,
+  playerFacts,
+  positionLabel,
   pickResult,
   rankPlayers,
   whoResultHash,
@@ -160,4 +162,21 @@ test('không bốc trúng người khớp kém hơn hẳn người đứng đầ
   const result = pickResult(PLAYERS, [0, 2, 1, 2, 0, 0, 1, 0], NOW)
   assert.equal(result.player.name, 'Alexander Isak')
   assert.ok(!result.tags.includes('Ngôi sao') || result.player.fc27Overall >= 83)
+})
+
+test('chân thuận nằm trong hồ sơ cầu thủ, không lẫn vào nhãn giống bạn', () => {
+  assert.deepEqual(playerFacts({ preferredFoot: 'BOTH', heightCm: 182, shirtNumber: 9 }), ['Thuận hai chân', 'Cao 182 cm', 'Áo số 9'])
+  assert.deepEqual(playerFacts({ preferredFoot: null, heightCm: null, shirtNumber: null }), [])
+  for (let code = 0; code < 200; code += 1) {
+    const answers = QUESTIONS.map((question, index) => (code * (index + 3)) % question.options.length)
+    const result = pickResult(PLAYERS, answers, NOW)
+    assert.ok(!result.tags.some(tag => /chân/i.test(tag)))
+    assert.deepEqual(result.facts, playerFacts(result.player))
+  }
+})
+
+test('vị trí hiện bằng tiếng Việt', () => {
+  assert.equal(positionLabel({ primaryPosition: 'ST', position: 'FORWARD' }), 'Tiền đạo cắm')
+  assert.equal(positionLabel({ primaryPosition: 'XYZ', position: 'DEFENDER' }), 'Hậu vệ')
+  assert.equal(positionLabel({}), '')
 })

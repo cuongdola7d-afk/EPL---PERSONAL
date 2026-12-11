@@ -134,8 +134,6 @@ const TAG_LABELS = {
   vet: 'Lão làng',
   star: 'Ngôi sao',
   humble: 'Thầm lặng',
-  left: 'Chân trái',
-  both: 'Hai chân',
   tall: 'Không chiến',
   small: 'Nhỏ mà có võ',
 }
@@ -321,14 +319,32 @@ function tagsFor(player, profile, now) {
   else if ((t.vet ?? 0) >= 3 && band === 'vet') tags.push(TAG_LABELS.vet)
   if ((t.star ?? 0) >= 3 && player.fc27Overall >= 83) tags.push(TAG_LABELS.star)
   else if ((t.humble ?? 0) >= 2 && player.fc27Overall < 83) tags.push(TAG_LABELS.humble)
-  // Chân thuận đã nằm trong "giống bạn ở chỗ" thì không nhắc lại ở nhãn.
-  if (player.preferredFoot !== profile.foot) {
-    if (player.preferredFoot === 'LEFT') tags.push(TAG_LABELS.left)
-    else if (player.preferredFoot === 'BOTH') tags.push(TAG_LABELS.both)
-  }
   if (heightBand(player.heightCm) === 'tall' && profile.height === 'tall') tags.push(TAG_LABELS.tall)
   if (heightBand(player.heightCm) === 'small' && profile.height === 'small') tags.push(TAG_LABELS.small)
   return tags.slice(0, 3)
+}
+
+const POSITION_LABELS = {
+  GK: 'Thủ môn', CB: 'Trung vệ', LB: 'Hậu vệ trái', RB: 'Hậu vệ phải', LWB: 'Hậu vệ cánh trái', RWB: 'Hậu vệ cánh phải',
+  CDM: 'Tiền vệ phòng ngự', DM: 'Tiền vệ phòng ngự', CM: 'Tiền vệ trung tâm', CAM: 'Tiền vệ tấn công', AM: 'Tiền vệ tấn công',
+  LM: 'Tiền vệ cánh trái', RM: 'Tiền vệ cánh phải', LW: 'Tiền đạo cánh trái', RW: 'Tiền đạo cánh phải',
+  ST: 'Tiền đạo cắm', CF: 'Tiền đạo',
+}
+const GROUP_LABELS = { GK: 'Thủ môn', DEF: 'Hậu vệ', MID: 'Tiền vệ', FWD: 'Tiền đạo' }
+const FOOT_LABELS = { RIGHT: 'Thuận chân phải', LEFT: 'Thuận chân trái', BOTH: 'Thuận hai chân' }
+
+// Vị trí bằng tiếng Việt, ví dụ "Tiền đạo cắm".
+export function positionLabel(player) {
+  return POSITION_LABELS[player?.primaryPosition ?? ''] ?? GROUP_LABELS[GROUP_OF_POSITION[player?.position]] ?? ''
+}
+
+// Hồ sơ của chính cầu thủ (không phải điểm giống người chơi), nên tách khỏi "Giống bạn ở chỗ".
+export function playerFacts(player) {
+  const facts = []
+  if (FOOT_LABELS[player.preferredFoot]) facts.push(FOOT_LABELS[player.preferredFoot])
+  if (Number.isFinite(player.heightCm)) facts.push(`Cao ${player.heightCm} cm`)
+  if (player.shirtNumber != null && player.shirtNumber !== '') facts.push(`Áo số ${player.shirtNumber}`)
+  return facts
 }
 
 // Kết quả cố định cho cùng một bộ câu trả lời (để link chia sẻ ra cùng người),
@@ -352,6 +368,7 @@ export function pickResult(players, answers, now = new Date()) {
     archetype: ARCHETYPES[archetypeKey],
     reasons: matchReasons(player, profile, now),
     tags: tagsFor(player, profile, now),
+    facts: playerFacts(player),
     runnersUp: top.filter(item => item !== choice).map(item => item.player),
   }
 }
