@@ -46,6 +46,21 @@ class RenderConfigurationTest {
         });
     }
 
+    @Test void renderAcceptsSystemJksTruststoreWithVerifyIdentity() {
+        configuration("prod,render", "gateway01.ap-southeast-1.prod.aws.tidbcloud.com", "file:/opt/java/openjdk/lib/security/cacerts")
+                .withPropertyValues("PREMIERHUB_DB_TRUSTSTORE_TYPE=JKS")
+                .run(context -> {
+                    assertNull(context.getStartupFailure());
+                    var source = context.getBean(HikariDataSource.class);
+                    var properties = source.getDataSourceProperties();
+                    assertEquals("VERIFY_IDENTITY", properties.getProperty("sslMode"));
+                    assertEquals("file:/opt/java/openjdk/lib/security/cacerts", properties.getProperty("trustCertificateKeyStoreUrl"));
+                    assertEquals("JKS", properties.getProperty("trustCertificateKeyStoreType"));
+                    assertEquals("false", properties.getProperty("fallbackToSystemTrustStore"));
+                    assertFalse(source.isRunning());
+                });
+    }
+
     @Test void existingProdProfileDoesNotActivateRenderSettings() {
         configuration("prod", "localhost", "file:/unused-test-ca.p12").run(context -> {
             assertNull(context.getStartupFailure());
