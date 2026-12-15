@@ -1,5 +1,4 @@
 # Preparation only. Syncing this Blueprint creates/deploys a service; do not sync before approval.
-# Add the plaintext secret file aiven-ca.pem in Render before starting the service.
 services:
   - type: web
     name: prismaxi-backend
