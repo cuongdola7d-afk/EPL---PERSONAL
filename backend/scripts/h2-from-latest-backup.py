@@ -10,13 +10,14 @@ def fail(reason: str) -> None:
     sys.exit(1)
 
 
-def find_latest_backup(backups_dir: Path) -> Path | None:
-    if not backups_dir.is_dir():
-        return None
-    candidates = [p for p in backups_dir.rglob("*.sql") if p.is_file()]
-    if not candidates:
-        return None
-    return max(candidates, key=lambda p: p.stat().st_mtime)
+def find_latest_backup(backups_dirs: list[Path]) -> Path | None:
+    for backups_dir in backups_dirs:
+        if not backups_dir.is_dir():
+            continue
+        candidates = [p for p in backups_dir.rglob("*.sql") if p.is_file()]
+        if candidates:
+            return max(candidates, key=lambda p: p.stat().st_mtime)
+    return None
 
 
 def find_h2_jar() -> Path | None:
@@ -47,16 +48,17 @@ def main() -> None:
 
     script_dir = Path(__file__).resolve().parent
     backend_dir = script_dir.parent
-    backups_dir = backend_dir / "local-backups"
+    tidb_backups_dir = Path(r"D:\File Jva\PrismaXI-secrets\backups\tidb")
+    legacy_backups_dir = backend_dir / "local-backups"
 
     if args.backup.strip():
         dump_file = Path(args.backup.strip()).resolve()
         if not dump_file.is_file():
             fail(f"backup file not found: {dump_file}")
     else:
-        dump_file = find_latest_backup(backups_dir)
+        dump_file = find_latest_backup([tidb_backups_dir, legacy_backups_dir])
         if not dump_file:
-            fail(f"no .sql backup found in {backups_dir}")
+            fail(f"no .sql backup found in {tidb_backups_dir} or {legacy_backups_dir}")
 
     h2_jar = find_h2_jar()
     if not h2_jar:

@@ -624,10 +624,15 @@ Các mốc hạ tầng lấy từ biên bản cutover **08/10/2026**; identity/d
 
 ### Đích authoritative và lịch sử cutover
 
-- Production frontend/domain: **Vercel premierhub.vercel.app**.
+- Production frontend/domain: **Vercel prismaxi.vercel.app** *(tên cũ `premierhub.vercel.app`)*.
 - Backend: **Render service epl-personal, Singapore, Free**, URL epl-personal.onrender.com. `render.yaml` là Blueprint lưu trong repo, không chứng minh một lần sync Blueprint đã xảy ra.
-- Database: **Aiven MySQL 8.4.8, defaultdb**, UUID đã đối chiếu `715946cc-c33a-11f1-8fd9-8e0831c19405`. Trước lần ghi mới vẫn xác minh config backend/identity, không chỉ tin UUID chép trong tài liệu.
-- Cutover Railway → Render/Aiven đã làm **08/10/2026** sau rehearsal, backup/restore, freeze và đối chiếu dữ liệu. **Hạ tầng Railway và file rollback `docs/deployment/vercel.railway.rollback.json` đã bị xóa hoàn toàn ngày 21/11/2026**; production hiện là **Render + Aiven** và không còn phương án rollback về Railway.
+- **Database production hiện hành (từ cutover 15/12/2026):** **TiDB Cloud Starter (MySQL-compatible `8.0.11-TiDB-v8.5.3-serverless`), region AWS Singapore, database `defaultdb`**. Host, user và mật khẩu không ghi vào tài liệu/repo; lưu ngoài repo tại `D:\File Jva\PrismaXI-secrets\secrets\tidb-production.env`.
+  - JDBC URL dạng `jdbc:mysql://<host>:4000/defaultdb` (không kèm query params/credentials).
+  - **Hạn mức miễn phí TiDB Cloud Starter:** **5 GiB lưu trữ** và **50 triệu RU/tháng**. Vượt hạn mức instance sẽ từ chối kết nối mới. Kiểm tra mức dùng hằng tuần trong TiDB Cloud Console → chọn cluster → mục **"Capacity used this month"** (Overview / Usage).
+  - **2 điểm cần nhớ của TiDB:** (1) `tidb_enable_check_constraint` phải bật (`SET GLOBAL tidb_enable_check_constraint = ON`) để ép toàn bộ ràng buộc `CHECK` (gồm OVR ≤ 910); (2) khi import dump từ MySQL vào TiDB phải đổi `_cp850'` thành `_utf8mb4'` trên **bản sao** của dump (không sửa dump gốc).
+- **Lịch sử hạ tầng cũ:**
+  - **Aiven MySQL 8.4.8 (`defaultdb`):** chỉ còn là **đường lùi đến ngày 21/12/2026**, sau đó Aiven tắt gói miễn phí và xóa dữ liệu. **Không nhập dữ liệu mới vào Aiven nữa** từ mốc cutover 15/12/2026.
+  - **Railway:** hạ tầng Railway và file rollback `docs/deployment/vercel.railway.rollback.json` đã bị xóa hoàn toàn ngày 21/11/2026.
 - Runtime SHA frontend/backend hiện tại không được kiểm chứng lại trong lượt tổng hợp này. Code có trong Git/working tree không tự chứng minh đã deploy. Với thay đổi code cần kiểm release thực tế; thay CSV/SQL đã nhập đúng production không cần deploy chỉ để data có hiệu lực.
 
 ### Các nhóm biến cấu hình — chỉ tên, không giá trị secret
@@ -635,18 +640,18 @@ Các mốc hạ tầng lấy từ biên bản cutover **08/10/2026**; identity/d
 | Nhóm | Tên chính |
 | --- | --- |
 | Runtime | `PORT`, `SPRING_PROFILES_ACTIVE=prod,render`, `JAVA_TOOL_OPTIONS` |
-| MySQL | `PREMIERHUB_JDBC_URL`, `PREMIERHUB_DB_USER`, `PREMIERHUB_DB_PASSWORD` |
-| TLS Render | `PREMIERHUB_AIVEN_CA_FILE`, `PREMIERHUB_DB_TRUSTSTORE_URL` (entrypoint tạo) |
+| Database (TiDB) | `PREMIERHUB_JDBC_URL`, `PREMIERHUB_DB_USER`, `PREMIERHUB_DB_PASSWORD` |
+| TLS Render | `PREMIERHUB_DB_TRUSTSTORE_URL`, `PREMIERHUB_DB_TRUSTSTORE_TYPE` (entrypoint tự trỏ JDK `cacerts` `JKS` khi dùng TiDB; hỗ trợ tùy chọn `PREMIERHUB_DB_CA_FILE` / `PREMIERHUB_AIVEN_CA_FILE` cho CA riêng) |
 | Proxy/CORS | `PREMIERHUB_AUTH_PROXY_SECRET`, `PREMIERHUB_AUTH_PUBLIC_ORIGIN`, `PREMIERHUB_AUTH_TRUSTED_PROXIES`, `PREMIERHUB_CORS_ALLOWED_ORIGINS` |
 | Google | `PREMIERHUB_GOOGLE_CLIENT_ID`, `PREMIERHUB_GOOGLE_CLIENT_SECRET`, `PREMIERHUB_GOOGLE_FRONTEND_ORIGIN`, `PREMIERHUB_GOOGLE_CALLBACK_URI` |
 | Dữ liệu nguồn | `FOOTBALL_DATA_API_KEY`; API-Football cũ xem `ApiFootballClient`/tài liệu, không giả định cùng key/provider |
-| Minigame | `PREMIERHUB_MINIGAME_ENABLED`, `PREMIERHUB_MINIGAME_LOCAL_DATA_ENABLED` |
+| Minigame | `PREMIERHUB_MINIGAME_ENABLED`, `PREMIERHUB_MINIGAME_LOCAL_DATA_ENABLED`, `PREMIERHUB_WORDLE_ENABLED`, `PREMIERHUB_GRID_ENABLED` |
 | Frontend public | `VITE_API_BASE_URL` chỉ ảnh hưởng public lookup khi production; auth/Fantasy cá nhân/minigame luôn cùng origin |
 | Diagnostics | `PREMIERHUB_READ_LATENCY_ENABLED`, `PREMIERHUB_READ_LATENCY_PROBE_ENABLED`, `PREMIERHUB_READ_LATENCY_KEY` |
 
-- JDBC URL Render chỉ host/port/database, không credentials/query override. Entrypoint từ chối URL không phù hợp, nhập bundle CA vào truststore tạm và chạy container user không phải root. `changeit` trong truststore CA công khai không phải DB password.
-- TLS `VERIFY_IDENTITY`, truststore CA Aiven, không fallback trust-all/system tùy tiện, session timezone UTC. Không tắt verify để giải quyết lỗi kết nối.
-- Hikari profile render: maximumPoolSize=4, minimumIdle=0, connection timeout10s, idle120s, maxLifetime300s, keepalive0. Tomcat max30/min-spare2. Không tự tăng pool/gói/replica khi chưa đo.
+- JDBC URL Render chỉ host/port/database (`jdbc:mysql://<host>:4000/defaultdb`), không credentials/query override. Entrypoint từ chối URL không phù hợp và chạy container user không phải root.
+- **TLS:** `sslMode=VERIFY_IDENTITY`, `fallbackToSystemTrustStore=false`, session timezone `UTC`. Với TiDB Cloud Starter (chứng chỉ công khai ISRG Root X1), `docker-entrypoint.sh` tự trỏ `PREMIERHUB_DB_TRUSTSTORE_URL` sang trust store hệ thống của JDK (`$JAVA_HOME/lib/security/cacerts`, `JKS`), không cần file CA riêng. Nếu cung cấp file CA riêng (đường lùi Aiven), entrypoint vẫn dựng `truststore.p12` (`PKCS12`). Không tắt verify hoặc dùng trust-all.
+- Hikari profile render: `maximumPoolSize=4`, `minimumIdle=0`, `connectionTimeout=10s`, `idleTimeout=120s`, `maxLifetime=300s`, `keepaliveTime=0`. Tomcat `max=30`/`min-spare=2`. Không tự tăng pool/gói/replica khi chưa đo.
 - Forward headers mặc định none. AuthProxyFilter cần shared secret và IP canonical do Vercel cung cấp, đặt verified origin cố định; không tin header client tự gửi để tạo auth context.
 - Google callback production là `https://premierhub.vercel.app/api/auth/google/callback`; local auth thường localhost:8080. Không dùng Host/return URL tùy ý và không đưa client secret vào VITE env.
 - Production `spring.sql.init.mode=never`, `spring.session.jdbc.initialize-schema=never`, local-data bootstrap tắt. `CREATE TABLE IF NOT EXISTS` không nâng cột/CHECK đang có; migration là bước riêng trước release cần thiết.

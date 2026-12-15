@@ -129,15 +129,16 @@ java -jar target/premierhub-backend-0.1.0-SNAPSHOT.jar `
 
 ### Bước 5 — Nhập dữ liệu vào DB (thử H2 trước, sau đó production)
 
-#### Cách chạy lệnh trên production (Aiven MySQL)
+#### Cách chạy lệnh trên production (TiDB Cloud Starter — từ cutover 15/12/2026)
 
-- Thông tin kết nối Aiven nằm **ngoài repo**: `D:\File Jva\PrismaXI-secrets\aiven-production.env` (gồm các biến `PREMIERHUB_JDBC_URL`, `PREMIERHUB_DB_USER`, `PREMIERHUB_DB_PASSWORD`) và chứng chỉ CA tại `D:\File Jva\PrismaXI-secrets\ca.pem`.
-- `PREMIERHUB_JDBC_URL` có dạng `jdbc:mysql://HOST:PORT/DATABASE`, **không có** phần `?…` phía sau.
+- Thông tin kết nối TiDB nằm **ngoài repo**: `D:\File Jva\PrismaXI-secrets\secrets\tidb-production.env` (`TIDB_HOST`, `TIDB_PORT`, `TIDB_USER`, `TIDB_PASSWORD`, `TIDB_DATABASE=defaultdb`). **Tuyệt đối không nhập dữ liệu mới vào Aiven nữa** (Aiven chỉ còn đường lùi đến 21/12/2026).
+- Khi truyền vào Spring Boot CLI, dùng JDBC URL dạng `jdbc:mysql://<TIDB_HOST>:4000/defaultdb?sslMode=VERIFY_IDENTITY&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true` (dùng trust store hệ thống JDK, không cần CA riêng). Trên Render, `PREMIERHUB_JDBC_URL` giữ dạng sạch `jdbc:mysql://<TIDB_HOST>:4000/defaultdb` không kèm query string.
+- **Kiểm tra danh tính DB trước khi ghi:** chạy `SELECT VERSION(), DATABASE(), @@tidb_enable_check_constraint;` và xác nhận có `TiDB`, `defaultdb` và `1` để tránh nhập nhầm vào Aiven hoặc H2.
 - Chỉ nạp các biến này vào đúng cửa sổ terminal/tiến trình chạy lệnh production, chạy xong thì đóng cửa sổ đó. **Không in** giá trị biến ra màn hình hay log, **không chép** vào bất kỳ file nào trong repo.
 - `backend/.env.local` **không bao giờ** trỏ tới database thật; chạy local luôn dùng H2.
-- **Quy tắc thử H2 và backup Aiven (chốt ngày 23/11/2026 & 24/11/2026):** trước mỗi đợt nhập, luôn tạo lại H2 thử nghiệm **từ dump Aiven mới nhất** (không dùng lại file H2 cũ) và chạy thử thành công 2 lượt trước khi ghi production.
-  - **Không bắt buộc backup Aiven** khi nhập dữ liệu vòng đấu thường (chỉ thêm dòng mới bằng importer idempotent, đã chạy thử trên H2 mới).
-  - **Bắt buộc backup Aiven** ngoài Git trước thao tác nguy hiểm: đổi schema; xóa hoặc sửa hàng loạt dữ liệu đã có (ví dụ gộp ID trùng); nhập lại hoặc ghi đè dữ liệu cũ.
+- **Quy tắc thử H2 và backup TiDB (chốt ngày 23/11/2026, 24/11/2026 & 15/12/2026):** trước mỗi đợt nhập, luôn tạo lại H2 thử nghiệm **từ dump TiDB mới nhất** bằng `.\backend\scripts\h2-from-latest-backup.ps1` (không dùng lại file H2 cũ) và chạy thử thành công 2 lượt trước khi ghi production.
+  - **Không bắt buộc backup TiDB** khi nhập dữ liệu vòng đấu thường (chỉ thêm dòng mới bằng importer idempotent, đã chạy thử trên H2 mới).
+  - **Bắt buộc backup TiDB** bằng `.\backend\scripts\backup-tidb.ps1 -Label <nhãn>` (lưu ngoài Git tại `D:\File Jva\PrismaXI-secrets\backups\tidb\`) trước thao tác nguy hiểm: đổi schema; xóa hoặc sửa hàng loạt dữ liệu đã có (ví dụ gộp ID trùng); nhập lại hoặc ghi đè dữ liệu cũ.
 
 #### Trình tự nhập
 

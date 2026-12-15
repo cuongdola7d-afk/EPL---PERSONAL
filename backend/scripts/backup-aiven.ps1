@@ -1,3 +1,6 @@
+# DEPRECATED (cutover 15/12/2026): Production da chuyen sang TiDB Cloud Starter.
+# Dung backend/scripts/backup-tidb.ps1 cho moi thao tac backup production.
+# File nay chi giu lam duong lui cho Aiven den 21/12/2026 (sau do se xoa).
 param(
     [Parameter(Mandatory = $true)]
     [string]$Label,
