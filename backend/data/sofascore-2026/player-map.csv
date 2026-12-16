@@ -2,6 +2,7 @@ player_id,sofa_player_id,name
 723,560128,Joelinton
 1125,322391,Ryan Christie
 2490,355796,Jefferson Lerma
+2729,362682,Joachim Andersen
 15911,905163,Mohammed Kudus
 18846,863653,Aaron Wan-Bissaka
 18911,162653,Nick Pope
@@ -46,6 +47,7 @@ player_id,sofa_player_id,name
 2000002004,979565,Jack Rudoni
 2000002005,340713,Matt Grimes
 2000002006,978927,Tatsuhiro Sakamoto
+2000002007,1986794,Caleb Yirenkyi
 2000002008,991614,Ellis Simms
 2000002009,861315,Ephron Mason-Clark
 2000002011,1402791,Stephen Mfuni
@@ -54,6 +56,7 @@ player_id,sofa_player_id,name
 2000002016,1005800,Carl Rushworth
 2000002019,859763,Joel Latibeaudiere
 2000002020,846061,Brandon Thomas-Asante
+2000002021,999276,Aurele Amenda
 2000002022,101367,Dan Bentley
 2000002024,948723,Milan van Ewijk
 2000002026,837011,Victor Torp
@@ -69,6 +72,7 @@ player_id,sofa_player_id,name
 2000003008,869856,Dominik Szoboszlai
 2000003009,823941,Alexander Isak
 2000003010,895324,Alexis Mac Allister
+2000003011,862967,Cody Gakpo
 2000003012,786259,Kostas Tsimikas
 2000003014,1145642,Victor Munoz
 2000003015,930997,Giorgi Mamardashvili
@@ -99,10 +103,12 @@ player_id,sofa_player_id,name
 2000004020,934354,Antoine Semenyo
 2000004021,1194333,Abdukodir Khusanov
 2000004022,859765,Phil Foden
+2000004025,1136731,Rico Lewis
 2000005001,158263,Emiliano Martinez
 2000005002,1397736,Marco Palestra
 2000005003,923894,Wesley Fofana
 2000005004,1127057,Valentin Barco
+2000005005,879674,Maxence Lacroix
 2000005006,996911,Levi Colwill
 2000005007,879349,Pedro Neto
 2000005009,982780,Cole Palmer
@@ -128,6 +134,7 @@ player_id,sofa_player_id,name
 2000006006,859999,Lisandro Martinez
 2000006007,836694,Mason Mount
 2000006008,288205,Bruno Fernandes
+2000006009,814590,Marcus Rashford
 2000006010,886363,Matheus Cunha
 2000006011,917007,Joshua Zirkzee
 2000006012,123689,Karl Darlow
@@ -188,9 +195,11 @@ player_id,sofa_player_id,name
 2000020034,831424,Reinildo Mandava
 2000020035,989034,Trai Hume
 2000020036,1171539,Noah Sadiki
+2000020038,910048,Brian Brobbey
 2000020039,1142675,Chemsdine Talbi
 2000020041,877980,Wilson Isidor
 2000020042,1394089,Chris Rigg
+2000020043,1128532,Habib Diarra
 2000020044,198038,Christian Walton
 2000020046,886802,Cédric Kipré
 2000020048,1099795,Melker Ellborg
@@ -228,6 +237,7 @@ player_id,sofa_player_id,name
 2000020086,876643,Vitaliy Mykolenko
 2000020087,1403061,Tyrique George
 2000020088,1008471,Hayden Hackney
+2000020089,145188,James Tarkowski
 2000020090,1064082,Merlin Röhl
 2000020091,927361,James Garner
 2000020093,1085180,Brennan Johnson
@@ -243,6 +253,7 @@ player_id,sofa_player_id,name
 2000020103,988275,Tyrick Mitchell
 2000020105,984624,Yéremy Pino
 2000020106,876599,Jørgen Strand Larsen
+2000020108,804434,Takehiro Tomiyasu
 2000020109,856720,Mark Travers
 2000020111,110846,Michael Keane
 2000020112,998253,Jake O'Brien
@@ -316,6 +327,7 @@ player_id,sofa_player_id,name
 2000030077,1868591,Aladji Bamba
 2000030078,1400650,Lewis Miley
 2000030079,975937,Jacob Ramsey
+2000030080,1859920,Sean Steur
 2000030081,1102791,Amar Dedić
 2000030082,1402716,Gonzalo García
 2000030083,1546231,Joshua King
@@ -333,6 +345,7 @@ player_id,sofa_player_id,name
 2000030096,1005959,Hákon Rafn Valdimarsson
 2000030099,1474198,Jannik Schuster
 2000030100,892673,Sandro Tonali
+2000030101,1048888,Mathys Tel
 2000030102,42209,Martin Dúbravka
 2000030103,794953,Kevin Danso
 2000030105,1471591,Luca Williams-Barnett
@@ -362,6 +375,7 @@ player_id,sofa_player_id,name
 2000030137,868715,Jorge Cuenca
 2000030138,103335,Bernd Leno
 2000030140,190877,Kenny Tete
+2000030143,365802,Harrison Reed
 2000030146,1518931,Johan Manzambi
 2000030148,2070311,Brian Madjo
 2000030149,184661,Leon Goretzka
@@ -371,16 +385,20 @@ player_id,sofa_player_id,name
 2000030156,1426228,Junior Kroupi
 2000030157,844609,Michele Di Gregorio
 2000030158,924378,Sepp van den Berg
+2000030159,1185061,Kim Ji-soo
+2000030160,1126692,Antoni Milambo
 2000030161,856260,Josh Dasilva
 2000030163,1471764,El Hadji Malick Diouf
 2000030164,1514747,Gustavo Nunes Fernandes Gomes
 2000030165,1470532,Benjamin Fredrick
 2000030167,825844,Ferdi Kadıoğlu
+2000030169,891829,Matt O'Riley
 2000030173,1049534,Jaouen Hadjam
 2000030174,1464641,José María Andrés Baixauli
 2000030175,1007093,Femi Azeez
 2000030179,1099074,Kaine Kesler-Hayden
 2000030182,827243,Axel Disasi
+2000030184,581610,Remi Matthews
 2000030185,1578999,Zavier Gozo
 2000030186,1634980,Honest Ahanor
 2000030187,802695,Ben Chilwell
@@ -395,6 +413,7 @@ player_id,sofa_player_id,name
 2000030197,988672,David Affengruber
 2000030198,98448,Jack Butland
 2000030199,1138398,Charlie Hughes
+2000030205,945806,Joe Gelhardt
 2000030207,1063235,Mohamed-Ali Cho
 2000030208,1462742,Ilyas Ansah
 2000030210,1087514,Brooke Norton-Cuffy
@@ -419,9 +438,14 @@ player_id,sofa_player_id,name
 2000030255,2057385,Juan Angulo
 2000030260,1432254,Timur Tuterov
 2000030263,1944705,Modou Kéba Cissé
+2000030264,1187493,Luca Gunter
 2000030265,1640453,Dino Kaiser
 2000030267,2029595,Tom Proctor
 2000030268,1651828,George Pickford
 2000030269,1185668,Jenson Jones
 2000030270,1134530,Luke Chambers
 2000030271,1567716,Grady McDonnell
+2000030272,1899737,Dan Casey
+2000030273,2338529,Afner Cá
+2000030274,2169894,Mor Talla Ndiaye
+2000030275,1545160,Daniel Armer
