@@ -73,6 +73,9 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/minigame/2026/wordle/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/minigame/grid/info").permitAll()
                         .requestMatchers("/api/minigame/grid/**").authenticated()
+                        // Fan ratings: guests and accounts alike; POST still requires CSRF.
+                        .requestMatchers(HttpMethod.GET, "/api/fan-ratings/matches/*", "/api/fan-ratings/rounds/*/gaps").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/fan-ratings/matches/*/clubs/*/ballot").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/fantasy/2026/gameweeks", "/api/fantasy/2026/gameweeks/*", "/api/fantasy/2026/gameweeks/*/players", "/api/fantasy/2026/leaderboard", "/api/fantasy/2026/latest-result-summary").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/clubs/**", "/api/players/**", "/api/matches/**", "/api/standings/**", "/api/fantasy/2026/team-of-week", "/api/fantasy/2026/worst-of-week", "/api/fantasy/2024/team-of-week", "/api/live/stream", "/api/live/test-stream", "/api/live/matches", "/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/actuator/health").permitAll()

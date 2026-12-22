@@ -25,7 +25,9 @@ public class AuthProxyFilter extends OncePerRequestFilter {
                 || path.equals("/api/minigame/2026/player-guess/leaderboard"))))
                 || (path.startsWith("/api/minigame/2026/wordle/")
                 && !("GET".equals(request.getMethod()) && path.equals("/api/minigame/2026/wordle/info")));
-        return !(path.equals("/api/auth") || path.startsWith("/api/auth/")
+        // Fan rating ballots are rate limited per client IP, so only the proxied, verified IP may be used.
+        boolean fanRatingBallot = "POST".equals(request.getMethod()) && path.startsWith("/api/fan-ratings/");
+        return !(path.equals("/api/auth") || path.startsWith("/api/auth/") || fanRatingBallot
                 || path.startsWith("/api/admin/")
                 || path.startsWith("/api/fantasy/2026/admin/") || path.startsWith("/api/fantasy/2026/me/")
                 || privateMinigame);

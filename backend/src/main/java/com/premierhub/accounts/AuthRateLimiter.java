@@ -67,6 +67,11 @@ public class AuthRateLimiter {
         consume(List.of(new Attempt(new Key("google-ip", ip), settings.getGoogleIp())));
     }
 
+    /** "Fan chấm điểm" ballot POSTs per client IP (shared mobile/dorm IPs: keep this generous). */
+    public void fanRating(String ip) {
+        consume(List.of(new Attempt(new Key("fan-rating-ip", ip), settings.getFanRatingIp())));
+    }
+
     private synchronized void consume(List<Attempt> attempts) {
         long now = ticker.getAsLong();
         long wait = 0;

@@ -63,6 +63,12 @@ public class ApiCorsConfiguration implements WebMvcConfigurer {
                 .allowedHeaders("Accept", "Content-Type", "X-CSRF-TOKEN")
                 .exposedHeaders("Retry-After")
                 .allowCredentials(true);
+        registry.addMapping("/api/fan-ratings/**")
+                .allowedOrigins(allowedOrigins.toArray(String[]::new))
+                .allowedMethods("GET", "POST")
+                .allowedHeaders("Accept", "Content-Type", "X-CSRF-TOKEN")
+                .exposedHeaders("Retry-After")
+                .allowCredentials(true);
         registry.addMapping("/api/analytics/pageview")
                 .allowedOrigins(allowedOrigins.toArray(String[]::new))
                 .allowedMethods("POST")
