@@ -121,6 +121,54 @@ class ManualSeasonStatsServiceTest {
         assertEquals(0, service.rebuildLatestComplete().updatedRows());
     }
 
+    @Test
+    void smallerSquadIsAcceptedOnlyWithMatchingConfirmedLineup() {
+        // Club 101 (away side of fixture 1000) has only 19 players in the source squad list.
+        jdbc.update("DELETE FROM manual_fixture_player_stats WHERE fixture_id=1000 AND player_id=10120");
+        assertThrows(IllegalStateException.class, () -> service.rebuildThroughGameweek(1));
+        assertEquals(0, service.rebuildLatestComplete().fixtures());
+
+        jdbc.update("INSERT INTO season_clubs VALUES (39, 2026, 101)");
+        jdbc.update("""
+                INSERT INTO fixture_lineups (fixture_id, club_id, league_id, season_year, formation,
+                                             formation_verified_on, formation_source,
+                                             roles_verified_on, roles_source)
+                VALUES (1000, 101, 39, 2026, '4-2-3-1', DATE '2026-08-16', 'test', DATE '2026-08-16', 'test')
+                """);
+        for (int slot = 1; slot <= 19; slot++) {
+            jdbc.update("""
+                    INSERT INTO fixture_lineup_players (fixture_id, club_id, player_id, role)
+                    VALUES (1000, 101, ?, ?)
+                    """, 10100 + slot, slot <= 11 ? "STARTER" : "SUB_USED");
+        }
+
+        ManualSeasonStatsService.Result result = service.rebuildThroughGameweek(1);
+        assertEquals(399, result.matchRows());
+        assertEquals(399, service.rebuildLatestComplete().matchRows());
+        assertEquals(0, service.rebuildThroughGameweek(1).updatedRows());
+    }
+
+    @Test
+    void lineupWithDifferentPlayerCountDoesNotExcuseMissingRows() {
+        jdbc.update("DELETE FROM manual_fixture_player_stats WHERE fixture_id=1000 AND player_id IN (10119, 10120)");
+        jdbc.update("INSERT INTO season_clubs VALUES (39, 2026, 101)");
+        jdbc.update("""
+                INSERT INTO fixture_lineups (fixture_id, club_id, league_id, season_year, formation,
+                                             formation_verified_on, formation_source,
+                                             roles_verified_on, roles_source)
+                VALUES (1000, 101, 39, 2026, '4-2-3-1', DATE '2026-08-16', 'test', DATE '2026-08-16', 'test')
+                """);
+        for (int slot = 1; slot <= 19; slot++) {
+            jdbc.update("""
+                    INSERT INTO fixture_lineup_players (fixture_id, club_id, player_id, role)
+                    VALUES (1000, 101, ?, ?)
+                    """, 10100 + slot, slot <= 11 ? "STARTER" : "SUB_USED");
+        }
+        // 18 saved rows but the confirmed lineup lists 19 players: still incomplete.
+        assertThrows(IllegalStateException.class, () -> service.rebuildThroughGameweek(1));
+        assertNull(number(10003, "appearances"));
+    }
+
     private Integer number(int player, String column) {
         return jdbc.queryForObject("SELECT " + column + " FROM player_season_stats "
                 + "WHERE league_id=39 AND season_year=2026 AND player_id=?", Integer.class, player);

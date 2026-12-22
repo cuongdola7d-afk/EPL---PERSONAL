@@ -43,14 +43,8 @@ public class ManualSeasonStatsService {
                     SELECT COUNT(*) FROM fixtures
                     WHERE league_id=? AND season_year=? AND gameweek=?
                     """, Integer.class, LEAGUE, SEASON, gameweek);
-            Integer rows = jdbc.queryForObject("""
-                    SELECT COUNT(*) FROM manual_fixture_player_stats stats
-                    JOIN fixtures fixture ON fixture.id=stats.fixture_id
-                    WHERE fixture.league_id=? AND fixture.season_year=? AND fixture.gameweek=?
-                      AND stats.league_id=? AND stats.season_year=?
-                    """, Integer.class, LEAGUE, SEASON, gameweek, LEAGUE, SEASON);
             if (fixtures == null || fixtures != 10 || finished == null || finished != 10
-                    || rows == null || rows != 400) break;
+                    || !gameweekRowsComplete(gameweek)) break;
             latest = gameweek;
         }
         return latest == 0 ? new Result(0, 0, 0, 0, 0, 0, 0)
@@ -99,8 +93,15 @@ public class ManualSeasonStatsService {
                 rs.getInt("club_id"), rs.getString("participation_status"),
                 rs.getObject("minutes", Integer.class), rs.getObject("goals", Integer.class),
                 rs.getObject("assists", Integer.class)), LEAGUE, SEASON, gameweek);
-        if (stats.size() != fixtures.size() * 40) {
-            throw new IllegalStateException("Expected 40 valid player-match rows per fixture through GW" + gameweek);
+        Integer savedRows = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM manual_fixture_player_stats s
+                JOIN fixtures f ON f.id=s.fixture_id AND f.league_id=s.league_id
+                    AND f.season_year=s.season_year
+                WHERE s.league_id=? AND s.season_year=? AND f.gameweek<=?
+                """, Integer.class, LEAGUE, SEASON, gameweek);
+        if (savedRows == null || stats.size() != savedRows) {
+            throw new IllegalStateException("Every saved player-match row through GW" + gameweek
+                    + " must have a season row and a membership on the match date");
         }
         Map<Integer, int[]> counts = new HashMap<>();
         Map<Integer, Set<Integer>> seenPlayers = new HashMap<>();
@@ -121,8 +122,10 @@ public class ManualSeasonStatsService {
         }
         for (Fixture fixture : fixtures) {
             int[] sides = counts.get(fixture.id());
-            if (sides == null || sides[0] != 20 || sides[1] != 20) {
-                throw new IllegalStateException("Fixture " + fixture.id() + " needs 20 players per club");
+            if (sides == null || !sideComplete(fixture.id(), fixture.homeClubId(), sides[0])
+                    || !sideComplete(fixture.id(), fixture.awayClubId(), sides[1])) {
+                throw new IllegalStateException("Fixture " + fixture.id()
+                        + " needs 20 players per club, or a confirmed lineup with the same number of rows");
             }
         }
 
@@ -163,6 +166,44 @@ public class ManualSeasonStatsService {
         }
         return new Result(fixtures.size(), stats.size(), seasonRows.size(), changes.size(),
                 missingMinutes, missingGoals, missingAssists);
+    }
+
+    /** True when every club of every fixture in the gameweek has a complete set of saved rows. */
+    private boolean gameweekRowsComplete(int gameweek) {
+        List<int[]> sides = jdbc.query("""
+                SELECT s.fixture_id, s.club_id, COUNT(*) AS row_count
+                FROM manual_fixture_player_stats s
+                JOIN fixtures f ON f.id=s.fixture_id AND f.league_id=s.league_id
+                    AND f.season_year=s.season_year
+                WHERE f.league_id=? AND f.season_year=? AND f.gameweek=?
+                GROUP BY s.fixture_id, s.club_id
+                """, (rs, index) -> new int[] {rs.getInt("fixture_id"), rs.getInt("club_id"),
+                rs.getInt("row_count")}, LEAGUE, SEASON, gameweek);
+        if (sides.size() != 20) return false;
+        for (int[] side : sides) {
+            if (!sideComplete(side[0], side[1], side[2])) return false;
+        }
+        return true;
+    }
+
+    /**
+     * A club normally has exactly 20 saved rows in a fixture. A different number is accepted only when a
+     * confirmed matchday lineup (11 starters, roles verified) lists exactly that many players; the lineup
+     * importer already requires its player IDs to equal the saved statistics.
+     */
+    private boolean sideComplete(int fixtureId, int clubId, int savedRows) {
+        if (savedRows == 20) return true;
+        Integer lineupRows = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM fixture_lineup_players p
+                JOIN fixture_lineups l ON l.fixture_id=p.fixture_id AND l.club_id=p.club_id
+                WHERE p.fixture_id=? AND p.club_id=? AND l.league_id=? AND l.season_year=?
+                  AND l.roles_verified_on IS NOT NULL
+                """, Integer.class, fixtureId, clubId, LEAGUE, SEASON);
+        Integer starters = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM fixture_lineup_players
+                WHERE fixture_id=? AND club_id=? AND role='STARTER'
+                """, Integer.class, fixtureId, clubId);
+        return lineupRows != null && lineupRows == savedRows && starters != null && starters == 11;
     }
 
     private record Key(int playerId, int clubId) { }
