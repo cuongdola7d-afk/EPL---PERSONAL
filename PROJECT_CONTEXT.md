@@ -22,14 +22,14 @@ Git remote `origin` local được kiểm tra ngày 10/11 trỏ tới [cuongdola
 ## 1. Đọc nhanh trước khi làm bất kỳ việc gì
 
 1. Dự án có tên kỹ thuật **PremierHub**, tên giao diện **prismaXI / PrismaXI**; repo **EPL---PERSONAL**. Đây là cùng một ứng dụng.
-2. Đã có ứng dụng thật: **React/Vite → Vercel → Spring Boot/Render → MySQL/Aiven**. Không còn ở giai đoạn chỉ có Java/CSV. Railway là hạ tầng cũ (đã xóa ngày 21/11/2026; production là Render + Aiven).
+2. Đã có ứng dụng thật: **React/Vite → Vercel → Spring Boot/Render → TiDB Cloud Starter (MySQL-compatible)**. Không còn ở giai đoạn chỉ có Java/CSV. Railway và Aiven là hạ tầng cũ (Railway đã xóa ngày 21/11/2026; production là Render + TiDB Cloud Starter từ 15/12/2026; Aiven đã ngừng sau 21/12/2026).
 3. Stack hiện tại: Java target 21, Spring Boot **4.1.1**, Maven, Spring JDBC/JdbcTemplate, Spring Security, Spring Session JDBC, Google OIDC. Frontend khai báo React/React DOM **^19.2.8**, Vite **^8.3.0**, plugin-react **^6.1.1**; lockfile local ngày 10/11 chốt lần lượt **19.3.0 / 19.3.0 / 8.3.0 / 6.1.1**. Đây là phiên bản trong file, chưa xác minh phiên bản bundle/runtime production. Không dùng JPA/Hibernate hay React Router trong triển khai hiện tại.
 4. Có hai mùa khác nhau: **2024/25 → season=2024** và **2026/27 → season=2026**. Giải nội bộ `league_id=39`. Không sửa mùa 2024/25 khi làm nghiệp vụ 2026/27.
 5. Tại snapshot production **09/11/2026**, thống kê 2026/27 đã nhập đủ **GW1–GW10: 100 trận, 4.000 dòng cầu thủ–trận**. Tổng mùa đã cập nhật tới GW10. Không thu thập lại vòng đã xong.
 6. Tại cùng snapshot **09/11/2026**, Fantasy ở **GW11 OPEN**, deadline **20/11/2026 00:00 Việt Nam**, rosterAsOf **09/11/2026**. GW10 được thu thập dữ liệu nhưng **bỏ qua cuộc thi/công bố kết quả** theo yêu cầu người dùng; không mở bù. Trước thao tác mới cần đọc lại trạng thái liên quan.
 7. Luật Fantasy hiện tại là **11 người, tối đa 3 người/CLB, tổng OVR ≤ 910**, đúng `eligiblePositions`. Các đoạn cũ ghi 860 đã bị thay thế.
 8. Điểm Fantasy 2026/27 lấy **rating SofaScore do người dùng cung cấp**, không lấy OVR, không dùng công thức điểm v1 mùa 2024/25. Minigame có hệ điểm thứ ba, độc lập.
-9. Mọi thao tác dữ liệu production phải đúng đích Render/Aiven, kiểm tra local (H2) và chạy importer thật; không dùng SQL tùy tiện để vượt validation. Từ **23/11/2026**, backup Aiven **không bắt buộc** khi nhập vòng đấu thường (chỉ thêm dòng mới bằng importer idempotent đã thử trên H2), nhưng **bắt buộc** trước thao tác nguy hiểm (đổi schema, xóa/sửa hàng loạt như gộp ID trùng, nhập lại hoặc ghi đè dữ liệu cũ).
+9. Mọi thao tác dữ liệu production phải đúng đích Render/TiDB (`defaultdb`), kiểm tra local (H2) và chạy importer thật; không dùng SQL tùy tiện để vượt validation. Từ **23/11/2026**, backup production (nay là `backup-tidb.ps1`) **không bắt buộc** khi nhập vòng đấu thường (chỉ thêm dòng mới bằng importer idempotent đã thử trên H2), nhưng **bắt buộc** trước thao tác nguy hiểm (đổi schema, xóa/sửa hàng loạt như gộp ID trùng, nhập lại hoặc ghi đè dữ liệu cũ).
 10. Đọc [AGENTS.md](AGENTS.md) và quy trình chuyên đề liên quan. Không tự commit, push, deploy, công bố/tái công bố Fantasy, mở vòng mới, tạo cron hoặc đổi deadline/roster/đội người chơi nếu chưa có chỉ thị phù hợp.
 
 **Lưu ý quyền:** tài liệu này ghi lại các thao tác đã được giao và hoàn thành, không cấp quyền thường trực cho model mới sửa production hoặc tự mở các vòng tiếp theo. Quyền thu thập/nhập dữ liệu trận đã xác minh tuân theo quy trình thường trực; mở cuộc thi/công bố kết quả là quyền riêng.
@@ -68,7 +68,7 @@ Các tài liệu được viết nối tiếp trong quá trình học, có cả 
 | Dễ hiểu nhầm | Hiện trạng cần dùng |
 | --- | --- |
 | PROGRESS hoặc bài học giai đoạn đầu mô tả chưa có Standing API, frontend hoặc database | Các phần đó đã có; README/AGENTS đã chuẩn hóa ngày 10/11. Các mốc tiến độ đầu dự án là lịch sử |
-| Phụ lục README hoặc checkpoint auth/release còn nhắc Railway hay “chưa chuyển Render” | Kiến trúc đã ghi nhận sau cutover 08/10 là Vercel → Render → Aiven; tài liệu cũ vẫn có phần vận hành hữu ích, đọc nhãn trong mục lục và không suy runtime hiện tại từ mốc cũ |
+| Phụ lục README hoặc checkpoint auth/release còn nhắc Railway hay “chưa chuyển Render” | Kiến trúc hiện hành (sau cutover 15/12/2026) là Vercel → Render → TiDB Cloud Starter; cutover 08/10 (Railway → Aiven) là lịch sử; tài liệu cũ vẫn có phần vận hành hữu ích, đọc nhãn trong mục lục và không suy runtime hiện tại từ mốc cũ |
 | `mvn spring-boot:run` chạy console App | POM hiện dùng Spring Boot plugin với main `PremierHubApplication`; `App` là demo Java riêng |
 | Fantasy giới hạn 860, phải nháp rồi chốt | Hiện là 910, giao diện dùng một nút **Lưu đội hình**; API draft vẫn giữ tương thích |
 | Mọi Fantasy dùng roster 02/10/2026 | Chỉ builder khách/validate không truyền GW còn dùng ngày đó; multiplayer dùng `rosterAsOf` riêng của GW |
@@ -81,13 +81,13 @@ Tài liệu này tổng hợp hiện trạng, không thay thế schema/API contr
 
 ## 4. Kiến trúc đang chạy
 
-Đường triển khai dưới đây có căn cứ ở [biên bản cutover 08/10/2026](docs/render-aiven-final-cutover-2026-10-08.md) và [checkpoint GW10 ngày 09/11](backend/data/gw10-2026/sources.md). Đường đọc local đối chiếu code/config ngày 10/11; không có kiểm tra lại runtime/deployed SHA trong đợt dọn 3.
+Đường triển khai dưới đây có căn cứ ở [biên bản cutover 08/10/2026](docs/render-aiven-final-cutover-2026-10-08.md) (Vercel/Render), mốc chuyển database sang TiDB ngày 15/12/2026 (mục 13) và [checkpoint GW10 ngày 09/11](backend/data/gw10-2026/sources.md). Đường đọc local đối chiếu code/config ngày 10/11; không có kiểm tra lại runtime/deployed SHA trong đợt dọn 3.
 
 ```mermaid
 flowchart LR
     U[Trình duyệt React/Vite] --> V[Vercel: premierhub.vercel.app]
     V -->|/api qua rewrite cùng origin| B[Spring Boot trên Render]
-    B -->|JDBC + TLS VERIFY_IDENTITY| D[(Aiven MySQL defaultdb)]
+    B -->|JDBC + TLS VERIFY_IDENTITY| D[(TiDB Cloud Starter defaultdb)]
     S["football-data.org / FPL API (từ GW11; GW1–10 cơ bản StatMuse) / ảnh người dùng"] --> I[Importer thủ công có kiểm tra và backup]
     I --> D
 ```
@@ -408,7 +408,7 @@ Nguồn đầy đủ và bắt buộc: [gameweek-data-workflow.md](docs/gameweek
 3. Với mỗi fixture FINISHED, đối chiếu đầy đủ hai đội: tên/ID/CLB, 11 STARTER, SUB_USED và SUB_UNUSED, rating, chỉ số, formation/vị trí và phút thay người. Dùng số người thực tế, không ép 20 người/CLB hoặc 40 dòng/trận.
 4. Kiểm membership tại ngày trận và roster hiện tại. Khi có căn cứ mới dùng importer để bổ sung khoảng mở; không thêm khoảng một ngày, không kéo từ đầu mùa tùy ý hoặc chồng lấn. Với cầu thủ mới chưa có trong DB nhưng có trong ảnh đội hình SofaScore và có trên FPL, đã kiểm không trùng hồ sơ cũ, được tự tạo hồ sơ tối thiểu (không thêm OVR/vị trí Fantasy chi tiết/giá/ảnh, ghi `sources.md` và báo cáo); nghi trùng thì dừng và hỏi. OVR/quyền vị trí Fantasy mới cần chỉ thị riêng.
 5. Chạy reader chung và đối chiếu khóa/xung đột; importer không có dry-run. Muốn kiểm toàn bộ importer thì dùng H2/database local cô lập có đủ dữ liệu nền, không thử bằng command production.
-6. Xác minh database mà **backend Render thật sự dùng**, đọc identity, kiểm schema cần thiết. Từ 23/11/2026, backup Aiven không bắt buộc cho lần nhập vòng đấu thường (chỉ thêm dòng mới, importer idempotent, đã thử H2); **bắt buộc** tạo backup SQL mới ngoài Git (kiểm DDL/số dòng/marker/hash/Git ignore, ghi vào checkpoint) trước thao tác nguy hiểm như đổi schema, xóa/sửa hàng loạt (gộp ID trùng), nhập lại hoặc ghi đè dữ liệu cũ.
+6. Xác minh database mà **backend Render thật sự dùng**, đọc identity, kiểm schema cần thiết. Từ 23/11/2026, backup production (nay là `backup-tidb.ps1`) không bắt buộc cho lần nhập vòng đấu thường (chỉ thêm dòng mới, importer idempotent, đã thử H2); **bắt buộc** tạo backup SQL mới ngoài Git (kiểm DDL/số dòng/marker/hash/Git ignore, ghi vào checkpoint) trước thao tác nguy hiểm như đổi schema, xóa/sửa hàng loạt (gộp ID trùng), nhập lại hoặc ghi đè dữ liệu cũ.
 7. Dùng code hiện có: sync fixture/BXH → membership hợp lệ → statistics → chỉ số mở rộng FPL (`--premierhub.manual-extra-stats.enabled=true`, lặp `inserted=0`) → lineup/formation → Fantasy final evidence/unrated/not-registered. Không tự chạy migration nếu chỉ được giao nhập dữ liệu.
 8. Chạy lại đúng input để kiểm không tạo trùng/cập nhật. Đối chiếu MySQL và API theo từng trường, lịch sử/profile/roster liên quan, sân 11v11, source metadata và ngoại lệ.
 9. Đối chiếu **mọi lượt chọn đã lưu tham gia** với danh sách cuối và membership, tự xác nhận NOT_REGISTERED khi đủ nguồn. Không có participants thì giữ sidecar header, không tạo lượt chọn hoặc bằng chứng vắng mặt giả.
@@ -565,7 +565,7 @@ npm.cmd run dev
 
 - Backend mặc định 8080 (`PORT` có thể ghi đè), Vite mặc định 5173, `/api` proxy về localhost:8080. Browser truy cập frontend, không đổi callback Google tùy ý.
 - Maven Wrapper có sẵn; không bắt buộc Maven global. Docker target dùng JDK21. Máy từng chạy Maven/JDK26, điều đó không đổi target21 trong POM; kiểm `java -version` và `mvnw -v` khi gặp lỗi toolchain.
-- Không tự đọc `.env.local` bằng Spring trong code hiện có; `backend/.env.local` không bao giờ trỏ tới database thật (local luôn dùng H2). Thông tin kết nối Aiven production nằm ngoài repo tại `D:\File Jva\PrismaXI-secrets\aiven-production.env` và `D:\File Jva\PrismaXI-secrets\ca.pem` (chỉ nạp tạm vào tiến trình chạy lệnh production, không in ra màn hình/log; xem [fpl-collection-2026.md](docs/fpl-collection-2026.md#bước-5--backup-và-nhập-dữ-liệu-vào-db-thử-h2-trước-sau-đó-production)). Default local có `spring.sql.init.mode=always`, **prod có never**.
+- Không tự đọc `.env.local` bằng Spring trong code hiện có; `backend/.env.local` không bao giờ trỏ tới database thật (local luôn dùng H2). Thông tin kết nối production (TiDB) nằm ngoài repo tại `D:\File Jva\PrismaXI-secrets\secrets\tidb-production.env`, không cần file CA riêng (chỉ nạp tạm vào tiến trình chạy lệnh production, không in ra màn hình/log; xem [fpl-collection-2026.md](docs/fpl-collection-2026.md#bước-5--backup-và-nhập-dữ-liệu-vào-db-thử-h2-trước-sau-đó-production)). Default local có `spring.sql.init.mode=always`, **prod có never**.
 - Auth local an toàn: `spring-boot:run '-Dspring-boot.run.profiles=auth-local'`, H2 `target/auth-local`, không kết hợp prod.
 - Minigame local: profile `minigame-local`, H2 `target/minigame-local`, có bootstrap snapshot đã chốt; phải chạy từ backend để tìm đúng data. Không dùng bootstrap này trên MySQL.
 - H2 auth/minigame trong target mất khi Maven clean; restart bình thường giữ file. Không xóa H2 local người dùng để “sửa schema”.
@@ -631,7 +631,7 @@ Các mốc hạ tầng lấy từ biên bản cutover **08/10/2026**; identity/d
   - **Hạn mức miễn phí TiDB Cloud Starter:** **5 GiB lưu trữ** và **50 triệu RU/tháng**. Vượt hạn mức instance sẽ từ chối kết nối mới. Kiểm tra mức dùng hằng tuần trong TiDB Cloud Console → chọn cluster → mục **"Capacity used this month"** (Overview / Usage).
   - **2 điểm cần nhớ của TiDB:** (1) `tidb_enable_check_constraint` phải bật (`SET GLOBAL tidb_enable_check_constraint = ON`) để ép toàn bộ ràng buộc `CHECK` (gồm OVR ≤ 910); (2) khi import dump từ MySQL vào TiDB phải đổi `_cp850'` thành `_utf8mb4'` trên **bản sao** của dump (không sửa dump gốc).
 - **Lịch sử hạ tầng cũ:**
-  - **Aiven MySQL 8.4.8 (`defaultdb`):** chỉ còn là **đường lùi đến ngày 21/12/2026**, sau đó Aiven tắt gói miễn phí và xóa dữ liệu. **Không nhập dữ liệu mới vào Aiven nữa** từ mốc cutover 15/12/2026.
+  - **Aiven MySQL 8.4.8 (`defaultdb`):** production từ cutover 08/10/2026 đến 15/12/2026; đường lùi hết hạn ngày **21/12/2026** (Aiven tắt gói miễn phí và xóa dữ liệu). Script `backup-aiven.*` và nhánh CA Aiven trong `docker-entrypoint.sh` đã gỡ khỏi repo ngày 23/12/2026. **Không dùng Aiven.**
   - **Railway:** hạ tầng Railway và file rollback `docs/deployment/vercel.railway.rollback.json` đã bị xóa hoàn toàn ngày 21/11/2026.
 - Runtime SHA frontend/backend hiện tại không được kiểm chứng lại trong lượt tổng hợp này. Code có trong Git/working tree không tự chứng minh đã deploy. Với thay đổi code cần kiểm release thực tế; thay CSV/SQL đã nhập đúng production không cần deploy chỉ để data có hiệu lực.
 
@@ -641,7 +641,7 @@ Các mốc hạ tầng lấy từ biên bản cutover **08/10/2026**; identity/d
 | --- | --- |
 | Runtime | `PORT`, `SPRING_PROFILES_ACTIVE=prod,render`, `JAVA_TOOL_OPTIONS` |
 | Database (TiDB) | `PREMIERHUB_JDBC_URL`, `PREMIERHUB_DB_USER`, `PREMIERHUB_DB_PASSWORD` |
-| TLS Render | `PREMIERHUB_DB_TRUSTSTORE_URL`, `PREMIERHUB_DB_TRUSTSTORE_TYPE` (entrypoint tự trỏ JDK `cacerts` `JKS` khi dùng TiDB; hỗ trợ tùy chọn `PREMIERHUB_DB_CA_FILE` / `PREMIERHUB_AIVEN_CA_FILE` cho CA riêng) |
+| TLS Render | `PREMIERHUB_DB_TRUSTSTORE_URL`, `PREMIERHUB_DB_TRUSTSTORE_TYPE` (entrypoint luôn trỏ JDK `cacerts` `JKS`; không còn biến CA riêng) |
 | Proxy/CORS | `PREMIERHUB_AUTH_PROXY_SECRET`, `PREMIERHUB_AUTH_PUBLIC_ORIGIN`, `PREMIERHUB_AUTH_TRUSTED_PROXIES`, `PREMIERHUB_CORS_ALLOWED_ORIGINS` |
 | Google | `PREMIERHUB_GOOGLE_CLIENT_ID`, `PREMIERHUB_GOOGLE_CLIENT_SECRET`, `PREMIERHUB_GOOGLE_FRONTEND_ORIGIN`, `PREMIERHUB_GOOGLE_CALLBACK_URI` |
 | Dữ liệu nguồn | `FOOTBALL_DATA_API_KEY`; API-Football cũ xem `ApiFootballClient`/tài liệu, không giả định cùng key/provider |
@@ -650,7 +650,7 @@ Các mốc hạ tầng lấy từ biên bản cutover **08/10/2026**; identity/d
 | Diagnostics | `PREMIERHUB_READ_LATENCY_ENABLED`, `PREMIERHUB_READ_LATENCY_PROBE_ENABLED`, `PREMIERHUB_READ_LATENCY_KEY` |
 
 - JDBC URL Render chỉ host/port/database (`jdbc:mysql://<host>:4000/defaultdb`), không credentials/query override. Entrypoint từ chối URL không phù hợp và chạy container user không phải root.
-- **TLS:** `sslMode=VERIFY_IDENTITY`, `fallbackToSystemTrustStore=false`, session timezone `UTC`. Với TiDB Cloud Starter (chứng chỉ công khai ISRG Root X1), `docker-entrypoint.sh` tự trỏ `PREMIERHUB_DB_TRUSTSTORE_URL` sang trust store hệ thống của JDK (`$JAVA_HOME/lib/security/cacerts`, `JKS`), không cần file CA riêng. Nếu cung cấp file CA riêng (đường lùi Aiven), entrypoint vẫn dựng `truststore.p12` (`PKCS12`). Không tắt verify hoặc dùng trust-all.
+- **TLS:** `sslMode=VERIFY_IDENTITY`, `fallbackToSystemTrustStore=false`, session timezone `UTC`. Với TiDB Cloud Starter (chứng chỉ công khai ISRG Root X1), `docker-entrypoint.sh` tự trỏ `PREMIERHUB_DB_TRUSTSTORE_URL` sang trust store hệ thống của JDK (`$JAVA_HOME/lib/security/cacerts`, `JKS`), không cần file CA riêng (nhánh dựng `truststore.p12` từ CA Aiven đã gỡ ngày 23/12/2026). Không tắt verify hoặc dùng trust-all.
 - Hikari profile render: `maximumPoolSize=4`, `minimumIdle=0`, `connectionTimeout=10s`, `idleTimeout=120s`, `maxLifetime=300s`, `keepaliveTime=0`. Tomcat `max=30`/`min-spare=2`. Không tự tăng pool/gói/replica khi chưa đo.
 - Forward headers mặc định none. AuthProxyFilter cần shared secret và IP canonical do Vercel cung cấp, đặt verified origin cố định; không tin header client tự gửi để tạo auth context.
 - Google callback production là `https://premierhub.vercel.app/api/auth/google/callback`; local auth thường localhost:8080. Không dùng Host/return URL tùy ý và không đưa client secret vào VITE env.
@@ -673,7 +673,7 @@ Có code `diagnostics` và `backend/scripts/measure-render-read-latency.py`, m�
 - Phân biệt MySQL server timer, round trip JDBC, pool borrow/TLS, transaction control, API time và network/cold start.
 - Probe SELECT-only dùng key operator khác proxy secret, không cookie, không tạo account/entry/game, không expire ván. Không tự gọi current/history thật để benchmark.
 - Đã ghi nhận khả năng N+1 ở minigame history và overfetch player detail trong rà code lịch sử; cần đo đúng workload trước sửa. Không cache account, session, deadline, đội Fantasy hoặc tiến trình chơi để che vấn đề.
-- Aiven cloud/region chưa được xác minh trong tài liệu latency; không suy từ IP/hostname hoặc latency PC. Không tự chuyển hosting/index/schema khi chưa có căn cứ và yêu cầu.
+- Tài liệu latency được viết thời Aiven (cloud/region Aiven chưa được xác minh); không áp số đo đó cho TiDB và không suy từ IP/hostname hoặc latency PC. Không tự chuyển hosting/index/schema khi chưa có căn cứ và yêu cầu.
 
 ## 14. Việc còn lại và những điều không nên tự làm
 
@@ -771,9 +771,9 @@ Các link dưới trỏ tới file trong repo. Để chọn nhanh theo Bắt đ�
 | [player-guess-minigame-local-data.md](docs/player-guess-minigame-local-data.md) | Snapshot local 534/364 và giới hạn bootstrap H2 riêng |
 | [player-guess-minigame-release.md](docs/player-guess-minigame-release.md) | Migration/feature flag và checklist release minigame |
 | [player-guess-minigame-production-2026-10-08.md](docs/player-guess-minigame-production-2026-10-08.md) | Đã bật production, backup/restore/smoke và xác nhận từ người dùng |
-| [render-aiven-migration.md](docs/render-aiven-migration.md) | Kiến trúc/container/TLS/env, chuẩn bị và liên kết cutover |
+| [render-aiven-migration.md](docs/render-aiven-migration.md) | Kiến trúc/container/env, chuẩn bị và liên kết cutover (phần DB/CA Aiven là lịch sử) |
 | [render-aiven-rehearsal-2026-10-08.md](docs/render-aiven-rehearsal-2026-10-08.md) | Diễn tập migration/restore/đối chiếu trước chuyển traffic |
-| [render-aiven-final-cutover-2026-10-08.md](docs/render-aiven-final-cutover-2026-10-08.md) | Biên bản chuyển authoritative từ Railway sang Aiven (Railway và file rollback đã xóa ngày 21/11/2026; production là Render + Aiven) |
+| [render-aiven-final-cutover-2026-10-08.md](docs/render-aiven-final-cutover-2026-10-08.md) | Biên bản chuyển authoritative từ Railway sang Aiven (Railway và file rollback đã xóa ngày 21/11/2026; production là Render + TiDB Cloud Starter từ 15/12/2026; Aiven đã ngừng sau 21/12/2026) |
 | [render-aiven-read-latency.md](docs/render-aiven-read-latency.md) | Workload/timer/probe/N+1, cách đo và phần chưa được phát hành/đo |
 
 ### Dữ liệu và checkpoint không nằm trong docs

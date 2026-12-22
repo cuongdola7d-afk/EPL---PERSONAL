@@ -1,6 +1,6 @@
 # Phát hành tài khoản PrismaXI qua Vercel–Railway
 
-> **Cập nhật hạ tầng (21/11/2026):** Railway đã bị xóa; production hiện chạy trên **Vercel → Render (`https://epl-personal.onrender.com`) → Aiven MySQL**. Nội dung bên dưới giữ làm tài liệu lịch sử/checklist auth (các nguyên tắc cookie, CSRF, proxy cùng origin và Google callback vẫn áp dụng trên Render, thay cho host Railway cũ).
+> **Cập nhật hạ tầng (21/11/2026):** Railway đã bị xóa; production hiện chạy trên **Vercel → Render (`https://epl-personal.onrender.com`) → TiDB Cloud Starter** (từ 15/12/2026; trước đó Aiven MySQL). Nội dung bên dưới giữ làm tài liệu lịch sử/checklist auth (các nguyên tắc cookie, CSRF, proxy cùng origin và Google callback vẫn áp dụng trên Render, thay cho host Railway cũ).
 
 ## Checkpoint production hiện tại
 

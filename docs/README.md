@@ -74,20 +74,20 @@ Checkpoint và dữ liệu nằm ngoài `docs/`:
 | [Bộ hồ sơ hợp nhất](../backend/data/player-data-production-2026-10-04/README.md) | Snapshot và manifest nguồn; chữ production trong tên không tự cấp quyền ghi |
 | [backend/data](../backend/data), [backend/sql](../backend/sql) | Giữ batch/nguồn/bằng chứng và migration/preflight; CSV không tự được nhập khi commit/deploy |
 
-“Thu thập” bao gồm nhập production phần đã xác minh sau kiểm đích và thử thành công trên H2 (backup Aiven chỉ bắt buộc trước thao tác nguy hiểm; hồ sơ tối thiểu cho cầu thủ mới đủ điều kiện được tự tạo theo quy tắc 23/11/2026), theo phạm vi người dùng giao. Mở GW, đổi deadline/roster, công bố/tái công bố và deploy là phạm vi riêng. Không tạo dòng giả để đủ 40/400 hoặc suy rating 0 từ NULL. Giữ nguồn/sidecar theo fixture/GW dù file chỉ có header.
+“Thu thập” bao gồm nhập production phần đã xác minh sau kiểm đích và thử thành công trên H2 (backup TiDB chỉ bắt buộc trước thao tác nguy hiểm; hồ sơ tối thiểu cho cầu thủ mới đủ điều kiện được tự tạo theo quy tắc 23/11/2026), theo phạm vi người dùng giao. Mở GW, đổi deadline/roster, công bố/tái công bố và deploy là phạm vi riêng. Không tạo dòng giả để đủ 40/400 hoặc suy rating 0 từ NULL. Giữ nguồn/sidecar theo fixture/GW dù file chỉ có header.
 
 ## Vận hành
 
 | Tài liệu | Trạng thái và cách dùng |
 | --- | --- |
-| [backup-and-restore.md](backup-and-restore.md) | Hiện hành (25/11/2026): quy trình chuẩn dùng `backup-aiven.ps1`, `h2-from-latest-backup.ps1`, khi nào bắt buộc backup và hướng dẫn khôi phục an toàn |
+| [backup-and-restore.md](backup-and-restore.md) | Hiện hành (15/12/2026): quy trình chuẩn dùng `backup-tidb.ps1`, `h2-from-latest-backup.ps1`, khi nào bắt buộc backup và hướng dẫn khôi phục an toàn |
 | [auth-release-2026.md](auth-release-2026.md) | Hỗn hợp, vẫn dùng: session/CSRF, proxy cùng origin, env/migration/checklist; host Railway và SHA trong checkpoint cũ là tài liệu lịch sử (Railway đã xóa ngày 21/11/2026; production là Render + Aiven) |
 | [auth-production-2026-10-04.md](auth-production-2026-10-04.md) | Lịch sử kiểm chứng auth/cookie/proxy; hữu ích để truy vết và thiết kế smoke mới, không phải runtime SHA hiện tại |
 | [auth-performance-2026-10-04.md](auth-performance-2026-10-04.md) | Lịch sử đo trên Railway (Railway đã xóa ngày 21/11/2026; production là Render + Aiven); không áp dụng số đo/serverless setting đó cho Render, xem hướng dẫn latency riêng |
 | [fantasy-production-2026-10-05.md](fantasy-production-2026-10-05.md) | Lịch sử release/mở GW6; còn dùng truy vết migration và kết quả lúc đó, không chạy lại để mở vòng |
 | [player-guess-minigame-release.md](player-guess-minigame-release.md) | Hỗn hợp, vẫn dùng: checklist schema/flag/backup/release; đầu file cập nhật đã phát hành, các đoạn “chưa” ở cuối thuộc lượt chuẩn bị |
 | [player-guess-minigame-production-2026-10-08.md](player-guess-minigame-production-2026-10-08.md) | Lịch sử production/backup/restore/smoke theo ngày; làm căn cứ feature đã được kiểm tra, không suy đã deploy code mới |
-| [render-aiven-migration.md](render-aiven-migration.md) | Hỗn hợp, vẫn dùng: container/TLS/env/pool và quy trình chuyển; trạng thái “chưa chuyển” của lượt chuẩn bị đã được biên bản cuối cập nhật |
+| [render-aiven-migration.md](render-aiven-migration.md) | Hỗn hợp: container/env/pool còn dùng; DB Aiven và Secret File `aiven-ca.pem` là lịch sử (entrypoint nay chỉ dùng truststore JDK cho TiDB); trạng thái “chưa chuyển” của lượt chuẩn bị đã được biên bản cuối cập nhật |
 | [render-aiven-rehearsal-2026-10-08.md](render-aiven-rehearsal-2026-10-08.md) | Lịch sử rehearsal/restore/reconcile; mẫu kiểm tra cho lượt được giao, không chứng minh mọi backup sau đã thử restore |
 | [render-aiven-final-cutover-2026-10-08.md](render-aiven-final-cutover-2026-10-08.md) | Hỗn hợp, vẫn dùng: mốc chuyển authoritative Railway → Aiven và các ràng buộc freeze/reconcile (Railway đã xóa ngày 21/11/2026; production là Render + Aiven; file rollback Railway đã xóa) |
 | [render-aiven-read-latency.md](render-aiven-read-latency.md) | Hỗn hợp: workload/timer/probe và phần còn phải đo/rollout; có code diagnostics không có nghĩa đã bật trên production |

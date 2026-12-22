@@ -131,9 +131,9 @@ java -jar target/premierhub-backend-0.1.0-SNAPSHOT.jar `
 
 #### Cách chạy lệnh trên production (TiDB Cloud Starter — từ cutover 15/12/2026)
 
-- Thông tin kết nối TiDB nằm **ngoài repo**: `D:\File Jva\PrismaXI-secrets\secrets\tidb-production.env` (`TIDB_HOST`, `TIDB_PORT`, `TIDB_USER`, `TIDB_PASSWORD`, `TIDB_DATABASE=defaultdb`). **Tuyệt đối không nhập dữ liệu mới vào Aiven nữa** (Aiven chỉ còn đường lùi đến 21/12/2026).
+- Thông tin kết nối TiDB nằm **ngoài repo**: `D:\File Jva\PrismaXI-secrets\secrets\tidb-production.env` (`TIDB_HOST`, `TIDB_PORT`, `TIDB_USER`, `TIDB_PASSWORD`, `TIDB_DATABASE=defaultdb`). **Không dùng Aiven** (đường lùi đã hết ngày 21/12/2026).
 - Khi truyền vào Spring Boot CLI, dùng JDBC URL dạng `jdbc:mysql://<TIDB_HOST>:4000/defaultdb?sslMode=VERIFY_IDENTITY&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true` (dùng trust store hệ thống JDK, không cần CA riêng). Trên Render, `PREMIERHUB_JDBC_URL` giữ dạng sạch `jdbc:mysql://<TIDB_HOST>:4000/defaultdb` không kèm query string.
-- **Kiểm tra danh tính DB trước khi ghi:** chạy `SELECT VERSION(), DATABASE(), @@tidb_enable_check_constraint;` và xác nhận có `TiDB`, `defaultdb` và `1` để tránh nhập nhầm vào Aiven hoặc H2.
+- **Kiểm tra danh tính DB trước khi ghi:** chạy `SELECT VERSION(), DATABASE(), @@tidb_enable_check_constraint;` và xác nhận có `TiDB`, `defaultdb` và `1` để tránh nhập nhầm vào database khác hoặc H2.
 - Chỉ nạp các biến này vào đúng cửa sổ terminal/tiến trình chạy lệnh production, chạy xong thì đóng cửa sổ đó. **Không in** giá trị biến ra màn hình hay log, **không chép** vào bất kỳ file nào trong repo.
 - `backend/.env.local` **không bao giờ** trỏ tới database thật; chạy local luôn dùng H2.
 - **Quy tắc thử H2 và backup TiDB (chốt ngày 23/11/2026, 24/11/2026 & 15/12/2026):** trước mỗi đợt nhập, luôn tạo lại H2 thử nghiệm **từ dump TiDB mới nhất** bằng `.\backend\scripts\h2-from-latest-backup.ps1` (không dùng lại file H2 cũ) và chạy thử thành công 2 lượt trước khi ghi production.

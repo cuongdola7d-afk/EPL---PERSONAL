@@ -2,7 +2,7 @@
 
 > Cập nhật theo mốc cutover **15/12/2026** (chuyển production từ Aiven sang **TiDB Cloud Starter, AWS Singapore**). Luôn dùng đúng 2 lệnh cố định `backup-tidb.ps1` và `h2-from-latest-backup.ps1` trong `backend/scripts/`; không tự viết script backup hoặc script dựng H2 mới cho từng đợt thao tác.
 >
-> *Ghi chú đường lùi:* `backend/scripts/backup-aiven.ps1` chỉ giữ lại như đường lùi đến ngày **21/12/2026** (khi Aiven tắt gói miễn phí và xóa dữ liệu), sau đó sẽ xóa. **Không nhập dữ liệu mới vào Aiven nữa.**
+> *Ghi chú lịch sử:* `backend/scripts/backup-aiven.*` đã gỡ khỏi repo ngày **23/12/2026**, sau khi đường lùi Aiven hết hạn ngày 21/12/2026. Các dump Aiven cũ trong `backend/local-backups/` và `PrismaXI-secrets` vẫn giữ nguyên. **Không dùng Aiven.**
 
 ## 1. Vị trí lưu, bảo mật và hạn mức TiDB
 
@@ -46,7 +46,7 @@ Hoặc chỉ định rõ một file `.sql`:
 
 - Tự tìm bản dump mới nhất trong `D:\File Jva\PrismaXI-secrets\backups\tidb\` (fallback về `backend/local-backups/` nếu chưa có dump TiDB).
 - Tạo mới hoàn toàn file H2 tại `backend/target/h2-from-backup/premierhub.mv.db` từ các file schema local và toàn bộ câu `INSERT` của file dump (bỏ qua `SPRING_SESSION*`).
-- Hoàn toàn offline, **không kết nối TiDB hay Aiven**.
+- Hoàn toàn offline, **không kết nối TiDB**.
 
 ## 3. Khi nào bắt buộc backup (quy tắc 23/11/2026 — giữ nguyên cho TiDB)
 

@@ -1,5 +1,7 @@
 # Chuẩn bị chuyển PrismaXI: Render Free + Aiven MySQL Free
 
+> **Lịch sử (cập nhật 23/12/2026):** production database đã chuyển sang TiDB Cloud Starter ngày 15/12/2026 và Aiven ngừng sau 21/12/2026. `docker-entrypoint.sh` không còn đọc Secret File `aiven-ca.pem` hay `PREMIERHUB_AIVEN_CA_FILE`/`PREMIERHUB_DB_CA_FILE`; TLS dùng truststore JDK (`cacerts`) với `VERIFY_IDENTITY`. Phần container/env/pool bên dưới vẫn tham khảo được, phần DB/CA Aiven chỉ là lịch sử. Xem [backup-and-restore.md](backup-and-restore.md) và mục 13 của [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md).
+
 Ngày kiểm tra: **08/10/2026, giờ Việt Nam**. Lượt này chỉ chuẩn bị file, đọc cấu hình/metadata nguồn và kiểm tra local. **Chưa tạo dịch vụ, đổi proxy/kết nối production, xuất dump mới, nhập Aiven, dừng Railway, commit hoặc push.** Giữ nguyên các thay đổi tài liệu Minigame đang có.
 
 **Checkpoint tiếp theo:** người dùng đã deploy Render tại `https://epl-personal.onrender.com`, cấu hình Aiven database `defaultdb` và cho phép backup/copy Railway sang Aiven. Kết quả thực hiện được ghi riêng ở [render-aiven-rehearsal-2026-10-08.md](render-aiven-rehearsal-2026-10-08.md). Các URL/schema placeholder trong phần chuẩn bị bên dưới không phải cấu hình production hiện tại. Proxy Vercel vẫn trỏ Railway cho đến lượt cutover được giao riêng.

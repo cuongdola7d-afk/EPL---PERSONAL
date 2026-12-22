@@ -14,7 +14,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Seeds a fresh local H2 file database directly from a MySQL mysqldump file without connecting to Aiven.
+ * Seeds a fresh local H2 file database directly from a MySQL mysqldump file without connecting to the production database.
  */
 public class H2FromDumpSeeder {
     private static final List<String> SCHEMA_FILES = List.of(

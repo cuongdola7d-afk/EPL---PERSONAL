@@ -28,14 +28,14 @@ PremierHub là tên kỹ thuật của dự án, PrismaXI là tên trên giao di
 flowchart LR
     U[Trình duyệt React / Vite] --> V[Vercel /api]
     V --> B[Spring Boot trên Render]
-    B --> D[(MySQL trên Aiven)]
+    B --> D[(TiDB Cloud Starter, MySQL-compatible)]
 ```
 
-Đây là kiến trúc triển khai đã được ghi nhận tại [checkpoint cutover 08/10/2026](docs/render-aiven-final-cutover-2026-10-08.md), không phải bằng chứng vừa kiểm tra runtime. Railway là hạ tầng cũ (đã xóa ngày 21/11/2026; production là Render + Aiven); `render.yaml` là cấu hình Blueprint, không tự chứng minh đã sync/deploy.
+Đây là kiến trúc triển khai đã được ghi nhận tại [checkpoint cutover 08/10/2026](docs/render-aiven-final-cutover-2026-10-08.md) (Vercel/Render) và mốc chuyển database sang TiDB ngày 15/12/2026 ([backup và khôi phục](docs/backup-and-restore.md)), không phải bằng chứng vừa kiểm tra runtime. Railway và Aiven là hạ tầng cũ (Railway đã xóa ngày 21/11/2026; production là Render + TiDB Cloud Starter từ 15/12/2026; Aiven đã ngừng sau 21/12/2026); `render.yaml` là cấu hình Blueprint, không tự chứng minh đã sync/deploy.
 
 - Backend: Java **release 21**, Spring Boot **4.1.1**, Maven **3.9.14** qua Maven Wrapper, Spring JDBC/JdbcTemplate, Security, Session JDBC và OAuth2/OIDC. Không dùng JPA/Hibernate trong code hiện tại.
 - Frontend: React **19**, Vite **8**, JavaScript và Node test runner; xem phiên bản khai báo trong [package.json](frontend/package.json) và phiên bản chốt trong [lockfile](frontend/package-lock.json). Không dùng React Router.
-- Local: H2; production đã chuyển sang MySQL/Aiven. Web đọc SQL qua repository/query/service, không đọc ba CSV demo để trả API.
+- Local: H2; production dùng TiDB Cloud Starter (MySQL-compatible). Web đọc SQL qua repository/query/service, không đọc ba CSV demo để trả API.
 - Console `App` đọc filesystem; hai CSV fallback đội hình được Maven/Docker đóng gói riêng. Xem [hướng dẫn lineup](docs/match-lineups-2026.md).
 
 ## Cấu trúc repo
@@ -143,7 +143,7 @@ Không coi code local hoặc một file Blueprint là bằng chứng đã deploy
 <details>
 <summary>Ghi chép dữ liệu, API-Football, Railway và nhập tay được giữ từ README trước đợt dọn 3</summary>
 
-Phần dưới được giữ nguyên để truy vết các mốc cũ, không phải hướng dẫn khởi động hiện hành. Railway đã xóa ngày 21/11/2026 (production hiện là Render + Aiven); ví dụ Railway và số liệu tại từng ngày không mô tả runtime hiện tại. Cơ chế bằng chứng v1/2024 và một số CLI nhập vẫn có thể được tham chiếu khi xử lý đúng mùa/phạm vi, sau đối chiếu code/config; quy trình 2026 hiện hành ở [mục lục dữ liệu](docs/README.md#dữ-liệu). Giới hạn 40/400 trong ghi chép cũ không phải chuẩn danh sách cầu thủ thực tế. Không chạy lại lệnh production, đổi nguồn hoặc ghi đè dữ liệu chỉ vì lệnh có trong phụ lục.
+Phần dưới được giữ nguyên để truy vết các mốc cũ, không phải hướng dẫn khởi động hiện hành. Railway đã xóa ngày 21/11/2026 (production hiện là Render + TiDB Cloud Starter từ 15/12/2026; Aiven đã ngừng sau 21/12/2026); ví dụ Railway và số liệu tại từng ngày không mô tả runtime hiện tại. Cơ chế bằng chứng v1/2024 và một số CLI nhập vẫn có thể được tham chiếu khi xử lý đúng mùa/phạm vi, sau đối chiếu code/config; quy trình 2026 hiện hành ở [mục lục dữ liệu](docs/README.md#dữ-liệu). Giới hạn 40/400 trong ghi chép cũ không phải chuẩn danh sách cầu thủ thực tế. Không chạy lại lệnh production, đổi nguồn hoặc ghi đè dữ liệu chỉ vì lệnh có trong phụ lục.
 
 Điểm v1 theo cầu thủ–trận: ra sân 1–59 phút +1, từ 60 phút +2; mỗi bàn của thủ môn/hậu vệ/tiền vệ/tiền đạo lần lượt +10/+6/+5/+4; kiến tạo +3; thẻ vàng −1, thẻ đỏ −3. Service `MatchScoringService` áp dụng quy tắc này khi đọc chi tiết trận. Nếu một chỉ số cần thiết là `null`, khoản đó không được tính là 0: API đánh dấu `PROVISIONAL`, trả tổng các khoản đã xác định và giao diện báo **Tạm tính** hoặc **Chưa đủ dữ liệu**. Chưa tính giữ sạch lưới hay bonus; đây không phải điểm Fantasy cuối cùng.
 
