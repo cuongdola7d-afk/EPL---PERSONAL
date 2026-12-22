@@ -1,8 +1,10 @@
 # Fan chấm điểm — 2026/27
 
-> Trạng thái ngày **23/12/2026**: đã có **backend** và test, đã chạy thử trên H2 dựng từ dump TiDB `pre-ovr-1222`. Migration đã được thử trên TiDB trong một database tạm (đã xóa sau khi thử). **Chưa có frontend, chưa chạy migration trên `defaultdb`, chưa deploy.** Cờ `PREMIERHUB_FAN_RATING_ENABLED` mặc định tắt.
+> Trạng thái ngày **23/12/2026**: đã có **backend** và test, đã chạy thử trên H2 dựng từ dump TiDB `pre-ovr-1222`. Migration đã được thử trên TiDB trong một database tạm (đã xóa sau khi thử), rồi **đã chạy trên `defaultdb` ngày 23/12/2026** sau backup `pre-fan-ratings-20261223-021222`: 2 bảng `fan_rating_*` có đủ khóa UNIQUE, khóa ngoại, CHECK, 0 dòng; số đếm các bảng cũ trong preflight không đổi. **Backend đã deploy và đã bật cờ trên production ngày 23/12/2026.** **Frontend** (tab “Chấm điểm” trong trang trận, mùa 2026) đã viết và thử trên H2 với cờ bật, **chưa deploy**. Cờ `PREMIERHUB_FAN_RATING_ENABLED` mặc định tắt trong code.
 
-Hết trận, người xem chấm từng cầu thủ của **một đội** từ 1 đến 10 (bước 0,5) rồi bấm **Chốt**. Đã chốt thì không sửa được. Ai cũng chấm được, không cần đăng nhập. Chỉ sau khi chốt đội đó mới thấy điểm trung bình của fan Việt cho đội đó.
+Hết trận, người xem chấm từng cầu thủ của **một đội** từ 1 đến 10 (bước 0,5) rồi bấm **Chốt**. Đã chốt thì không sửa được. Ai cũng chấm được, không cần đăng nhập. Chỉ sau khi chốt đội đó mới thấy điểm trung bình của cộng đồng cho đội đó.
+
+**Tên hiển thị:** giao diện gọi điểm trung bình của người chấm là **“Cộng đồng”** (nút lớp điểm “Bạn | Cộng đồng | SofaScore”, dòng “Cộng đồng chấm”, tiêu đề “Bạn khác cộng đồng ở đâu?”). Tên trường API (`fan`), biến và bảng (`fan_rating_*`) giữ nguyên.
 
 Mã nguồn: `backend/src/main/java/com/premierhub/fanrating/`.
 
@@ -126,6 +128,8 @@ Body: `{ "scores": [ { "playerId": 2000006001, "score": 7.5 } ] }`
 
 ### 3. `GET /api/fan-ratings/rounds/{gameweek}/gaps`
 
+> **Chưa có giao diện dùng.** Hai khối “Bị chửi oan” / “Được nâng quá” đã được bỏ khỏi tab “Chấm điểm” (23/12/2026); frontend không gọi API này. Backend giữ nguyên API để dùng sau.
+
 - **Chênh lệch:** `fan − SofaScore` của từng cầu thủ trong vòng.
 - **Ai được tính:** chỉ người có rating SofaScore chính thức và đủ lượt chấm.
 - **`low` ("Bị chửi oan"):** tối đa 3 người có chênh lệch âm nhất.
@@ -165,7 +169,7 @@ Gameweek ngoài 1–38 trả `400 INVALID_GAMEWEEK`. Khi cờ tắt trả `200` 
 4. **Chạy migration** `2026-12-23-fan-ratings-mysql.sql`, rồi kiểm phần đối chiếu ở cuối file: hai bảng có mặt, 0 dòng, số dòng các bảng cũ không đổi.
 5. **Đặt biến trên Render:** `PREMIERHUB_FAN_RATING_GUEST_SECRET` trước, rồi `PREMIERHUB_FAN_RATING_ENABLED=true`, rồi redeploy.
 6. **Kiểm production:** API 1 với một trận đã xong; chưa chốt thì không có `fan`.
-7. **Làm frontend** (đợt sau) và deploy Vercel. Phần proxy Vercel không cần đổi vì `/api/*` đã được gắn proxy secret.
+7. **Frontend** (tab “Chấm điểm”: `FanRatingTab.jsx`, `useFanRatingMatch.js`, `api/fanRatings.js`, `utils/fanRating.js`, `utils/fanSquad.js`, `utils/fanShareImage.js`) rồi deploy Vercel. Tab chỉ hiện khi API 1 trả `enabled=true` và trận OPEN hoặc CLOSED, nên deploy frontend trước khi bật cờ vẫn an toàn. Phần proxy Vercel không cần đổi vì `/api/*` đã được gắn proxy secret.
 
 ## Kiểm tra
 

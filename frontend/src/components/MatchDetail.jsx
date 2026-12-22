@@ -25,6 +25,8 @@ import {
   playerEventSummary,
 } from './EventIcons.jsx'
 import MatchStats from './MatchStats.jsx'
+import FanRatingTab from './FanRatingTab.jsx'
+import { useFanRatingMatch } from '../hooks/useFanRatingMatch.js'
 import PlayerMatchSheet from './PlayerMatchSheet.jsx'
 
 const POSITIONS = { G: 'GK', D: 'DEF', M: 'MID', F: 'FWD' }
@@ -635,13 +637,15 @@ function LiveScorers({ goals }) {
   )
 }
 
-function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đấu', liveState = null, isFlashing = false }) {
+function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đấu', liveState = null, isFlashing = false, accountId = null }) {
   const [detail, setDetail] = useState(null)
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
   const [reloadCount, setReloadCount] = useState(0)
   const [tab, setTab] = useState('lineup')
   const [selectedPlayer, setSelectedPlayer] = useState(null)
+  const [fanOpened, setFanOpened] = useState(0)
+  const fan = useFanRatingMatch(matchId, season === 2026, `${accountId ?? 'guest'}:${fanOpened}`)
   const headingRef = useRef(null)
   const sheetTriggerRef = useRef(null)
 
@@ -696,7 +700,7 @@ function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đ
   const display = resolveMatchDisplay(match, effectiveLiveState, { preferManualStats: true })
   const scored = display.scored
   const provisionalTime = isProvisional ? formatVietnamTimeHHmm(detail?.provisionalFetchedAt) : null
-  const activeTab = season === 2026 ? tab : (tab === 'stats' ? 'lineup' : tab)
+  const activeTab = season === 2026 ? (tab === 'fan' && !fan.view ? 'lineup' : tab) : (['stats', 'fan'].includes(tab) ? 'lineup' : tab)
   const canShowTabs = status === 'success' && !noStats && (match.status === 'FINISHED' || isProvisional)
   const autoRefreshActive = status === 'success' && shouldAutoRefreshMatchDetail(match, detail, effectiveLiveState)
   const hasPersistedGoalEvents = status === 'success' &&
@@ -769,7 +773,7 @@ function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đ
         <p>{match.status === 'FINISHED' ? 'Tỉ số đã có, thống kê cầu thủ của trận này chưa được lưu.' : 'Thông tin cầu thủ sẽ hiện khi trận kết thúc và có dữ liệu.'}</p></div>
     ))}
     {canShowTabs && <>
-      <div className="mx-detail-tabs" role="tablist" aria-label="Chi tiết trận đấu">
+      <div className={`mx-detail-tabs${season === 2026 && fan.view ? ' mx-detail-tabs-fan' : ''}`} role="tablist" aria-label="Chi tiết trận đấu">
         <button
           type="button"
           role="tab"
@@ -782,10 +786,16 @@ function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đ
           <button type="button" role="tab" aria-selected={activeTab === 'stats'} onClick={() => setTab('stats')}>Thống kê</button>
         )}
         <button type="button" role="tab" aria-selected={activeTab === 'overview'} onClick={() => setTab('overview')}>Tổng quan</button>
+        {season === 2026 && fan.view && (
+          <button type="button" role="tab" aria-selected={activeTab === 'fan'}
+            onClick={() => { setTab('fan'); setFanOpened(count => count + 1) }}>Chấm điểm</button>
+        )}
       </div>
-      <section className="mx-detail-panel" role="tabpanel">
+      <section className={`mx-detail-panel${activeTab === 'fan' ? ' mx-detail-panel-fan' : ''}`} role="tabpanel">
         {activeTab === 'lineup' ? (
           <Lineup match={match} detail={detail} season={season} onSelectPlayer={season === 2026 ? openPlayerSheet : null} />
+        ) : activeTab === 'fan' && fan.view ? (
+          <FanRatingTab match={match} detail={detail} view={fan.view} onReload={fan.reload} onClubUpdate={fan.updateClub} />
         ) : activeTab === 'stats' && season === 2026 ? (
           <MatchStats
             match={match}

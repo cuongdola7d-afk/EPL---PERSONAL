@@ -56,6 +56,8 @@ async function changeAccount(path, body) {
   })
 }
 
+// For other same-origin mutations (fan ratings) that need the session's CSRF header.
+export const fetchCsrfToken = signal => accountRequest('csrf', { signal })
 export const registerAccount = body => changeAccount('register', body)
 export const loginAccount = body => changeAccount('login', body)
 export const logoutAccount = () => changeAccount('logout')

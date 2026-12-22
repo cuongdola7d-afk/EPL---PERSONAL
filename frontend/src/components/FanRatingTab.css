@@ -1,0 +1,160 @@
+/* "Fan chấm điểm" — follows fan-cham-diem-mockup.html. Dark values come from the mockup; light reuses the match page palette. */
+.fr {
+  --fr-bg: #0a171d; --fr-card: #16292f; --fr-up: #263d45; --fr-up2: #1b3038; --fr-up-hover: #36535d;
+  --fr-line: #2b4047; --fr-ink: #eaf5f2; --fr-mute: #b3c8cc; --fr-go: #46e2b5; --fr-goink: #05241c;
+  --fr-ghost: #47626a; --fr-off: #a9bec3; --fr-pressed-bg: #fff; --fr-pressed-ink: #0a171d;
+  --fr-err: #ffb3ab;
+  color: var(--fr-ink);
+}
+.mx-page[data-theme='light'] .fr {
+  --fr-bg: var(--mx-bg); --fr-card: var(--mx-card); --fr-up: #dce9e5; --fr-up2: #eef4f2; --fr-up-hover: #c9ddd7;
+  --fr-line: var(--mx-line); --fr-ink: var(--mx-text); --fr-mute: #4f6b74; --fr-go: #087552; --fr-goink: #fff;
+  --fr-ghost: rgba(16, 44, 54, .32); --fr-off: #5d7a83; --fr-pressed-bg: #0f2a33; --fr-pressed-ink: #fff;
+  --fr-err: #8e2418;
+}
+/* The play card replaces the match page panel frame. */
+.mx-detail-panel.mx-detail-panel-fan { padding: 0; border: 0; background: none; box-shadow: none; }
+.fr *, .fr-dialog * { box-sizing: border-box; min-width: 0; }
+.fr h2, .fr h3, .fr p, .fr-dialog h2, .fr-dialog p { margin: 0; }
+.fr button, .fr-dialog button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+.fr button:focus-visible, .fr a:focus-visible, .fr-dialog button:focus-visible, .fr-dialog a:focus-visible { outline: 3px solid var(--fr-ink); outline-offset: 2px; }
+
+/* Page-wide rules such as `.mx-page button { font: inherit }` load after this file with the same weight:
+   every button rule here is scoped under .fr / .fr-dialog so the tab keeps its own type. */
+:is(.fr, .fr-dialog) .fr-main { display: inline-flex; align-items: center; justify-content: center; background: var(--fr-go); color: var(--fr-goink) !important; font-weight: 700; border-radius: 999px; min-height: 48px; padding: 0 24px; text-decoration: none; }
+:is(.fr, .fr-dialog) .fr-main:disabled { background: var(--fr-up); color: var(--fr-off) !important; cursor: default; }
+:is(.fr, .fr-dialog) .fr-ghost { background: none; border: 1px solid var(--fr-ghost) !important; border-radius: 999px; min-height: 48px; padding: 0 20px; font-weight: 600; }
+.fr-s { display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: #10201c; border-radius: 10px; width: 40px; height: 32px; }
+
+/* play card */
+.fr-play { background: var(--fr-card); border: 1px solid var(--fr-line); border-radius: 24px; padding: 18px; display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 20px; }
+.fr-play.wide { grid-template-columns: minmax(0, 1fr); }
+.fr-heads { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.fr-pick { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--fr-bg); width: max-content; max-width: 100%; }
+.fr .fr-pick button { min-height: 44px; padding: 0 24px; border-radius: 999px; background: none; font-weight: 700; color: var(--fr-mute); white-space: nowrap; }
+.fr .fr-pick button[aria-pressed='true'] { background: var(--fr-go); color: var(--fr-goink); }
+.fr .fr-view button { padding: 0 18px; }
+.fr .fr-view button[aria-pressed='true'] { background: var(--fr-pressed-bg); color: var(--fr-pressed-ink); }
+
+.fr-pitch { position: relative; height: 452px; border-radius: 18px; overflow: hidden; background: repeating-linear-gradient(90deg, #2a7d45 0 10%, #33864e 10% 20%); }
+.fr-pitch svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-opacity: .45; stroke-width: 2; }
+/* The node is the disc, centred on its formation point; the name hangs under it (or above: data-side). */
+.fr .fr-pl { position: absolute; left: calc(9% + var(--along) * 79%); translate: -50% -50%; padding: 0; background: none; display: grid; place-items: center; }
+.fr-pl[data-side='up'] span { top: auto; bottom: calc(100% + 2px); }
+.fr-pl i { font-style: normal; width: 48px; height: 48px; border-radius: 50%; border: 2px solid #fff; display: grid; place-items: center; font-size: 15px; font-weight: 800; transition: scale .15s; }
+.fr-pl:not(:disabled):hover i { scale: 1.1; }
+.fr .lock .fr-pl:hover i { scale: 1; }
+.fr-pl.has i { font-size: 19px; }
+.fr-pl.on i { box-shadow: 0 0 0 5px #ffe14d; }
+.fr-pl.off { opacity: .45; cursor: default; }
+.fr-pl span { position: absolute; left: 50%; top: calc(100% + 2px); translate: -50% 0; width: max-content; font-size: 13px; line-height: 17px; font-weight: 600; padding: 0 7px; border-radius: 8px; background: #0c2a1c; color: #fff; white-space: nowrap; }
+
+/* Equal cells; a short last row keeps the same cell width. */
+.fr-subs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+.fr .fr-subs > * { min-height: 46px; padding: 0 6px; border-radius: 14px; background: var(--fr-bg); border: 2px solid var(--fr-line) !important; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; overflow: hidden; }
+.fr-subs .on { border-color: #ffe14d !important; }
+.fr-subs .off { opacity: .45; cursor: default; }
+.fr-subs .fr-s { flex: none; width: 36px; height: 28px; }
+/* The score chip never shrinks: a long name gets a smaller font (12px minimum) inside its cell. */
+.fr .fr-subs > * { container-type: inline-size; }
+.fr-sn { font-size: clamp(12px, calc((100cqi - 56px) / 6), 15px); }
+
+/* side panels */
+.fr-side { background: var(--fr-bg); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 18px; }
+.fr-who { display: flex; gap: 14px; align-items: center; }
+.fr-who i { flex: none; font-style: normal; width: 60px; height: 60px; border-radius: 50%; border: 2px solid #fff; display: grid; place-items: center; font-size: 19px; font-weight: 800; }
+.fr-who h2 { font-size: 23px; line-height: 29px; font-weight: 800; }
+.fr-who p { font-size: 15px; color: var(--fr-mute); }
+.fr-marks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.fr-marks div { display: grid; gap: 3px; align-content: start; }
+.fr .fr-marks button { height: 56px; padding: 0; border-radius: 14px 14px 5px 5px; background: var(--fr-up); font-size: 23px; font-weight: 800; }
+.fr .fr-marks button + button { height: 44px; border-radius: 5px 5px 14px 14px; background: var(--fr-up2); color: var(--fr-mute); font-size: 16px; font-weight: 700; }
+.fr .fr-marks button:only-child { height: 103px; border-radius: 14px; }
+.fr .fr-marks button:hover { background: var(--fr-up-hover); color: var(--fr-ink); }
+.fr .fr-marks button.on { color: #10201c; }
+.fr-bar { height: 8px; border-radius: 4px; background: var(--fr-up); overflow: hidden; }
+.fr-bar i { display: block; height: 100%; background: var(--fr-go); }
+.fr-end { margin-top: auto; display: grid; gap: 10px; }
+.fr-msg { color: var(--fr-err); font-weight: 600; font-size: 15px; }
+/* The average scales with the panel width and wraps under a long team name instead of leaving the panel. */
+.fr-side:not(.fr-rate) { container-type: inline-size; }
+.fr-big { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; }
+.fr-big h2 { flex: 1 1 7em; font-size: 22px; line-height: 28px; overflow-wrap: anywhere; }
+.fr-big b { flex: none; max-width: 100%; font-size: clamp(44px, 24cqi, 68px); line-height: 1.06; font-weight: 800; color: var(--fr-go); }
+.fr-kv { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 46px; border-top: 1px solid var(--fr-line); font-weight: 600; }
+.fr-kv span { color: var(--fr-mute); font-weight: 500; }
+.fr-count { border: 0; min-height: 0; }
+.fr-mood { align-self: flex-start; background: #ffe14d; color: #1d1a00; border-radius: 12px; padding: 8px 16px; font-size: 18px; line-height: 26px; font-weight: 800; rotate: -2deg; }
+
+/* comparison cards */
+.fr-cmp { margin: 14px 0 40px; }
+.fr-cmp > h2 { margin: 22px 0 10px; font-size: 22px; line-height: 30px; font-weight: 800; }
+.fr-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+.fr-more { display: block; margin: 14px auto 0; }
+.fr-vs { background: var(--fr-card); border: 1px solid var(--fr-line); border-radius: 24px; overflow: hidden; display: flex; flex-direction: column; }
+.fr-vs header { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 18px; }
+.fr-vs header::after { content: attr(data-n); position: absolute; right: -6px; top: 50%; translate: 0 -50%; font-size: 120px; line-height: 1; font-weight: 800; color: currentColor; opacity: .12; }
+.fr-vs header > i { flex: none; font-style: normal; width: 56px; height: 56px; border-radius: 50%; border: 3px solid currentColor; background: #0003; display: grid; place-items: center; font-size: 18px; font-weight: 800; }
+.fr-vs h3 { margin: 0; font-size: 19px; line-height: 25px; font-weight: 800; }
+.fr-vs header small { display: block; font-size: 14px; line-height: 20px; font-weight: 500; }
+.fr-duel { position: relative; display: grid; grid-template-columns: 1fr 70px 1fr; height: 172px; color: #10201c; }
+.fr-duel p { display: flex; flex-direction: column; justify-content: center; align-items: center; padding-bottom: 44px; font-size: 15px; line-height: 20px; font-weight: 700; }
+.fr-duel p b { font-size: 58px; line-height: 62px; font-weight: 800; }
+.fr-duel svg { width: 72px; height: 172px; margin-inline: -1px; }
+.fr-duel strong { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; background: #0a171d; color: #fff; border-radius: 999px; padding: 5px 16px; font-size: 15px; line-height: 22px; font-weight: 700; white-space: nowrap; }
+.fr-third { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; font-weight: 600; }
+
+/* dialogs */
+.fr-dialog { border: 0; padding: 0; background: none; color: #fff; max-height: none; max-width: none; }
+.fr-dialog::backdrop { background: #000c; }
+.fr-ask { width: min(400px, calc(100vw - 32px)); padding: 28px; border-radius: 26px; background: var(--fr-card); border: 1px solid var(--fr-ghost); text-align: center; color: var(--fr-ink); font-family: "Be Vietnam Pro", Inter, system-ui, sans-serif; }
+.fr-ask h2 { font-size: 25px; line-height: 32px; font-weight: 800; }
+.fr-ask p { color: var(--fr-mute); }
+.fr-ask > b { display: block; font-size: 84px; line-height: 96px; font-weight: 800; color: var(--fr-go); }
+.fr-ask div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+.fr-dialog .fr-share .fr-main { background: #46e2b5; color: #05241c !important; }
+.fr-dialog .fr-share .fr-ghost { border-color: #47626a !important; color: #eaf5f2; }
+.fr-share { display: grid; justify-items: center; gap: 12px; font-family: "Be Vietnam Pro", Inter, system-ui, sans-serif; }
+.fr-share img { display: block; width: min(390px, calc(100vw - 32px), calc((100dvh - 120px) * 390 / 693)); height: auto; border-radius: 8px; }
+.fr-share div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.fr-share div > * { background-color: #0a171d; }
+
+@media (max-width: 820px) {
+  .fr-play { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .fr-rows { grid-template-columns: minmax(0, 1fr); }
+  .fr-pitch { height: 360px; }
+  .fr-pl span { font-size: 12px; padding: 0 4px; }
+  .fr-pl i { width: 40px; height: 40px; }
+  .fr-pl.has i { font-size: 16px; }
+  /* Fixed side margin so the keeper's and striker's discs leave room for their names. */
+  .fr .fr-pl { left: calc(34px + var(--along-phone) * (100% - 68px)); }
+  .fr .fr-pick button { padding: 0 16px; }
+  .fr-big h2 { font-size: 19px; }
+  .fr-rate { position: fixed; inset: auto 0 0; z-index: 30; border-radius: 22px 22px 0 0; border-top: 1px solid var(--fr-ghost); padding: 12px 16px max(14px, env(safe-area-inset-bottom)); gap: 10px; box-shadow: 0 -10px 30px #000a; }
+  .fr-rate .fr-who i { width: 40px; height: 40px; font-size: 14px; }
+  .fr-rate .fr-who h2 { font-size: 18px; line-height: 23px; }
+  .fr-rate .fr-who p { font-size: 14px; line-height: 19px; }
+  .fr-rate .fr-marks { gap: 6px; }
+  .fr .fr-rate .fr-marks button { height: 44px; font-size: 20px; }
+  .fr .fr-rate .fr-marks button + button { height: 40px; font-size: 15px; }
+  .fr .fr-rate .fr-marks button:only-child { height: 87px; }
+  .fr-rate .fr-end { grid-template-columns: auto 1fr; align-items: center; gap: 14px; margin: 0; }
+  .fr-rate .fr-count span, .fr-rate .fr-bar { display: none; }
+  .fr-rate .fr-msg { grid-column: 1 / -1; }
+  body.fr-sheet-open { padding-bottom: var(--fr-sheet-h, 330px); }
+}
+@media (max-width: 430px) {
+  /* Hyphenated names wrap at the hyphen; a single long word keeps its own width (never cut). */
+  .fr-pl span { font-size: 11px; line-height: 14px; padding: 2px 3px; letter-spacing: -.1px; white-space: normal; max-width: 68px; min-width: min-content; text-align: center; }
+  /* Four match tabs on one row, at least 8px around each label. */
+  .mx-detail-tabs.mx-detail-tabs-fan { gap: 2px; padding: 4px; }
+  .mx-page .mx-detail-tabs.mx-detail-tabs-fan button { flex: 1 1 auto; padding: 9px 8px; font-size: 12px; }
+}
+@media (max-width: 400px) {
+  .fr-pl i { width: 36px; height: 36px; font-size: 13px; }
+  .fr-duel p b { font-size: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fr *, .fr *::before, .fr *::after { animation: none !important; transition: none !important; }
+  .fr-mood { rotate: 0deg; }
+}

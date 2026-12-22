@@ -169,7 +169,7 @@ function App() {
             {...(current.hasSeasons ? { season } : {})}
             {...(page === 'clubs' ? { homeState, onHomeStateChange: setHomeState } : {})}
             {...(page === 'standings' ? { tab: standingsTab, onTabChange: setStandingsTab } : {})}
-            {...(page === 'matches' ? { matchRoute } : {})} />}
+            {...(page === 'matches' ? { matchRoute, accountId: session.account?.id ?? null } : {})} />}
       </main>
 
       <footer className="site-footer">

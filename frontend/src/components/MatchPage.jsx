@@ -15,7 +15,7 @@ const dateLabel = (date) => new Intl.DateTimeFormat('vi-VN', {
   weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC',
 }).format(new Date(`${date}T00:00:00Z`))
 
-function MatchPage({ season, theme = 'dark', matchRoute }) {
+function MatchPage({ season, theme = 'dark', matchRoute, accountId = null }) {
   const [week, setWeek] = useState(matchRoute?.week ?? null)
   const [filter, setFilter] = useState(matchRoute?.filter ?? 'all')
   const [club, setClub] = useState(matchRoute?.club ?? '')
@@ -87,6 +87,7 @@ function MatchPage({ season, theme = 'dark', matchRoute }) {
             matchId={selectedMatchId}
             summary={selectedMatch}
             season={season}
+            accountId={accountId}
             onClose={closeMatch}
             liveState={season === 2026 ? (liveByFixture[selectedMatchId] ?? null) : null}
             isFlashing={season === 2026 && Boolean(flashingIds[selectedMatchId])}
