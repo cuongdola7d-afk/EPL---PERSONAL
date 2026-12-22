@@ -103,7 +103,8 @@ public class FootballQueries {
                                THEN ps.assists ELSE totals.assists END AS assists,
                            profile.fc27_overall, profile.nationality,
                            profile.birth_date, profile.height_cm, profile.preferred_foot,
-                           profile.shirt_number
+                           profile.shirt_number, totals.average_rating,
+                           COALESCE(totals.rated_appearances, 0) AS rated_appearances
                     FROM manual_player_memberships membership
                     JOIN player_season_stats ps ON ps.league_id=membership.league_id
                         AND ps.season_year=membership.season_year AND ps.player_id=membership.player_id
@@ -122,7 +123,13 @@ public class FootballQueries {
                                CASE WHEN COUNT(CASE WHEN stats.participation_status='PLAYED'
                                    AND stats.assists IS NULL THEN 1 END)>0 THEN NULL
                                    ELSE SUM(CASE WHEN stats.participation_status='PLAYED'
-                                       THEN stats.assists ELSE 0 END) END AS assists
+                                       THEN stats.assists ELSE 0 END) END AS assists,
+                               -- Same rating rule as ClubStatisticsService; grouped by player only,
+                               -- so ratings from every club of a transferred player are combined.
+                               AVG(CASE WHEN stats.participation_status='PLAYED'
+                                   THEN stats.rating END) AS average_rating,
+                               COUNT(CASE WHEN stats.participation_status='PLAYED'
+                                   THEN stats.rating END) AS rated_appearances
                         FROM manual_fixture_player_stats stats
                         JOIN fixtures fixture ON fixture.id=stats.fixture_id
                             AND fixture.league_id=stats.league_id
@@ -156,7 +163,8 @@ public class FootballQueries {
                 SELECT p.id, p.name, c.id AS club_id, c.name AS club_name, ps.position,
                        ps.goals, ps.assists, NULL AS fc27_overall, NULL AS nationality,
                        NULL AS birth_date, NULL AS height_cm, NULL AS preferred_foot,
-                       NULL AS shirt_number FROM player_season_stats ps
+                       NULL AS shirt_number, NULL AS average_rating, 0 AS rated_appearances
+                FROM player_season_stats ps
                 JOIN players p ON p.id = ps.player_id JOIN clubs c ON c.id = ps.club_id
                 WHERE ps.league_id = ? AND ps.season_year = ?
                   AND (? IS NULL OR LOWER(c.name) = LOWER(?))
@@ -330,7 +338,9 @@ public class FootballQueries {
                 rs.getObject("shirt_number", Integer.class),
                 positions == null ? null : positions.primary(),
                 positions == null ? List.of() : List.copyOf(positions.eligible()),
-                positionStatus);
+                positionStatus,
+                rs.getObject("average_rating") == null ? null : rs.getDouble("average_rating"),
+                rs.getInt("rated_appearances"));
     }
 
     private record PositionSet(String primary, List<String> eligible) { }

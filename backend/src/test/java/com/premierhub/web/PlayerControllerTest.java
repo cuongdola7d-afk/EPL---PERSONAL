@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PlayerControllerTest {
     private final PlayerResponse saka = new PlayerResponse(2, "Bukayo Saka", 1,
             "Arsenal", "FORWARD", 12, 10, null, null, null, null, null, null,
-            null, List.of(), "NOT_APPLICABLE");
+            null, List.of(), "NOT_APPLICABLE", null, 0);
 
     @Autowired
     private MockMvc mockMvc;
@@ -56,10 +56,10 @@ class PlayerControllerTest {
         when(service.players(2026, null, null, asOf)).thenReturn(List.of(
                 new PlayerResponse(2, "Bukayo Saka", 1, "Arsenal", "FORWARD", null, null, 88,
                         "England", LocalDate.of(2001, 9, 5), 178, "LEFT", 7,
-                        "RW", List.of("RW", "RM"), "VERIFIED"),
+                        "RW", List.of("RW", "RM"), "VERIFIED", 7.25, 12),
                 new PlayerResponse(3, "Bendito Mantato", 4, "Manchester United", "FORWARD",
                         null, null, null, null, null, null, null, null,
-                        null, List.of(), "MISSING")));
+                        null, List.of(), "MISSING", null, 0)));
 
         mockMvc.perform(get("/api/players").param("season", "2026").param("asOf", "2026-10-02"))
                 .andExpect(status().isOk())
@@ -73,10 +73,14 @@ class PlayerControllerTest {
                 .andExpect(jsonPath("$[0].eligiblePositions[0]").value("RW"))
                 .andExpect(jsonPath("$[0].eligiblePositions[1]").value("RM"))
                 .andExpect(jsonPath("$[0].positionStatus").value("VERIFIED"))
+                .andExpect(jsonPath("$[0].averageRating").value(7.25))
+                .andExpect(jsonPath("$[0].ratedAppearances").value(12))
                 .andExpect(jsonPath("$[1].fc27Overall").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$[1].primaryPosition").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$[1].eligiblePositions").isEmpty())
-                .andExpect(jsonPath("$[1].positionStatus").value("MISSING"));
+                .andExpect(jsonPath("$[1].positionStatus").value("MISSING"))
+                .andExpect(jsonPath("$[1].averageRating").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$[1].ratedAppearances").value(0));
     }
 
     @Test
@@ -96,7 +100,7 @@ class PlayerControllerTest {
         when(service.player(2, 2026, asOf)).thenReturn(Optional.of(new PlayerResponse(
                 2, "Bukayo Saka", 1, "Arsenal", "FORWARD", null, null, 88,
                 "England", LocalDate.of(2001, 9, 5), 178, "LEFT", 7,
-                "RW", List.of("RW", "RM"), "VERIFIED")));
+                "RW", List.of("RW", "RM"), "VERIFIED", 7.25, 12)));
 
         mockMvc.perform(get("/api/players/2").param("season", "2026")
                         .param("asOf", "2026-10-02"))

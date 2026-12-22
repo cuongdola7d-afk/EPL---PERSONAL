@@ -367,12 +367,12 @@ class AdminDataHealthIntegrationTest {
     void missingSelectableFieldsFlagsOutOfRangeOverallUsingFantasyLineupRule() {
         PlayerResponse outOfRange = new PlayerResponse(
                 1, "Bad OVR", 901, "Club", "MIDFIELDER", 0, 0,
-                100, null, null, null, null, null, "CM", List.of("CM"), "VERIFIED");
+                100, null, null, null, null, null, "CM", List.of("CM"), "VERIFIED", null, 0);
         assertEquals(List.of("OVR_RANGE"), AdminDataHealthService.missingSelectableFields(outOfRange));
 
         PlayerResponse zeroOvr = new PlayerResponse(
                 2, "Zero OVR", 901, "Club", "MIDFIELDER", 0, 0,
-                0, null, null, null, null, null, "CM", List.of("CM"), "VERIFIED");
+                0, null, null, null, null, null, "CM", List.of("CM"), "VERIFIED", null, 0);
         assertEquals(List.of("OVR_RANGE"), AdminDataHealthService.missingSelectableFields(zeroOvr));
     }
 

@@ -27,7 +27,7 @@ class FantasyControllerTest {
     void ignoresForgedOvrAndPositionsAndReturnsSlotSpecificDatabaseErrors() throws Exception {
         when(queries.players(2026, null, null, FantasyLineupService.defaultAsOf())).thenReturn(List.of(
                 new PlayerResponse(1, "Luke Shaw", 1, "MU", "DEFENDER", null, null,
-                        null, null, null, null, null, null, "LB", List.of("LB"), "VERIFIED")));
+                        null, null, null, null, null, null, "LB", List.of("LB"), "VERIFIED", null, 0)));
         mvc.perform(post("/api/fantasy/2026/validate").contentType("application/json")
                         .content("""
                                 {"formation":"4-4-2","picks":{"2-1":1},

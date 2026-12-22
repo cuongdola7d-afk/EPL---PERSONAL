@@ -9,10 +9,10 @@ public record PlayerResponse(int id, String name, int clubId, String club,
                              String nationality, LocalDate birthDate, Integer heightCm,
                              String preferredFoot, Integer shirtNumber,
                              String primaryPosition, List<String> eligiblePositions,
-                             String positionStatus) {
+                             String positionStatus, Double averageRating, int ratedAppearances) {
     public static PlayerResponse from(Player player, String clubName) {
         return new PlayerResponse(player.getId(), player.getName(), player.getClubId(),
                 clubName, player.getPosition().name(), player.getGoals(), player.getAssists(),
-                null, null, null, null, null, null, null, List.of(), "NOT_APPLICABLE");
+                null, null, null, null, null, null, null, List.of(), "NOT_APPLICABLE", null, 0);
     }
 }
