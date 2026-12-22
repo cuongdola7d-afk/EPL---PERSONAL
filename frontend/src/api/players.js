@@ -15,7 +15,9 @@ export function isValidPlayer(player) {
     ['nationality', 'birthDate'].every((field) => player[field] === undefined || player[field] === null || typeof player[field] === 'string') &&
     (player.heightCm === undefined || player.heightCm === null || (Number.isInteger(player.heightCm) && player.heightCm > 0)) &&
     (player.preferredFoot === undefined || player.preferredFoot === null || ['LEFT', 'RIGHT', 'BOTH'].includes(player.preferredFoot)) &&
-    (player.shirtNumber === undefined || player.shirtNumber === null || (Number.isInteger(player.shirtNumber) && player.shirtNumber >= 0))
+    (player.shirtNumber === undefined || player.shirtNumber === null || (Number.isInteger(player.shirtNumber) && player.shirtNumber >= 0)) &&
+    (player.averageRating === undefined || player.averageRating === null || Number.isFinite(player.averageRating)) &&
+    (player.ratedAppearances === undefined || (Number.isInteger(player.ratedAppearances) && player.ratedAppearances >= 0))
 }
 
 function isValidExtraStats(extra) {

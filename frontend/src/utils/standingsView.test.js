@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { recentClubForm, playerLeaders, mergePlayerRatings } from './standingsView.js'
+import { recentClubForm, playerLeaders, ratingMinimum, ratingCandidates } from './standingsView.js'
 
 const fixture = (id, date, homeGoals, awayGoals, extra = {}) => ({
   id, date, homeClubId: 1, awayClubId: 2, status: 'FINISHED', homeGoals, awayGoals, ...extra,
@@ -27,17 +27,31 @@ test('leaderboards exclude missing values, retain confirmed zeroes and use stabl
   assert.equal(players[0].id, 1)
 })
 
-test('ratings weight appearances across clubs after transfers and exclude unrated appearances', () => {
-  const players = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }, { id: 3, name: 'C' }]
-  const clubStatistics = [{ players: [{ playerId: 1, averageRating: 8, ratedAppearances: 1 },
-    { playerId: 2, averageRating: null, ratedAppearances: 0 }] },
-    { players: [{ playerId: 1, averageRating: 6, ratedAppearances: 3 },
-      { playerId: 3, averageRating: 9, ratedAppearances: 0 }] }]
-  const merged = mergePlayerRatings(players, clubStatistics)
-  assert.equal(merged[0].averageRating, 6.5)
-  assert.equal(merged[0].ratedAppearances, 4)
-  assert.equal(merged[1].averageRating, null)
-  assert.equal(merged[2].averageRating, null)
-  assert.deepEqual(playerLeaders(merged, 'averageRating').map(row => row.id), [1])
-  assert.equal(players[0].averageRating, undefined)
+const rated = (id, name, averageRating, ratedAppearances) => ({ id, name, averageRating, ratedAppearances })
+
+test('rating minimum is half of the highest rated-match count, rounded up', () => {
+  assert.equal(ratingMinimum([rated(1, 'A', 7, 16), rated(2, 'B', 7, 3), rated(3, 'C', null, 0)]), 8)
+  assert.equal(ratingMinimum([rated(1, 'A', 7, 15)]), 8)
+  assert.equal(ratingMinimum([rated(1, 'A', 7, 1)]), 1)
+  assert.equal(ratingMinimum([rated(1, 'A', null, 0)]), 0)
+})
+
+test('rating leaderboard keeps the top seven players who reach the minimum', () => {
+  const players = [rated(1, 'Few matches', 9.5, 5), rated(2, 'Unrated', null, 0),
+    rated(3, 'H', 7.0, 8), rated(4, 'G', 7.1, 9), rated(5, 'F', 7.2, 16), rated(6, 'E', 7.3, 12),
+    rated(7, 'D', 7.4, 10), rated(8, 'C', 7.5, 11), rated(9, 'B', 7.6, 14), rated(10, 'A', 7.6, 13),
+    rated(11, 'Seven', 6.9, 7)]
+  const minimum = ratingMinimum(players)
+  assert.equal(minimum, 8)
+  const leaders = playerLeaders(ratingCandidates(players, minimum), 'averageRating')
+  assert.deepEqual(leaders.map(row => row.id), [10, 9, 8, 7, 6, 5, 4])
+  assert.equal(leaders.length, 7)
+  assert.ok(!leaders.some(row => row.id === 1 || row.id === 11))
+})
+
+test('rating leaderboard is empty when the API does not send the rating fields yet', () => {
+  const players = [{ id: 1, name: 'A', goals: 3 }, { id: 2, name: 'B', goals: 1 }]
+  assert.equal(ratingMinimum(players), null)
+  assert.deepEqual(ratingCandidates(players), [])
+  assert.deepEqual(playerLeaders(players, 'goals').map(row => row.id), [1, 2])
 })

@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchStandings } from '../api/standings.js'
 import { fetchPlayers } from '../api/players.js'
-import { fetchClubs, fetchClubStatistics } from '../api/clubs.js'
 import { fetchMatches } from '../api/matches.js'
 import { useApiList } from '../hooks/useApiList.js'
 import { useLiveScores } from '../hooks/useLiveScores.js'
 import { clubDetailHash } from '../utils/clubRoute.js'
 import { playerDetailHash } from '../utils/playerRoute.js'
 import { standingBand, ratingClass } from '../utils/clubView.js'
-import { recentClubForm, playerLeaders, mergePlayerRatings } from '../utils/standingsView.js'
+import { recentClubForm, playerLeaders, ratingMinimum, ratingCandidates } from '../utils/standingsView.js'
 import { applyLiveToStandings } from '../utils/standingsLive.js'
 import { clubVisual } from '../utils/matchView.js'
 import { getInitials } from '../utils/initials.js'
@@ -150,23 +149,22 @@ function LeaderCard({ title, unit, players, metric, season, state, emptyMessage 
 function PlayersTable({ season }) {
   const request = useCallback(signal => fetchPlayers({}, signal, season), [season])
   const players = useApiList(request)
-  const requestRatings = useCallback(async signal => {
-    if (season !== 2026) return []
-    const clubs = await fetchClubs('', signal, season)
-    return Promise.all(clubs.map(club => fetchClubStatistics(club.id, season, signal)))
-  }, [season])
-  const ratings = useApiList(requestRatings)
-  const ratedPlayers = mergePlayerRatings(players.data, ratings.data)
-  const ratingState = players.status !== 'success' ? players : ratings
+  const minimumRated = ratingMinimum(players.data)
+  const ratedPlayers = ratingCandidates(players.data, minimumRated)
+  let ratingEmptyMessage = 'Chưa có trận được chấm điểm.'
+  if (season === 2024) ratingEmptyMessage = 'Chưa có điểm đánh giá cho mùa 2024/25.'
+  else if (minimumRated === null) ratingEmptyMessage = 'Máy chủ chưa cung cấp điểm SofaScore.'
   return <>
     <div className="st-panel-heading"><div><h2>Bảng xếp hạng cầu thủ</h2><p>Premier League {SEASONS[season]}</p></div>
-      <button className="st-refresh" type="button" disabled={players.status === 'loading' || ratings.status === 'loading'} onClick={() => { players.reload(); ratings.reload() }}>Làm mới</button></div>
+      <button className="st-refresh" type="button" disabled={players.status === 'loading'} onClick={players.reload}>Làm mới</button></div>
     <div className="st-leader-grid">
       <LeaderCard title="Vua phá lưới" unit="Bàn thắng" players={players.data} metric="goals" season={season} state={players} />
       <LeaderCard title="Kiến tạo" unit="Đường kiến tạo" players={players.data} metric="assists" season={season} state={players} />
-      <LeaderCard title="Điểm SofaScore" unit="Trung bình" players={ratedPlayers} metric="averageRating" season={season} state={ratingState}
-        emptyMessage={season === 2024 ? 'Chưa có điểm đánh giá cho mùa 2024/25.' : 'Chưa có trận được chấm điểm.'} />
-    </div><p className="st-note">Điểm SofaScore trung bình chỉ tính các trận cầu thủ ra sân và có điểm đánh giá.</p>
+      <LeaderCard title="Điểm SofaScore" unit="Trung bình" players={ratedPlayers} metric="averageRating" season={season} state={players}
+        emptyMessage={ratingEmptyMessage} />
+    </div><p className="st-note">{minimumRated > 0
+      ? `Điểm SofaScore: trung bình các trận có điểm, tối thiểu ${minimumRated} trận.`
+      : 'Điểm SofaScore: trung bình các trận có điểm.'}</p>
   </>
 }
 

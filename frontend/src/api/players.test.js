@@ -20,3 +20,12 @@ test('player response accepts missing 2026 stats without accepting invalid value
   assert.equal(isValidPlayer({ ...player, heightCm: '178' }), false)
   assert.equal(isValidPlayer({ ...player, preferredFoot: 'UNKNOWN' }), false)
 })
+
+test('player response accepts season rating fields and older responses without them', () => {
+  const player = { id: 1, name: 'Player', clubId: 2, club: 'Club', position: 'DEFENDER', goals: null, assists: null }
+  assert.equal(isValidPlayer({ ...player, averageRating: 7.25, ratedAppearances: 12 }), true)
+  assert.equal(isValidPlayer({ ...player, averageRating: null, ratedAppearances: 0 }), true)
+  assert.equal(isValidPlayer({ ...player, averageRating: '7.25', ratedAppearances: 12 }), false)
+  assert.equal(isValidPlayer({ ...player, averageRating: null, ratedAppearances: -1 }), false)
+  assert.equal(isValidPlayer({ ...player, averageRating: null, ratedAppearances: null }), false)
+})
