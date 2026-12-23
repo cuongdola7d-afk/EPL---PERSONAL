@@ -62,6 +62,8 @@ public class LiveScoreService {
     private final Set<Integer> warnedUnmappedElements = ConcurrentHashMap.newKeySet();
     private final Set<Integer> evictedFtFixtureIds = ConcurrentHashMap.newKeySet();
     private final ConcurrentHashMap<Integer, TrackedFixture> trackedFixtures = new ConcurrentHashMap<>();
+    /** Time of the last successful FPL read of each tracked fixture; moves even when the content is unchanged. */
+    private final ConcurrentHashMap<Integer, Instant> lastFetchedAt = new ConcurrentHashMap<>();
 
     private final boolean enabled;
     private final boolean replayEnabled;
@@ -162,6 +164,17 @@ public class LiveScoreService {
         }
         list.sort(Comparator.comparingInt(LiveMatchState::fixtureId));
         return List.copyOf(list);
+    }
+
+    /**
+     * When the fixture was last read successfully from FPL (or a replay file). Unlike
+     * {@link LiveMatchState#updatedAt()}, it advances on every successful read, also when nothing changed,
+     * and never on a failed read. Keyed by fixture id; only tracked fixtures are present. Read this before
+     * {@link #currentMatches()}: a poll stores the state first and the time second, so a state read afterwards
+     * is never older than the time read here.
+     */
+    public Map<Integer, Instant> lastFetchTimes() {
+        return Map.copyOf(lastFetchedAt);
     }
 
     @Scheduled(fixedDelayString = "${premierhub.live.poll-interval-ms:30000}",
@@ -343,6 +356,7 @@ public class LiveScoreService {
             boolean changed = existing == null || !newState.sameContentAs(existing.state());
             LiveMatchState stateToStore = changed ? newState : existing.state();
             trackedFixtures.put(dbFixture.id(), new TrackedFixture(stateToStore, updatedGoals, ftReachedAt, reached90At));
+            lastFetchedAt.put(dbFixture.id(), now);
 
             if (!isReplay) {
                 if (justReached90) {
@@ -427,6 +441,7 @@ public class LiveScoreService {
             if (LiveMatchState.STATUS_FT.equals(tracked.state().status()) && tracked.ftReachedAt() != null) {
                 if (Duration.between(tracked.ftReachedAt(), now).compareTo(FT_RETENTION) >= 0) {
                     if (trackedFixtures.remove(entry.getKey(), tracked)) {
+                        lastFetchedAt.remove(entry.getKey());
                         evictedFtFixtureIds.add(entry.getKey());
                     }
                 }

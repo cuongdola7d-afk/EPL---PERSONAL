@@ -47,6 +47,7 @@ Lệnh nhanh ở [README — Chạy local](../README.md#chạy-local) và [Test 
 | [fantasy-results-2026.md](fantasy-results-2026.md) | Hỗn hợp, vẫn dùng vận hành: bằng chứng unrated/not-registered, readiness/hash, công bố/tái tính/BXH; các đoạn GW6 là checkpoint |
 | [team-of-week-2026.md](team-of-week-2026.md) | Hiện hành: tối ưu Đội hình tiêu biểu, GW1–38, tab mặc định và độ phủ |
 | [fan-ratings-2026.md](fan-ratings-2026.md) | Mới (23/12/2026): luật, bảng, API, biến môi trường và thứ tự phát hành “Fan chấm điểm”; backend đã migration `defaultdb`, deploy và bật cờ production (23/12/2026); frontend tab “Chấm điểm” đã viết, chưa deploy |
+| [push-notifications-2026.md](push-notifications-2026.md) | Mới (23/12/2026): theo dõi đội và thông báo đẩy (Web Push) — luật, luồng, bảng, API, biến môi trường, tạo khóa, thứ tự phát hành; backend viết và test trên H2, chưa migration TiDB, chưa deploy, chưa có giao diện |
 | [player-guess-minigame-plan.md](player-guess-minigame-plan.md) | Hỗn hợp: đặc tả đã chốt và lịch sử triển khai; tên plan không có nghĩa trò chơi chưa tồn tại |
 | [player-guess-minigame-api.md](player-guess-minigame-api.md) | Hỗn hợp: contract/version/actionId/expiry và trạng thái kiểm thử theo mốc; không suy full suite hiện tại từ báo cáo cũ |
 | [player-guess-minigame-frontend.md](player-guess-minigame-frontend.md) | Hỗn hợp: UI, API hooks, khôi phục tiến trình và kiểm tra đã thực hiện |

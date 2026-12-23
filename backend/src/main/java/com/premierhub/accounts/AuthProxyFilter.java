@@ -27,7 +27,11 @@ public class AuthProxyFilter extends OncePerRequestFilter {
                 && !("GET".equals(request.getMethod()) && path.equals("/api/minigame/2026/wordle/info")));
         // Fan rating ballots are rate limited per client IP, so only the proxied, verified IP may be used.
         boolean fanRatingBallot = "POST".equals(request.getMethod()) && path.startsWith("/api/fan-ratings/");
-        return !(path.equals("/api/auth") || path.startsWith("/api/auth/") || fanRatingBallot
+        // Web Push writes are rate limited per client IP too; reads (/config, /me) and CORS preflights are not gated.
+        String method = request.getMethod();
+        boolean pushWrite = path.startsWith("/api/push/")
+                && ("PUT".equals(method) || "DELETE".equals(method) || "POST".equals(method));
+        return !(path.equals("/api/auth") || path.startsWith("/api/auth/") || fanRatingBallot || pushWrite
                 || path.startsWith("/api/admin/")
                 || path.startsWith("/api/fantasy/2026/admin/") || path.startsWith("/api/fantasy/2026/me/")
                 || privateMinigame);

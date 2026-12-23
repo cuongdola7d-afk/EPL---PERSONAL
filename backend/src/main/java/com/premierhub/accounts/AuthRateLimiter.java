@@ -72,6 +72,16 @@ public class AuthRateLimiter {
         consume(List.of(new Attempt(new Key("fan-rating-ip", ip), settings.getFanRatingIp())));
     }
 
+    /** Web Push writes (subscription, follows, bells, preferences, test) per client IP. */
+    public void push(String ip) {
+        consume(List.of(new Attempt(new Key("push-ip", ip), settings.getPushIp())));
+    }
+
+    /** POST /api/push/test per device id. */
+    public void pushTest(String deviceId) {
+        consume(List.of(new Attempt(new Key("push-test", deviceId), settings.getPushTest())));
+    }
+
     private synchronized void consume(List<Attempt> attempts) {
         long now = ticker.getAsLong();
         long wait = 0;

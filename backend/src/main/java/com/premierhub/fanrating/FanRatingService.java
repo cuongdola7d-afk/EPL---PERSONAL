@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -57,6 +58,15 @@ public class FanRatingService {
     }
 
     public boolean enabled() { return settings.enabled(); }
+
+    /**
+     * Read-only rating-window state of a fixture for other features (Web Push waits for OPEN).
+     * Empty when the feature is off or the fixture is unknown. Writes nothing.
+     */
+    public Optional<State> state(int fixtureId) {
+        if (!settings.enabled()) return Optional.empty();
+        return repository.fixture(fixtureId).map(fixture -> context(fixture).state());
+    }
 
     /** Links this browser's guest ballots to the account (guest locked, then signed in). */
     void linkGuest(Rater rater) {
