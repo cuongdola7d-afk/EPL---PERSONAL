@@ -2,6 +2,7 @@ package com.premierhub.push;
 
 import com.premierhub.live.LiveMatchState;
 import com.premierhub.live.LiveScoreService;
+import com.premierhub.live.LiveScoreService.FetchedMatch;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -32,14 +33,12 @@ class PushMatchSource {
 
     List<MatchSnapshot> snapshots(Instant now) {
         LocalDate today = LocalDate.ofInstant(now, ZoneOffset.UTC);
-        Map<Integer, LiveMatchState> live = new HashMap<>();
-        Map<Integer, Instant> fetchedAt = Map.of();
+        Map<Integer, FetchedMatch> live = new HashMap<>();
         LiveScoreService service = liveScores.getIfAvailable();
         if (service != null) {
-            fetchedAt = service.lastFetchTimes(); // before the states: see lastFetchTimes()
-            for (LiveMatchState state : service.currentMatches()) live.put(state.fixtureId(), state);
+            // State and fetch time come from one immutable object: a fetch landing mid-read cannot mix them.
+            for (FetchedMatch match : service.currentMatchesWithFetchTime()) live.put(match.state().fixtureId(), match);
         }
-        Map<Integer, Instant> fetchTimes = fetchedAt;
         List<MatchSnapshot> result = new ArrayList<>();
         jdbc.query("SELECT f.id, f.home_club_id, f.away_club_id, hc.name, ac.name, f.status, f.home_goals, f.away_goals, "
                 + "p.kickoff_utc FROM fixtures f JOIN clubs hc ON hc.id = f.home_club_id JOIN clubs ac ON ac.id = f.away_club_id "
@@ -48,14 +47,15 @@ class PushMatchSource {
                     int id = rs.getInt(1);
                     Integer dbHome = (Integer) rs.getObject(7, Integer.class);
                     Integer dbAway = (Integer) rs.getObject(8, Integer.class);
-                    LiveMatchState state = live.get(id);
+                    FetchedMatch fetched = live.get(id);
+                    LiveMatchState state = fetched == null ? null : fetched.state();
                     result.add(new MatchSnapshot(id, rs.getInt(2), rs.getInt(3), rs.getString(4), rs.getString(5),
                             parse(rs.getString(9)), rs.getString(6), dbHome, dbAway,
                             state == null ? null : state.status(),
                             state == null ? null : state.homeScore(),
                             state == null ? null : state.awayScore(),
                             state == null ? null : state.minute(),
-                            state == null ? null : fetchTimes.get(id)));
+                            fetched == null ? null : fetched.fetchedAt()));
                 }, PushRepository.LEAGUE_ID, PushRepository.SEASON_YEAR,
                 Date.valueOf(today.minusDays(1)), Date.valueOf(today.plusDays(1)));
         return result;

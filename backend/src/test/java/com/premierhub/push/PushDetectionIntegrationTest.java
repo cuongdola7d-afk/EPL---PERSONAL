@@ -273,6 +273,29 @@ class PushDetectionIntegrationTest extends PushIntegrationSupport {
         assertEquals("Hết trận: Man Utd 3 \u2013 1 Nottingham Forest", lastEvent().get("title"));
     }
 
+    private MatchSnapshot liveFetched(int home, int away, int minute, Instant fetchedAt) {
+        return new MatchSnapshot(MATCH, HOME, AWAY, "Manchester United FC", "Nottingham Forest FC", KICKOFF, "SCHEDULED",
+                null, null, "LIVE", home, away, minute, fetchedAt);
+    }
+
+    /** Linux clocks have nanoseconds, DATETIME(6) keeps microseconds: …123456100 rounds down, …123456900 up. */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(longs = {123_456_100L, 123_456_900L})
+    void fetchTimesWithNanosecondsNeedTwoFetchesToCancelAGoal(long nanos) {
+        detect(live(0, 0, 1));
+        detect(live(1, 0, 24));
+        Instant fetch = now().plusSeconds(20).truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusNanos(nanos);
+        for (int i = 0; i < 3; i++) {
+            at(now().plusSeconds(15));
+            assertEquals(0, detect(liveFetched(0, 0, 26, fetch)), "tick " + i + " re-reads one fetch");
+        }
+        at(now().plusSeconds(15));
+        assertEquals(1, detect(liveFetched(0, 0, 26, fetch.plusSeconds(30))), "a second fetch confirms");
+        at(now().plusSeconds(15));
+        assertEquals(0, detect(liveFetched(0, 0, 27, fetch.plusSeconds(60))));
+        assertEquals(List.of("GOAL", "GOAL_CANCELLED"), eventTypes());
+    }
+
     @Test
     void aTickWithNothingNewOpensNoWriteTransaction() {
         CountingTransactions counting = new CountingTransactions(transactionManager);

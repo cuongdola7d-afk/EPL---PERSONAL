@@ -41,7 +41,35 @@ class PushFetchConfirmationIntegrationTest extends PushIntegrationSupport {
     @Autowired org.springframework.transaction.support.TransactionTemplate transactions;
 
     private final Deque<Optional<String>> fplAnswers = new ArrayDeque<>();
-    private LiveScoreService live;
+    private InterleavingLiveScores live;
+
+    /** The real service; {@code interleave} runs once inside the next read, like a fetch landing mid-read. */
+    static final class InterleavingLiveScores extends LiveScoreService {
+        Runnable interleave;
+
+        InterleavingLiveScores(org.springframework.jdbc.core.JdbcTemplate jdbc, FplLiveClient fpl, LiveStreamService stream,
+                               ObjectMapper mapper, Clock clock, Map<Integer, TeamMapping> teams) {
+            super(jdbc, fpl, stream, mapper, clock, teams, Map.of(), true, "", List.of());
+        }
+
+        private void interleaveOnce() {
+            Runnable hook = interleave;
+            interleave = null;
+            if (hook != null) hook.run();
+        }
+
+        @Override
+        public List<com.premierhub.live.LiveMatchState> currentMatches() {
+            interleaveOnce();
+            return super.currentMatches();
+        }
+
+        @Override
+        public List<FetchedMatch> currentMatchesWithFetchTime() {
+            interleaveOnce();
+            return super.currentMatchesWithFetchTime();
+        }
+    }
     private PushMatchSource source;
 
     @BeforeEach
@@ -59,8 +87,8 @@ class PushFetchConfirmationIntegrationTest extends PushIntegrationSupport {
         Map<Integer, TeamMapping> teams = Map.of(
                 FPL_HOME, new TeamMapping(FPL_HOME, HOME, "Man Utd", "Manchester United FC"),
                 FPL_AWAY, new TeamMapping(FPL_AWAY, AWAY, "Nott'm Forest", "Nottingham Forest FC"));
-        live = new LiveScoreService(jdbc, fpl, new LiveStreamService(20, 1_800_000L, false, 3_600_000L, shared),
-                objectMapper, shared, teams, Map.of(), true, "", List.of());
+        live = new InterleavingLiveScores(jdbc, fpl, new LiveStreamService(20, 1_800_000L, false, 3_600_000L, shared),
+                objectMapper, shared, teams);
         StaticListableBeanFactory beans = new StaticListableBeanFactory();
         beans.addBean("liveScoreService", live);
         source = new PushMatchSource(jdbc, beans.getBeanProvider(LiveScoreService.class));
@@ -158,5 +186,15 @@ class PushFetchConfirmationIntegrationTest extends PushIntegrationSupport {
         fetch(0, 0, 27);
         assertEquals(1, other.process(source.snapshots(now()), now()));
         assertEquals(List.of("GOAL", "GOAL_CANCELLED"), eventTypes());
+    }
+
+    @Test
+    void aFetchLandingWhileTheMatchesAreReadIsNoCancelledGoal() {
+        goalAtMinute24();
+        at(now().plusSeconds(15));
+        live.interleave = () -> fetch(0, 0, 26); // one lower fetch, landing in the middle of the detector's read
+        tick();
+        for (int i = 0; i < 3; i++) assertEquals(0, tick(), "tick " + i + " has no new fetch");
+        assertEquals(List.of("GOAL"), eventTypes());
     }
 }

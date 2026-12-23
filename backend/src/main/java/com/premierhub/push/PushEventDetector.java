@@ -13,6 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -157,6 +158,9 @@ public class PushEventDetector {
         String status = s.status();
         Integer home = s.home(), away = s.away(), pendingHome = s.pendingHome(), pendingAway = s.pendingAway();
         Instant pendingFetchedAt = s.pendingFetchedAt();
+        // DATETIME(6) keeps microseconds (rounding the rest) while Linux clocks have nanoseconds: compare and store
+        // at microsecond precision, or a re-read of the same fetch could look newer than its stored copy.
+        Instant fetchedAt = micros(m.fetchedAt());
         Instant kickoffNotifiedFor = s.kickoffNotifiedFor(), fullTimeAt = s.fullTimeAt();
         boolean fullTimeDone = s.fullTimeDone();
         List<EventDraft> drafts = new ArrayList<>();
@@ -179,13 +183,13 @@ public class PushEventDetector {
                 drafts.add(PushEvents.goal(m, false, h, a, seq, now));
             } else if (Objects.equals(pendingHome, h) && Objects.equals(pendingAway, a)) {
                 // Same lower score again: confirm only if it comes from a later FPL fetch, not a re-read of the same one.
-                if (pendingFetchedAt != null && m.fetchedAt() != null && m.fetchedAt().isAfter(pendingFetchedAt)) {
+                if (pendingFetchedAt != null && fetchedAt != null && fetchedAt.isAfter(micros(pendingFetchedAt))) {
                     home = h; away = a; pendingHome = null; pendingAway = null; pendingFetchedAt = null;
                     drafts.add(PushEvents.goal(m, true, h, a, seq, now));
                 }
             } else {
                 // First lower read: park it with its fetch time and wait for a second fetch.
-                pendingHome = h; pendingAway = a; pendingFetchedAt = m.fetchedAt();
+                pendingHome = h; pendingAway = a; pendingFetchedAt = fetchedAt;
             }
             status = "LIVE";
         } else if ("PRE".equals(status) && inPlay(m)) {
@@ -220,6 +224,10 @@ public class PushEventDetector {
         if (next.equals(s)) return null;
         return new Plan(new MatchState(s.fixtureId(), status, home, away, pendingHome, pendingAway, pendingFetchedAt,
                 seq, kickoffNotifiedFor, fullTimeAt, fullTimeDone), drafts);
+    }
+
+    private static Instant micros(Instant instant) {
+        return instant == null ? null : instant.truncatedTo(ChronoUnit.MICROS);
     }
 
     private static boolean finished(MatchSnapshot m) {

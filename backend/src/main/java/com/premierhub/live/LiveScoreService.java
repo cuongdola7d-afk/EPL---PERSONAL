@@ -62,8 +62,6 @@ public class LiveScoreService {
     private final Set<Integer> warnedUnmappedElements = ConcurrentHashMap.newKeySet();
     private final Set<Integer> evictedFtFixtureIds = ConcurrentHashMap.newKeySet();
     private final ConcurrentHashMap<Integer, TrackedFixture> trackedFixtures = new ConcurrentHashMap<>();
-    /** Time of the last successful FPL read of each tracked fixture; moves even when the content is unchanged. */
-    private final ConcurrentHashMap<Integer, Instant> lastFetchedAt = new ConcurrentHashMap<>();
 
     private final boolean enabled;
     private final boolean replayEnabled;
@@ -167,14 +165,21 @@ public class LiveScoreService {
     }
 
     /**
-     * When the fixture was last read successfully from FPL (or a replay file). Unlike
-     * {@link LiveMatchState#updatedAt()}, it advances on every successful read, also when nothing changed,
-     * and never on a failed read. Keyed by fixture id; only tracked fixtures are present. Read this before
-     * {@link #currentMatches()}: a poll stores the state first and the time second, so a state read afterwards
-     * is never older than the time read here.
+     * A tracked match together with the time of its last successful FPL read (or replay step). Unlike
+     * {@link LiveMatchState#updatedAt()}, {@code fetchedAt} advances on every successful read, also when nothing
+     * changed, and never on a failed read. Both come from the same stored object, so they always belong together.
      */
-    public Map<Integer, Instant> lastFetchTimes() {
-        return Map.copyOf(lastFetchedAt);
+    public record FetchedMatch(LiveMatchState state, Instant fetchedAt) { }
+
+    /** Same matches as {@link #currentMatches()}, each paired with its fetch time. */
+    public List<FetchedMatch> currentMatchesWithFetchTime() {
+        evictExpiredFullTimeMatches(Instant.now(clock));
+        List<FetchedMatch> list = new ArrayList<>();
+        for (TrackedFixture tracked : trackedFixtures.values()) {
+            list.add(new FetchedMatch(tracked.state(), tracked.fetchedAt()));
+        }
+        list.sort(Comparator.comparingInt(match -> match.state().fixtureId()));
+        return List.copyOf(list);
     }
 
     @Scheduled(fixedDelayString = "${premierhub.live.poll-interval-ms:30000}",
@@ -355,8 +360,8 @@ public class LiveScoreService {
 
             boolean changed = existing == null || !newState.sameContentAs(existing.state());
             LiveMatchState stateToStore = changed ? newState : existing.state();
-            trackedFixtures.put(dbFixture.id(), new TrackedFixture(stateToStore, updatedGoals, ftReachedAt, reached90At));
-            lastFetchedAt.put(dbFixture.id(), now);
+            trackedFixtures.put(dbFixture.id(),
+                    new TrackedFixture(stateToStore, updatedGoals, ftReachedAt, reached90At, now));
 
             if (!isReplay) {
                 if (justReached90) {
@@ -441,7 +446,6 @@ public class LiveScoreService {
             if (LiveMatchState.STATUS_FT.equals(tracked.state().status()) && tracked.ftReachedAt() != null) {
                 if (Duration.between(tracked.ftReachedAt(), now).compareTo(FT_RETENTION) >= 0) {
                     if (trackedFixtures.remove(entry.getKey(), tracked)) {
-                        lastFetchedAt.remove(entry.getKey());
                         evictedFtFixtureIds.add(entry.getKey());
                     }
                 }
@@ -745,6 +749,6 @@ public class LiveScoreService {
     }
 
     private record TrackedFixture(LiveMatchState state, List<TrackedGoal> trackedGoals,
-                                  Instant ftReachedAt, Instant reached90At) {
+                                  Instant ftReachedAt, Instant reached90At, Instant fetchedAt) {
     }
 }

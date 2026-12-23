@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS push_match_states (
     home_score INTEGER,
     away_score INTEGER,
     -- A lower score is applied only when two different FPL fetches agree; the first one is parked here with
-    -- the time it was fetched (LiveScoreService.lastFetchTimes), so a later tick re-reading it cannot confirm it.
+    -- the time it was fetched (LiveScoreService.FetchedMatch), so a later tick re-reading it cannot confirm it.
     pending_home INTEGER,
     pending_away INTEGER,
     pending_fetched_at TIMESTAMP(6),
