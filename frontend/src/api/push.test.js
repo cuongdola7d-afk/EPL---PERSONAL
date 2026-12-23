@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   PushError, fetchPushConfig, fetchPushMe, isValidPushMe, saveSubscription, followClub, unfollowClub,
-  setMatchBell, clearMatchBell, savePreferences, sendTestPush,
+  setMatchBell, clearMatchBell, savePreferences, sendTestPush, fetchPushInbox, isValidPushInbox, markInboxSeen,
 } from './push.js'
 
 function json(status, body, headers = {}) {
@@ -21,13 +21,20 @@ function mockFetch(handler) {
   return { calls, writes: () => calls.filter(call => call.url !== '/api/auth/csrf'), restore: () => { globalThis.fetch = previous } }
 }
 
-const me = { enabled: true, registered: true, clubs: [65], matches: [{ fixtureId: 9, enabled: false }],
-  preferences: { kickoff: true, goals: true, fullTime: true, night: false } }
+const club = (id, name) => ({ id, name })
+const me = { enabled: true, registered: true, clubs: [65], unread: 2,
+  matches: [{ fixtureId: 9, enabled: false, home: club(65, 'Manchester United FC'), away: club(351, 'Nottingham Forest FC') }],
+  preferences: { kickoff: true, goals: true, redCards: true, fullTime: true, night: false } }
+const item = (over = {}) => ({ id: 7, type: 'GOAL', title: 'Bàn thắng! Bruno Fernandes ghi bàn',
+  body: 'Man Utd 1 – 0 Nottingham Forest · 24’', url: '/#matches/9?season=2026', createdAt: '2026-12-27T16:54:00Z', read: false, ...over })
+const inbox = { unread: 1, matches: [{ fixtureId: 9, home: club(65, 'Manchester United FC'), away: club(351, 'Nottingham Forest FC'),
+  items: [item()] }] }
 
 test('config is read same-origin with credentials; disabled has no key', async () => {
   const mock = mockFetch(() => json(200, { enabled: false, vapidPublicKey: null }))
   try {
     assert.deepEqual(await fetchPushConfig(), { enabled: false, vapidPublicKey: null })
+    // No "visible" field (an older server) is a valid config: the UI then treats push as hidden.
     assert.equal(mock.calls[0].url, '/api/push/config')
     assert.equal(mock.calls[0].options.credentials, 'include')
     assert.equal(mock.calls[0].options.cache, 'no-store')
@@ -43,6 +50,10 @@ test('an enabled config without a key, or garbage, is rejected', async () => {
 
 test('me is validated', async () => {
   assert.equal(isValidPushMe(me), true)
+  assert.equal(isValidPushMe({ ...me, unread: -1 }), false)
+  assert.equal(isValidPushMe({ ...me, unread: undefined }), false)
+  assert.equal(isValidPushMe({ ...me, matches: [{ fixtureId: 9, enabled: true, home: club(65, 'A') }] }), false, 'both clubs')
+  assert.equal(isValidPushMe({ ...me, preferences: { ...me.preferences, redCards: 'yes' } }), false)
   assert.equal(isValidPushMe({ ...me, clubs: ['65'] }), false)
   assert.equal(isValidPushMe({ ...me, matches: [{ fixtureId: 9 }] }), false)
   assert.equal(isValidPushMe({ ...me, preferences: { kickoff: true } }), false)
@@ -60,7 +71,8 @@ test('writes send CSRF, JSON bodies and accept an empty 204', async () => {
     await unfollowClub(65)
     await setMatchBell(9, false)
     await clearMatchBell(9)
-    await savePreferences({ kickoff: true, goals: false, fullTime: true, night: true })
+    await savePreferences({ kickoff: true, goals: false, redCards: false, fullTime: true, night: true })
+    await markInboxSeen(41)
     const writes = mock.writes().map(call => [call.options.method, call.url, call.options.body ?? null])
     assert.deepEqual(writes, [
       ['PUT', '/api/push/subscription', JSON.stringify({ endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'P', auth: 'A' } })],
@@ -68,7 +80,8 @@ test('writes send CSRF, JSON bodies and accept an empty 204', async () => {
       ['DELETE', '/api/push/follows/65', null],
       ['PUT', '/api/push/matches/9', JSON.stringify({ enabled: false })],
       ['DELETE', '/api/push/matches/9', null],
-      ['PUT', '/api/push/preferences', JSON.stringify({ kickoff: true, goals: false, fullTime: true, night: true })],
+      ['PUT', '/api/push/preferences', JSON.stringify({ kickoff: true, goals: false, redCards: false, fullTime: true, night: true })],
+      ['POST', '/api/push/inbox/seen', JSON.stringify({ eventId: 41 })],
     ])
     for (const call of mock.writes()) {
       assert.equal(call.options.headers['X-XSRF-TOKEN'], 'tok')
@@ -99,4 +112,23 @@ test('test send expects the queued answer', async () => {
     assert.equal(mock.writes()[0].options.method, 'POST')
     assert.equal(mock.writes()[0].url, '/api/push/test')
   } finally { mock.restore() }
+})
+
+test('the inbox is read same-origin with credentials and validated', async () => {
+  assert.equal(isValidPushInbox(inbox), true)
+  assert.equal(isValidPushInbox({ unread: 0, matches: [] }), true)
+  assert.equal(isValidPushInbox({ ...inbox, unread: '1' }), false)
+  assert.equal(isValidPushInbox({ ...inbox, matches: [{ ...inbox.matches[0], items: [] }] }), false, 'a match has a message')
+  assert.equal(isValidPushInbox({ ...inbox, matches: [{ ...inbox.matches[0], items: [item({ createdAt: 'yesterday' })] }] }), false)
+  assert.equal(isValidPushInbox({ ...inbox, matches: [{ ...inbox.matches[0], items: [item({ read: 1 })] }] }), false)
+  assert.equal(isValidPushInbox({ ...inbox, matches: [{ ...inbox.matches[0], home: null }] }), false)
+  const mock = mockFetch(() => json(200, inbox))
+  try {
+    assert.deepEqual(await fetchPushInbox(), inbox)
+    assert.equal(mock.calls[0].url, '/api/push/inbox')
+    assert.equal(mock.calls[0].options.credentials, 'include')
+    assert.equal(mock.calls[0].options.cache, 'no-store')
+  } finally { mock.restore() }
+  const bad = mockFetch(() => json(200, { unread: 1 }))
+  try { await assert.rejects(fetchPushInbox(), { code: 'INVALID' }) } finally { bad.restore() }
 })

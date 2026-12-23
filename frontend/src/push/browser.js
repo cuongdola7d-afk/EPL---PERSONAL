@@ -59,3 +59,13 @@ async function subscribeNow(vapidKey) {
   if (existing) await existing.unsubscribe()
   return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(vapidKey) })
 }
+
+/** Opens a same-origin link of a notification (hash routing); the same link again re-applies the route. */
+export function openLink(url) {
+  let target
+  try { target = new URL(url, window.location.origin) } catch { return }
+  if (target.origin !== window.location.origin) return
+  if (target.pathname !== window.location.pathname) window.location.assign(target.href)
+  else if (target.hash === window.location.hash) window.dispatchEvent(new HashChangeEvent('hashchange'))
+  else window.location.hash = target.hash
+}

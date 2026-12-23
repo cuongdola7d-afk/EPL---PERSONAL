@@ -46,7 +46,12 @@ class PushDisabledIntegrationTest {
         mvc.perform(get("/api/push/config"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.enabled").value(false))
+                .andExpect(jsonPath("$.visible").value(false))
                 .andExpect(jsonPath("$.vapidPublicKey").doesNotExist());
+        mvc.perform(get("/api/push/inbox"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unread").value(0))
+                .andExpect(jsonPath("$.matches").isEmpty());
         mvc.perform(get("/api/push/me"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))

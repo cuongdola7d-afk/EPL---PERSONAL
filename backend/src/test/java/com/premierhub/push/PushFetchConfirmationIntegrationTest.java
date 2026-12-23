@@ -33,7 +33,7 @@ import static org.mockito.Mockito.when;
  * same fetch.
  */
 class PushFetchConfirmationIntegrationTest extends PushIntegrationSupport {
-    private static final int FPL_HOME = 101, FPL_AWAY = 102;
+    private static final int FPL_HOME = 101, FPL_AWAY = 102, SCORER_ELEMENT = 426;
 
     @Autowired ObjectMapper objectMapper;
     @Autowired PushSettings settings;
@@ -49,7 +49,7 @@ class PushFetchConfirmationIntegrationTest extends PushIntegrationSupport {
 
         InterleavingLiveScores(org.springframework.jdbc.core.JdbcTemplate jdbc, FplLiveClient fpl, LiveStreamService stream,
                                ObjectMapper mapper, Clock clock, Map<Integer, TeamMapping> teams) {
-            super(jdbc, fpl, stream, mapper, clock, teams, Map.of(), true, "", List.of());
+            super(jdbc, fpl, stream, mapper, clock, teams, Map.of(SCORER_ELEMENT, new com.premierhub.fpl.FplMappingReader.PlayerMapping(SCORER_ELEMENT, 11, "Bruno Borges Fernandes", "Bruno Fernandes", "test", null)), true, "", List.of());
         }
 
         private void interleaveOnce() {
@@ -94,11 +94,13 @@ class PushFetchConfirmationIntegrationTest extends PushIntegrationSupport {
         source = new PushMatchSource(jdbc, beans.getBeanProvider(LiveScoreService.class));
     }
 
-    /** One FPL fetch (30 s cadence) answering the given score. */
+    /** One FPL fetch (30 s cadence) answering the given score; every home goal is listed as Bruno Fernandes's. */
     private void fetch(int home, int away, int minute) {
+        String scorers = home == 0 ? "" : "{\"element\":" + SCORER_ELEMENT + ",\"value\":" + home + "}";
         fplAnswers.add(Optional.of("[{\"team_h\":" + FPL_HOME + ",\"team_a\":" + FPL_AWAY + ",\"started\":true,"
                 + "\"finished\":false,\"finished_provisional\":false,\"minutes\":" + minute + ",\"team_h_score\":" + home
-                + ",\"team_a_score\":" + away + ",\"kickoff_time\":\"2026-12-26T12:00:00Z\",\"stats\":[]}]"));
+                + ",\"team_a_score\":" + away + ",\"kickoff_time\":\"2026-12-26T12:00:00Z\",\"stats\":["
+                + "{\"identifier\":\"goals_scored\",\"h\":[" + scorers + "],\"a\":[]}]}]"));
         assertTrue(live.pollOnce(), "fetch succeeded");
     }
 

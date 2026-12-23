@@ -77,10 +77,10 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/fan-ratings/matches/*", "/api/fan-ratings/rounds/*/gaps").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/fan-ratings/matches/*/clubs/*/ballot").permitAll()
                         // Web Push: no login, a device cookie instead; PUT/DELETE/POST still require CSRF.
-                        .requestMatchers(HttpMethod.GET, "/api/push/config", "/api/push/me").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/push/config", "/api/push/me", "/api/push/inbox").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/push/subscription", "/api/push/follows/*", "/api/push/matches/*", "/api/push/preferences").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/push/subscription", "/api/push/follows/*", "/api/push/matches/*").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/push/test").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/push/test", "/api/push/inbox/seen").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/fantasy/2026/gameweeks", "/api/fantasy/2026/gameweeks/*", "/api/fantasy/2026/gameweeks/*/players", "/api/fantasy/2026/leaderboard", "/api/fantasy/2026/latest-result-summary").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/clubs/**", "/api/players/**", "/api/matches/**", "/api/standings/**", "/api/fantasy/2026/team-of-week", "/api/fantasy/2026/worst-of-week", "/api/fantasy/2024/team-of-week", "/api/live/stream", "/api/live/test-stream", "/api/live/matches", "/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/actuator/health").permitAll()

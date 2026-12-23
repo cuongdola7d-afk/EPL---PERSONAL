@@ -1,17 +1,23 @@
 # Theo dõi đội và thông báo đẩy (Web Push) — 2026/27
 
-> Trạng thái ngày **24/12/2026**: backend đã migration TiDB và (theo người dùng báo) đang chạy production với `PREMIERHUB_PUSH_ENABLED=true` + `PREMIERHUB_PUSH_DRY_RUN=true`. Giao diện và service worker đã viết và kiểm trên H2 local, **chưa commit, chưa deploy**. Xem mục [Giao diện](#giao-diện) và [lưu ý phát hành giao diện](#lưu-ý-phát-hành-giao-diện).
+> Trạng thái ngày **24/12/2026**: backend (commit 9d25717/f8018a6) đã migration TiDB và (theo người dùng báo) đang chạy production với `PREMIERHUB_PUSH_ENABLED=true` + `PREMIERHUB_PUSH_DRY_RUN=true`. Giao diện chuông (commit 7406b45) chưa deploy. Hộp thông báo, tên người ghi bàn và thẻ đỏ (đợt 24/12) đã viết và kiểm trên H2 local và một database tạm của TiDB, **chưa commit, chưa deploy, chưa chạy migration 24/12 trên `defaultdb`**. Xem [Thứ tự phát hành](#thứ-tự-phát-hành).
 
-Người dùng không cần đăng nhập. Họ theo dõi CLB hoặc bật chuông cho một trận, rồi nhận thông báo đẩy của trình duyệt:
+Người dùng không cần đăng nhập. Họ theo dõi CLB hoặc bật chuông cho một trận, rồi nhận thông báo đẩy của trình duyệt. Mọi thông báo cũng nằm trong [hộp thông báo](#hộp-thông-báo) trên web.
 
 | Loại | Tiêu đề | Nội dung |
 | --- | --- | --- |
 | Sắp đá (`KICKOFF`) | `Man Utd – Nottingham Forest` | `30 phút nữa` (số phút thật còn lại) |
-| Bàn thắng (`GOAL`) | `Bàn thắng! Man Utd 1 – 0 Nottingham Forest` | `Phút 24` |
-| Hủy bàn (`GOAL_CANCELLED`) | `Bàn thắng bị hủy: Man Utd 0 – 0 Nottingham Forest` | `Phút 26` |
+| Bàn thắng (`GOAL`) | `Bàn thắng! Bruno Fernandes ghi bàn` | `Man Utd 1 – 0 Nottingham Forest · 24’` |
+| Phản lưới | `Bàn thắng! Murillo phản lưới` | như trên |
+| Bàn thắng chưa có tên | `Bàn thắng cho Man Utd!` | như trên |
+| Hủy bàn (`GOAL_CANCELLED`) | `Bàn thắng bị hủy` | `Man Utd 0 – 0 Nottingham Forest · 26’` |
+| Thẻ đỏ (`RED_CARD`) | `Thẻ đỏ! Murillo` (không có tên: `Thẻ đỏ cho Nottingham Forest!`) | `Man Utd 1 – 0 Nottingham Forest · 50’` |
 | Hết trận (`FULL_TIME`) | `Hết trận: Man Utd 1 – 0 Nottingham Forest` | `Bạn chấm mấy điểm?` hoặc `Xem lại trận đấu` |
 
-Code: `backend/src/main/java/com/premierhub/push/`. Lược đồ H2: `backend/src/main/resources/push-schema.sql`. Production: `backend/sql/2026-12-23-push-preflight.sql` rồi `backend/sql/2026-12-23-push-mysql.sql`.
+- Không biết phút thì bỏ ` · 24’`.
+- Nhiều bàn trong một lần đọc vẫn là **một** thông báo: `Bàn thắng! A và B ghi bàn`, `Bàn thắng! A ghi bàn, B phản lưới`. Cùng một người ghi hai bàn thì chỉ nêu tên một lần.
+
+Code: `backend/src/main/java/com/premierhub/push/` (luật tên và tiêu đề thuần ở `PushGoals`). Lược đồ H2: `backend/src/main/resources/push-schema.sql` (tự nâng cấp file H2 cũ). Production: `backend/sql/2026-12-23-push-preflight.sql` rồi `backend/sql/2026-12-23-push-mysql.sql` (đã chạy), sau đó `backend/sql/2026-12-24-push-inbox-preflight.sql` rồi `backend/sql/2026-12-24-push-inbox-mysql.sql` (chưa chạy).
 
 ## Luật
 
@@ -20,7 +26,7 @@ Code: `backend/src/main/java/com/premierhub/push/`. Lược đồ H2: `backend/s
 1. Chuông `enabled=true`: nhận. Chuông `enabled=false`: không nhận, kể cả khi theo dõi CLB.
 2. Không có dòng chuông: nhận nếu theo dõi ít nhất một trong hai CLB.
 3. Theo dõi cả hai CLB vẫn chỉ nhận một thông báo (mỗi thiết bị nhiều nhất một dòng trong `push_deliveries`).
-4. Hủy bàn đi theo tùy chọn "Bàn thắng".
+4. Hủy bàn đi theo tùy chọn "Bàn thắng". Thẻ đỏ có tùy chọn riêng "Thẻ đỏ" (`red_cards_enabled`, mặc định bật).
 5. 02:00–07:00 giờ Việt Nam (đổi được bằng `PREMIERHUB_PUSH_NIGHT_START/END`): chỉ gửi cho thiết bị bật tùy chọn ban đêm. Thiết bị khác bị bỏ qua hẳn, không giữ lại tới sáng. Mốc đầu tính là đêm, mốc cuối không tính (01:59 và 07:00 là ban ngày).
 6. Thiết bị phải đang có đăng ký (`status = 'ACTIVE'`) và bật đúng loại thông báo.
 
@@ -38,7 +44,20 @@ Danh sách người nhận được tạo bằng **một** câu `INSERT ... SELE
 - Chuỗi 1–0, về 0–0, rồi 1–0 lại vẫn báo bàn sau, vì khóa chống trùng dùng số thứ tự: `GOAL:<fixture>:<seq>`.
 - Sắp đá: một lần trong 30 phút trước giờ bóng lăn (khóa `KICKOFF:<fixture>:<epoch giờ đá>`). Đổi giờ thì báo theo giờ mới. Trận `POSTPONED`, `CANCELLED` hoặc `SUSPENDED` không nhận gì.
 - Hết trận (`FT` từ live hoặc `FINISHED`/`AWARDED` trong `fixtures`): chờ tab Chấm điểm của trận chuyển `OPEN`. Backend chỉ đọc qua `FanRatingService.state()`. Khi đó gửi "Bạn chấm mấy điểm?" kèm `&tab=fan` trong URL. Quá 15 phút (`PREMIERHUB_PUSH_FULL_TIME_WAIT`) mà tab chưa mở thì gửi "Xem lại trận đấu". Quá 3 giờ thì bỏ hẳn.
-- Tỉ số trong "Hết trận" lấy **tại lúc tạo thông báo**: tỉ số live mới nhất; không có live thì tỉ số `fixtures` khi trận `FINISHED`/`AWARDED`; không có nữa mới dùng tỉ số đã lưu. Vì vậy tỉ số giảm ngay trong lần lấy có FT (2–1 → FT 1–1) hay được sửa trong lúc chờ tab Chấm điểm vẫn ra đúng. Từ lần đọc báo hết trận, không tạo thêm `GOAL`/`GOAL_CANCELLED`.
+- Tỉ số trong "Hết trận" lấy **tại lúc tạo thông báo**: tỉ số live mới nhất; không có live thì tỉ số `fixtures` khi trận `FINISHED`/`AWARDED`; không có nữa mới dùng tỉ số đã lưu. Vì vậy tỉ số giảm ngay trong lần lấy có FT (2–1 → FT 1–1) hay được sửa trong lúc chờ tab Chấm điểm vẫn ra đúng. Từ lần đọc báo hết trận, không tạo thêm `GOAL`/`GOAL_CANCELLED`/`RED_CARD`.
+
+#### Tên người ghi bàn
+
+- Lấy từ `goals` của `LiveMatchState` (đã có trong lần lấy FPL hiện tại; không gọi thêm FPL). Mỗi bàn có danh tính `cầu thủ|đội|phản lưới|lần thứ mấy`; các bàn đã xử lý lưu theo trận ở `push_match_states.goals_seen`. So khớp **không** dựa vào thứ tự danh sách.
+- Tên chỉ được dùng khi số bàn có tên của **mỗi đội** khớp tỉ số. Không khớp (FPL thường có tỉ số trước, tên sau) thì chờ **một lần lấy FPL mới hơn**, tối đa 60 giây. Việc chờ lưu trong DB (`goal_wait_home/away`, `goal_wait_since`, `goal_wait_fetched_at`) nên đúng cả khi khởi động lại hay hai instance.
+- Trong lúc chờ: tỉ số về lại như cũ thì không báo gì; có thêm bàn thì gộp vào **một** thông báo; trận hết thì bỏ bàn đó (chỉ hiện trong "Hết trận"). Hết 60 giây hoặc lần lấy mới vẫn thiếu tên thì gửi `Bàn thắng cho <đội>!`.
+- Sau khi đã gửi, nếu FPL đổi người ghi bàn (hoặc bàn chưa có tên nay có tên), tiêu đề **trong hộp thông báo** được sửa (`push_events.title`, `scorers`, log `PUSH_RENAME`), **không** gửi lại. Chỉ sửa cho tới khi "Hết trận" được tạo. Sau một lần hủy bàn, tiêu đề các bàn trước đó giữ nguyên.
+
+#### Thẻ đỏ
+
+- Từ `redCards` của `LiveMatchState`. Lần đầu thấy trận chỉ ghi mốc (không báo thẻ đã có). Mỗi cầu thủ một lần mỗi trận (`push_match_states.red_cards_seen`); thẻ biến mất rồi hiện lại không báo lại.
+- Không báo sau hết trận (kể cả thẻ nằm trong lần lấy có FT). Hạn gửi 10 phút.
+- Bàn thắng và thẻ đỏ trong cùng một lần đọc tạo hai sự kiện; bàn thắng được tính là **mới hơn** (tạo sau 1 micro giây), nên nếu cả hai chưa gửi thì luật "tin cũ không đè tin mới" bỏ thẻ đỏ (`EXPIRED`) và máy chỉ hiện bàn thắng. Cả hai vẫn có trong hộp thông báo.
 
 ### Gửi
 
@@ -94,27 +113,33 @@ flowchart LR
 
 | Bảng | Khóa | Nội dung |
 | --- | --- | --- |
-| `push_devices` | `id`; UNIQUE `cookie_hash`, UNIQUE `endpoint_hash` | HMAC cookie, endpoint, SHA-256 endpoint, `p256dh`, `auth_secret`; 4 tùy chọn (`kickoff`, `goals`, `full_time` mặc định bật; `night` mặc định tắt); `status` (`ACTIVE`, `NO_SUBSCRIPTION`, `GONE`); `created_at`, `last_used_at` |
+| `push_devices` | `id`; UNIQUE `cookie_hash`, UNIQUE `endpoint_hash` | HMAC cookie, endpoint, SHA-256 endpoint, `p256dh`, `auth_secret`; 5 tùy chọn (`kickoff`, `goals`, `red_cards_enabled`, `full_time` mặc định bật; `night` mặc định tắt); `status` (`ACTIVE`, `NO_SUBSCRIPTION`, `GONE`); mốc đã đọc hộp thông báo (`inbox_seen_at`, `inbox_seen_event_id`); `created_at`, `last_used_at` |
 | `push_club_follows` | `(device_id, club_id)` | theo dõi CLB |
 | `push_match_bells` | `(device_id, fixture_id)` | chuông trận, `enabled` |
-| `push_match_states` | `fixture_id` | trạng thái `PRE/LIVE/FT`, tỉ số, tỉ số đang chờ xác nhận giảm và thời điểm lấy FPL của nó (`pending_fetched_at`), `seq`, giờ đá đã báo, giờ thấy hết trận, đã báo hết trận chưa |
-| `push_events` | `id`; UNIQUE `dedupe_key` | loại, trận, tỉ số, phút (`match_minute`), tiêu đề, nội dung, url, tag, urgency, lúc lấy dữ liệu, hạn gửi, số người nhận |
+| `push_match_states` | `fixture_id` | trạng thái `PRE/LIVE/FT`, tỉ số, tỉ số đang chờ xác nhận giảm và thời điểm lấy FPL của nó (`pending_fetched_at`), `seq`, giờ đá đã báo, giờ thấy hết trận, đã báo hết trận chưa; các bàn đã xử lý (`goals_seen`), bàn đang chờ tên (`goal_wait_home/away`, `goal_wait_since`, `goal_wait_fetched_at`), thẻ đỏ đã báo (`red_cards_seen`) |
+| `push_events` | `id`; UNIQUE `dedupe_key` | loại (thêm `RED_CARD`), trận, tỉ số, phút (`match_minute`), tiêu đề, nội dung, người ghi bàn (`scorers`), url, tag, urgency, lúc lấy dữ liệu, hạn gửi, số người nhận, tạo lúc chạy thử hay không (`dry_run`) |
 | `push_deliveries` | `id`; UNIQUE `(event_id, device_id)` | trạng thái, số lần thử, lần thử tới, chủ lease, hạn lease, mã HTTP cuối |
 
-Mọi thời điểm lưu theo UTC. Migration chỉ thêm bảng, chạy lại được, có khóa ngoại tới `fixtures` và `clubs`, và có `CHECK`. Trên TiDB cần `tidb_enable_check_constraint = ON` (preflight có kiểm tra).
+Mọi thời điểm lưu theo UTC. Migration 23/12 chỉ thêm bảng, chạy lại được, có khóa ngoại tới `fixtures` và `clubs`, và có `CHECK`. Trên TiDB cần `tidb_enable_check_constraint = ON` (preflight có kiểm tra).
+
+Migration 24/12 (`2026-12-24-push-inbox-mysql.sql`) chỉ thêm 11 cột bằng `ADD COLUMN IF NOT EXISTS` (chạy lại được, giữ dữ liệu) rồi thay CHECK loại sự kiện để nhận `RED_CARD`. TiDB không có `DROP CONSTRAINT IF EXISTS` (lỗi 1064) và không cho xóa rồi thêm CHECK trong cùng một `ALTER` (lỗi 8200), nên đó là hai câu riêng. Giữa hai câu có một khoảnh khắc không có CHECK (code chỉ ghi các loại hợp lệ). Nếu lần chạy dừng giữa hai câu, chạy lại **chỉ câu `ADD CONSTRAINT`** (chạy cả file sẽ lỗi ở câu `DROP` vì CHECK không còn). Code đang chạy (7406b45 trở về trước) vẫn chạy bình thường sau migration: đã thử trên database tạm của TiDB.
+
+`dry_run`: sự kiện tạo khi `PREMIERHUB_PUSH_DRY_RUN=true` là `TRUE`. Sự kiện do code cũ tạo có `NULL`; production trước đây chỉ chạy dry-run, nên hộp thông báo chỉ hiện `dry_run = FALSE`, không hiện `TRUE` hay `NULL`.
 
 ## API (`/api/push`)
 
 | Lệnh | Mô tả |
 | --- | --- |
-| `GET /config` | `{enabled, vapidPublicKey}`. Khi cờ tắt: `{enabled:false}` |
-| `GET /me` | `{enabled, registered, clubs:[id], matches:[{fixtureId, enabled}], preferences:{kickoff, goals, fullTime, night}}`. Cấp cookie nếu chưa có; không ghi DB |
+| `GET /config` | `{enabled, visible, vapidPublicKey}`. `visible = enabled && !dryRun`: giao diện chỉ hiện chuông khi `visible === true` (thiếu trường cũng là ẩn). Khi cờ tắt: `{enabled:false, visible:false}` |
+| `GET /me` | `{enabled, registered, clubs:[id], matches:[{fixtureId, enabled, home:{id,name}, away:{id,name}}], preferences:{kickoff, goals, redCards, fullTime, night}, unread}`. `matches` chỉ gồm trận chưa xong. Cấp cookie nếu chưa có; không ghi DB |
+| `GET /inbox` | `{unread, matches:[{fixtureId, home, away, items:[{id, type, title, body, url, createdAt, read}]}]}`: thông báo của riêng thiết bị này trong 30 ngày, tối đa 100, nhóm theo trận, mới nhất trước. Có cả lượt `EXPIRED`/`FAILED`; không có `TEST`, lượt `DRY_RUN` hay sự kiện tạo lúc chạy thử. Không có cookie (hoặc cờ tắt): hộp rỗng, không lỗi |
+| `POST /inbox/seen` | `{"eventId": 123}` → 204: đánh dấu đã đọc tới thông báo đó (theo `created_at` rồi `id`). Mốc chỉ tiến, không lùi; id của thiết bị khác không làm đổi mốc. Không có cookie: 204, không làm gì |
 | `PUT /subscription` | body là `PushSubscription.toJSON()`: `{endpoint, keys:{p256dh, auth}}` → 204 |
 | `DELETE /subscription` | xóa đăng ký, giữ theo dõi → 204 |
 | `PUT /follows/{clubId}`, `DELETE /follows/{clubId}` | theo dõi / bỏ theo dõi CLB mùa 2026 → 204 |
 | `PUT /matches/{fixtureId}` | body `{"enabled": true}` hoặc `false` → 204 |
 | `DELETE /matches/{fixtureId}` | bỏ chuông, quay về mặc định theo CLB → 204 |
-| `PUT /preferences` | `{kickoff, goals, fullTime, night}` (đủ 4 trường) → 204 |
+| `PUT /preferences` | `{kickoff, goals, redCards, fullTime, night}` → 204. Bắt buộc 4 trường cũ; thiếu `redCards` (giao diện cũ) thì giữ giá trị đang có |
 | `POST /test` | gửi một thông báo thử cho riêng thiết bị này → 202 |
 
 Mọi lệnh đều idempotent. Mọi phản hồi có `Cache-Control: no-store`. Khi cờ tắt, `/config` và `/me` trả 200 với `enabled=false` (không bao giờ 401/404), còn lệnh ghi trả 409 `PUSH_DISABLED`. Mã lỗi khác: 400 `PUSH_INPUT`, `ENDPOINT_NOT_ALLOWED`, `INVALID_KEYS`; 404 `CLUB_NOT_FOUND`, `FIXTURE_NOT_FOUND`; 409 `DEVICE_COOKIE_REQUIRED`, `ENDPOINT_IN_USE`, `FOLLOW_LIMIT`, `MATCH_LIMIT`, `SUBSCRIPTION_REQUIRED`; 429 `PUSH_RATE_LIMITED` kèm `Retry-After`.
@@ -159,18 +184,37 @@ $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Cr
 
 Code: `frontend/src/push/` (trạng thái chung, nút, sheet), `frontend/src/api/push.js`, `frontend/src/utils/push.js` (luật thuần, có test), `frontend/public/sw.js`, `frontend/public/manifest.webmanifest`, `frontend/public/icons/`. Mẫu thiết kế cuối là `thong-bao-mockup.html` (thanh vàng và khung điện thoại trong mẫu chỉ để xem thử, không đưa lên web).
 
-- **Một chỗ giữ trạng thái:** `PushProvider` bọc toàn bộ App. Sau lần vẽ đầu tiên mới gọi `/config`; nếu `enabled=true` thì gọi `/me` **đúng một lần** cho cả trang (lần đầu `/me` cấp cookie thiết bị, gọi song song sẽ sinh hai cookie; StrictMode cũng chỉ gọi một lần). Cờ tắt hoặc lỗi thì ẩn mọi chuông, web chạy như cũ. Thẻ trận và trang không tự gọi API push.
+- **Một chỗ giữ trạng thái:** `PushProvider` bọc toàn bộ App. Sau lần vẽ đầu tiên mới gọi `/config`; chỉ khi `visible === true` mới đăng ký service worker và gọi `/me` **đúng một lần** cho cả trang (trong lúc chạy thử `visible=false`: không chuông, không `/me`, không service worker) (lần đầu `/me` cấp cookie thiết bị, gọi song song sẽ sinh hai cookie; StrictMode cũng chỉ gọi một lần). Cờ tắt hoặc lỗi thì ẩn mọi chuông, web chạy như cũ. Thẻ trận và trang không tự gọi API push.
 - **Chuông chỉ sáng khi máy thật sự nhận được:** quyền `granted`, trình duyệt còn đăng ký với đúng khóa VAPID hiện hành, `registered=true`, và trận/CLB đang bật. Thu hồi quyền thì chuông tắt; bấm lại sẽ xin quyền, đăng ký lại và giữ nguyên danh sách.
 - **Tự sửa khi tải trang (không bao giờ tự hỏi quyền):** quyền đã `granted`, server còn theo dõi/chuông mà `registered=false` hoặc trình duyệt mất đăng ký thì đăng ký lại âm thầm. Khóa VAPID khác khóa cũ thì hủy đăng ký cũ rồi đăng ký mới.
 - **Lần bấm đầu:** `Notification.requestPermission()` được gọi ngay trong lần bấm, trước mọi lệnh mạng (service worker đăng ký sẵn sau `/config`). Thứ tự: quyền → `subscribe` → `PUT /subscription` → theo dõi/chuông. Giao diện đổi trước (optimistic), khóa nút khi đang gửi; lỗi server thì trả lại trạng thái cũ và hiện một dòng lỗi ngắn. Đăng ký với dịch vụ push quá 30 giây thì bỏ, coi như lỗi (đã gặp Chrome profile mới bị treo).
 - **Sheet hướng dẫn**, chọn theo thứ tự: trình duyệt trong app (TikTok, Messenger, Facebook, Instagram, Zalo; xét trước iPhone) → iPhone/iPad chưa mở từ màn hình chính (4 bước) → mở từ màn hình chính nhưng không hỗ trợ ("Cần iOS 16.4 trở lên") → quyền bị chặn → trình duyệt khác không hỗ trợ. Đóng hộp xin quyền (vẫn `default`) thì không làm gì.
-- **Nút:** trang CLB (mùa 2026/27, cạnh hạng/điểm) "Theo dõi"/"Đang theo dõi", bỏ theo dõi phải xác nhận. Chuông trận ở góc phải thẻ trận (Lịch đấu) và đầu trang trận, chỉ cho trận sắp đá/đang đá mùa 2026/27, bấm là đổi, không hỏi. Mặc định của một trận là "máy có theo dõi một trong hai đội"; mong muốn bằng mặc định thì `DELETE /matches/{id}`, khác thì `PUT` với `enabled`. Thẻ trận vẫn là `<button>`, chuông là phần tử anh em, không lồng. Chuông ở thanh trên đếm số CLB + số trận bật riêng chưa xong, mở sheet "Đang nhận thông báo" (CLB, trận bật riêng, "Báo khi").
+- **Nút:** trang CLB (mùa 2026/27, cạnh hạng/điểm) "Theo dõi"/"Đang theo dõi", bỏ theo dõi phải xác nhận. Chuông trận ở góc phải thẻ trận (Lịch đấu) và đầu trang trận, chỉ cho trận sắp đá/đang đá mùa 2026/27, bấm là đổi, không hỏi. Mặc định của một trận là "máy có theo dõi một trong hai đội"; mong muốn bằng mặc định thì `DELETE /matches/{id}`, khác thì `PUT` với `enabled`. Thẻ trận vẫn là `<button>`, chuông là phần tử anh em, không lồng. Chuông ở thanh trên mở [hộp thông báo](#hộp-thông-báo).
 - **Chuyển động** như mẫu: bật = lắc + nảy + vòng sóng khoảng 1 giây; tắt = lắc ngắn. Chỉ khi người dùng bấm, không khi tải hay đồng bộ; tắt hẳn khi `prefers-reduced-motion`.
 - **Trợ năng:** `aria-pressed`, nhãn có tên CLB/trận, vùng bấm 44 px (thanh trên ở màn hẹp: nút trông 38 px nhưng vùng bấm vẫn 44 px), dùng được bằng bàn phím, đóng sheet thì focus về nút đã mở.
 - **Mở từ thông báo:** service worker tìm tab prismaXI đang mở, focus và gửi link cho trang (`postMessage`); không có tab thì mở tab mới. Chỉ link cùng origin; link lạ hoặc payload hỏng mở trang chủ. `parseMatchRoute` nhận `tab=fan` (giá trị khác bỏ qua); trang trận mở thẳng tab Chấm điểm nếu có dữ liệu, không thì tab mặc định. Chạy cả khi trận đó đang mở ở tab khác; người dùng đổi tab sau đó thì không bị kéo lại.
 - **Gửi thử (chỉ ADMIN):** nút "Gửi thông báo thử" ở trang Quản trị gọi `POST /api/push/test` cho máy đang dùng. Máy chưa đăng ký thì nhắc bật chuông trước.
 - **Service worker** chỉ xử lý `push`, `notificationclick`, `pushsubscriptionchange`; không có `fetch`, không cache. `push` luôn hiện thông báo, kể cả payload hỏng (tiêu đề "prismaXI", mở trang chủ). `pushsubscriptionchange` thử đăng ký lại và gửi lên server; không được thì để lần tải trang sau sửa.
 - **Thêm vào màn hình chính:** `manifest.webmanifest` (`standalone`, `start_url`/`scope` là `/`, màu `#0a171d`), icon PNG 192, 512, 512 maskable, `apple-touch-icon` 180 và badge đơn sắc nền trong, tất cả vẽ từ `prismaxi-logo.svg` (render một lần bằng Chrome headless, không thêm thư viện). `vercel.json` không cần sửa: `/sw.js`, manifest và icon là file thật, được `{ "handle": "filesystem" }` phục vụ trước luật dồn về `index.html` (có test trong `deployment.test.js`).
+
+### Hộp thông báo
+
+Code: `frontend/src/push/PushInbox.jsx`, luật thuần trong `frontend/src/utils/push.js` (`badgeText`, `inboxGroups`, `inboxTime`…). Theo mẫu `thong-bao-mockup.html` (thanh vàng, khung điện thoại và dòng vàng sau khi bấm trong mẫu chỉ để xem thử).
+
+- Thay sheet "Đang nhận thông báo" cũ. Máy tính: khung thả xuống dưới chuông (420 px). Màn ≤ 600 px: toàn màn hình, có nút đóng. Lúc mở toàn màn hình, hiệu ứng làm mờ của thanh trên được tắt, vì `backdrop-filter` khiến khung `position: fixed` bị cắt theo chiều cao thanh trên.
+- Mỗi trận một chồng: thông báo mới nhất, bấm "N thông báo trước" để mở các tin cũ, "Thu gọn" để đóng. Nhóm "Hôm nay" / "Trước đó" theo giờ Việt Nam; hôm nay hiện giờ, cũ hơn hiện ngày. Rỗng: "Chưa có thông báo nào".
+- Bấm thông báo nào cũng mở link của nó; "Hết trận" có thêm nút "Chấm điểm" khi link là tab Chấm điểm.
+- Số trên chuông = số chưa đọc (`9+` khi trên 9, ẩn khi 0). Mở hộp gọi `POST /inbox/seen` **một lần** với tin mới nhất; tin mới vẫn tô xanh cho tới khi đóng hộp.
+- Nút bánh răng mở "Cài đặt thông báo": "Đang nhận" (CLB và trận bật riêng chưa xong, có tên hai đội) và "Báo khi" (5 công tắc: Sắp đá, Bàn thắng, Thẻ đỏ, Hết trận, Báo cả lúc 2h – 7h), có nút quay lại. Bỏ theo dõi vẫn phải xác nhận.
+- Tin đến khi trang đang mở: service worker hiện thông báo rồi báo các tab cùng origin (`{type:'prismaxi:push'}`); trang tải lại hộp và chuông rung. Quay lại tab cũng tải lại. Không hỏi định kỳ (không polling).
+- Máy không nhận được thông báo (iPhone chưa thêm vào màn hình chính, trình duyệt trong app, quyền bị chặn…) bấm chuông thì hiện sheet hướng dẫn, trừ khi hộp đã có thông báo.
+- Đóng bằng Esc, bấm ra ngoài hoặc nút đóng; Esc và nút đóng trả focus về chuông.
+- Tối/sáng, `prefers-reduced-motion`, vùng bấm 44 px, tên dài xuống dòng không đè chấm xanh.
+
+### Kiểm thử hộp thông báo (24/12/2026, H2 local)
+
+- `npm test`: 330/330 đạt; `npm run build` đạt (chỉ còn cảnh báo kích thước chunk có từ trước).
+- Chrome (Playwright, H2 bản sao, khóa VAPID thử, `DRY_RUN=false`), 150/150 kiểm tra đạt: `visible=false` hoặc thiếu `visible` thì không chuông, chỉ gọi `/config`, không service worker; hộp rỗng; 1366/390/360, tối và sáng, tên rất dài ở 360: số chưa đọc, `seen` đúng 1 lần, nhóm Hôm nay/Trước đó, tô xanh, "Chấm điểm", chồng và "Thu gọn", thả xuống / toàn màn hình (đủ chiều cao), không tràn ngang, nút ≥ 44 px, tiêu đề không đè chấm xanh, cài đặt 5 công tắc, Esc trả focus, bấm ra ngoài, tin đến khi đang mở (đếm 1, chuông rung, tin mới ở trên), bấm mở đúng trận, `9+` với 12 tin. Không lỗi console.
 
 ### Kiểm thử giao diện (24/12/2026, H2 local)
 
@@ -186,9 +230,20 @@ Code: `frontend/src/push/` (trạng thái chung, nút, sheet), `frontend/src/api
 4. Theo dõi trọn một vòng đấu: các dòng `PUSH_EVENT` (loại, trận, tỉ số, phút, `delayMs` từ lúc lấy dữ liệu), số người nhận, không có sự kiện trùng hay hủy bàn giả. Kiểm tra mức dùng RU trên TiDB.
 5. Đặt `PREMIERHUB_PUSH_DRY_RUN=false` để gửi thật. Sau khi có giao diện và service worker thì thử `POST /test` trên điện thoại thật trước.
 
+### Phát hành hộp thông báo, tên người ghi bàn, thẻ đỏ (đợt 24/12)
+
+Làm đúng thứ tự, mỗi bước cần quyền riêng của người dùng:
+
+1. **Migration trước.** Nạp kết nối từ file secret TiDB, chạy `2026-12-24-push-inbox-preflight.sql` (chỉ đọc): đích phải là `TiDB` + `defaultdb`, `tidb_enable_check_constraint = 1`, 6 bảng `push_*`, 0/11 cột mới, 0 sự kiện có loại lạ. Rồi chạy `2026-12-24-push-inbox-mysql.sql` và chạy lại preflight: đủ 11 cột, CHECK có `RED_CARD`. Migration chỉ thêm cột và thay CHECK; backend production đang chạy vẫn chạy được sau migration (đã thử). Đây là đổi schema nên theo quy tắc 23/11/2026 phải backup bằng `backend/scripts/backup-tidb.ps1` trước.
+2. **Push và deploy code** (backend + frontend) với `PREMIERHUB_PUSH_DRY_RUN=true` giữ nguyên. Lúc này `/config` trả `visible=false`: người dùng **không thấy gì** (không chuông, không `/me`, không service worker), nhưng backend phát hiện và ghi log `PUSH_EVENT` với tên người ghi bàn (`who=`), thẻ đỏ và `PUSH_RENAME`.
+3. **So log trọn một vòng đấu**: mỗi bàn đúng một `GOAL`, tên khớp diễn biến thật, phản lưới đúng, không hủy bàn giả, thẻ đỏ đúng người và không lặp, `PUSH_RENAME` hợp lý, độ trễ (`delayMs`) chấp nhận được. Kiểm tra mức dùng RU trên TiDB.
+4. **Đặt `PREMIERHUB_PUSH_DRY_RUN=false`.** Từ đây `visible=true`: chuông và hộp thông báo hiện, thông báo được gửi thật. Hộp thông báo không hiện các sự kiện tạo lúc chạy thử. Thử "Gửi thông báo thử" trên điện thoại thật.
+
+Đã thử trên một database tạm riêng của TiDB (v8.5.3-serverless; đã kiểm tên bằng `DATABASE()` rồi xóa sau khi thử; `defaultdb` chỉ được đọc, trước và sau đều 6 bảng `push_*`, chưa có cột mới): migration chạy 2 lần, dữ liệu và cột cũ giữ nguyên, CHECK nhận `RED_CARD` và từ chối loại lạ (lỗi 3819); code 7406b45 chạy được trước và sau migration; code mới với hai instance chạy song song (chờ tên lưu trong DB, phản lưới, thẻ đỏ không lặp, bàn + thẻ đỏ cùng lần đọc, hết 60 giây rồi sửa tên không gửi lại, hộp thông báo, `seen`, `/me`, dry-run không vào hộp). 54/54 đạt. Phép thử phát hiện và giúp sửa hai lỗi: đọc `DATETIME` qua MySQL Connector/J (trả `LocalDateTime`) và sự kiện dry-run của code cũ lọt vào hộp thông báo (nên có cột `dry_run`).
+
 ### Lưu ý phát hành giao diện
 
-Production đang `PREMIERHUB_PUSH_ENABLED=true` + `PREMIERHUB_PUSH_DRY_RUN=true`: `/config` trả `enabled=true`, nên **giao diện lên tới đâu là chuông hiện tới đó**, nhưng ở dry-run server không gửi gì (kể cả "Gửi thông báo thử"). Vì vậy chỉ push/deploy giao diện **sau khi** một vòng đấu chạy thử dry-run đạt (bước 4) **và** đã đặt `PREMIERHUB_PUSH_DRY_RUN=false`. Nếu cần deploy frontend vì việc khác trước thời điểm đó thì không đưa các file giao diện push vào bản deploy.
+Trước đợt 24/12, giao diện chuông (7406b45) hiện chuông ngay khi `enabled=true`, kể cả khi đang chạy thử. Từ đợt 24/12, giao diện dựa vào `visible`, nên có thể deploy cùng backend trong lúc `DRY_RUN=true` mà người dùng không thấy gì. **Không** deploy riêng frontend 7406b45 khi production còn dry-run.
 
 ### Trạng thái (23/12/2026)
 
@@ -204,8 +259,12 @@ Mô phỏng một trận đầy đủ (`PushSimulationTest`), đọc mỗi 30 gi
 ## Giới hạn đã biết
 
 - Chưa thử trên điện thoại thật (Android Chrome, iPhone thêm vào màn hình chính) và chưa thấy thông báo hiện thật trên máy (xem Kiểm thử giao diện).
-- Số trên chuông thanh trên dùng trạng thái trận lúc tải danh sách trận; trận vừa kết thúc vẫn được đếm cho tới lần tải trang sau.
-- Tốc độ báo bàn phụ thuộc chu kỳ của `LiveScoreService` (30 giây) cộng chu kỳ phát hiện (15 giây). FPL đôi khi trễ hơn truyền hình. Hủy bàn cần thêm một lần lấy FPL (khoảng 30 giây nữa).
+- Tốc độ báo bàn phụ thuộc chu kỳ của `LiveScoreService` (30 giây) cộng chu kỳ phát hiện (15 giây). FPL đôi khi trễ hơn truyền hình. Hủy bàn cần thêm một lần lấy FPL (khoảng 30 giây nữa). Bàn chưa có tên chờ thêm một lần lấy (tối đa 60 giây).
+- Sau một lần hủy bàn, tiêu đề các bàn trước đó trong hộp thông báo không được sửa tên nữa.
+- Khi tên đến cùng lần lấy với một bàn mới mà FPL đổi tên một bàn cũ, không phân biệt chắc chắn bàn nào là bàn mới; thông báo vẫn đúng tỉ số, tên có thể chưa đúng cho tới lần sửa tiêu đề sau.
+- Trong lúc deploy, nếu instance cũ (code trước 24/12) và mới chạy cùng lúc, instance cũ có thể báo bàn ngay không chờ tên (tiêu đề kiểu cũ). Chỉ xảy ra trong khoảnh khắc chuyển giao.
+- Bấm ra ngoài để đóng hộp không đưa focus về chuông (Esc và nút đóng thì có).
+- Màn "Cài đặt thông báo" không có nút đóng riêng (đúng mẫu); dùng nút quay lại, Esc hoặc bấm ra ngoài.
 - Bàn thắng nằm đúng trong lần lấy có FT không được báo riêng; nó chỉ hiện trong tỉ số "Hết trận".
 - Khi `LiveScoreService` chưa có dữ liệu trận (ví dụ ngoài vòng đang theo dõi), sẽ không có thông báo bàn thắng. Lần đầu có tỉ số chỉ được ghi làm mốc.
 - Nếu tỉ số đổi từ chưa có thẳng sang khác 0–0 (server tắt lúc bóng lăn), các bàn đó không được báo, vì lần thấy đầu chỉ ghi mốc.

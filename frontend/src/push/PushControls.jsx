@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePush } from './PushProvider.jsx'
-import { headerCount, matchBellEligible } from '../utils/push.js'
+import { badgeText, matchBellEligible } from '../utils/push.js'
+import PushInbox from './PushInbox.jsx'
 import { clubOn, matchOn } from './display.js'
 import { clubShortName } from '../utils/clubView.js'
 import './Push.css'
@@ -73,16 +74,32 @@ export function MatchCardSlot({ match, season, children }) {
   </div>
 }
 
+/** Header: the unread count; opens the notification box (or the help sheet on a device that cannot receive). */
 export function HeaderBell() {
   const push = usePush()
+  const [open, setOpen] = useState(false)
+  const [motion, play] = useBellMotion()
+  const button = useRef(null)
+  const playRef = useRef(play)
+  playRef.current = play
+  // A new message (the inbox reloaded with more unread): the bell rings.
+  useEffect(() => { if (push.ring) playRef.current(true) }, [push.ring])
   if (!push.available) return null
-  const statuses = new Map([...push.matchInfo].map(([id, match]) => [id, match.status]))
-  const count = headerCount(push.state, statuses)
-  return <button type="button" className="push-header-bell"
-    aria-label={count ? `Đang nhận thông báo: ${count}` : 'Đang nhận thông báo'}
-    onClick={event => push.openList(event.currentTarget)}>
-    <BellIcon />{count > 0 && <em aria-hidden="true">{count}</em>}
-  </button>
+  const badge = badgeText(push.unread)
+  return <div className="push-bell-wrap">
+    <button ref={button} type="button" className={`push-header-bell${motion}`} aria-haspopup="dialog" aria-expanded={open}
+      aria-label={push.unread > 0 ? `Thông báo, ${push.unread} chưa đọc` : 'Thông báo'}
+      onClick={event => {
+        if (open) setOpen(false)
+        else if (!push.helpInstead(event.currentTarget)) setOpen(true)
+      }}>
+      <BellIcon />{badge && <em aria-hidden="true">{badge}</em>}
+    </button>
+    {open && <PushInbox bell={button.current} onClose={focusBell => {
+      setOpen(false)
+      if (focusBell) button.current?.focus()
+    }} />}
+  </div>
 }
 
 export function PushTestButton({ className = '' }) {

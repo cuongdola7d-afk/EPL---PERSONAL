@@ -36,8 +36,24 @@ self.addEventListener('push', event => {
     badge: BADGE,
     data: { url: payload ? safeUrl(payload.url) : HOME },
   }
-  event.waitUntil(self.registration.showNotification(title, options))
+  event.waitUntil(self.registration.showNotification(title, options).then(tellPages))
 })
+
+/** Open prismaXI pages reload their inbox: the count goes up and the bell rings. Best effort. */
+async function tellPages() {
+  try {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    for (const client of windows) {
+      try {
+        if (new URL(client.url).origin === self.location.origin) client.postMessage({ type: 'prismaxi:push' })
+      } catch {
+        // a page that went away meanwhile
+      }
+    }
+  } catch {
+    // the notification is already shown
+  }
+}
 
 async function openPage(url) {
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })

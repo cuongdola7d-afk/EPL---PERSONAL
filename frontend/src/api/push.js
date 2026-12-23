@@ -14,18 +14,34 @@ export class PushError extends Error {
 
 const id = value => Number.isSafeInteger(value) && value > 0
 const flag = value => typeof value === 'boolean'
+const count = value => Number.isSafeInteger(value) && value >= 0
+const text = value => typeof value === 'string'
+const club = value => !!value && id(value.id) && text(value.name)
+const time = value => text(value) && !Number.isNaN(Date.parse(value))
 
 export function isValidPushConfig(data) {
   return !!data && typeof data === 'object' && flag(data.enabled) &&
     (!data.enabled || (typeof data.vapidPublicKey === 'string' && data.vapidPublicKey.length > 0))
 }
 
+/** /me: the bells of matches not over yet, with both clubs, and the inbox's unread count. */
 export function isValidPushMe(data) {
   const p = data?.preferences
   return !!data && typeof data === 'object' && flag(data.enabled) && flag(data.registered) &&
-    Array.isArray(data.clubs) && data.clubs.every(id) &&
-    Array.isArray(data.matches) && data.matches.every(bell => bell && id(bell.fixtureId) && flag(bell.enabled)) &&
-    !!p && flag(p.kickoff) && flag(p.goals) && flag(p.fullTime) && flag(p.night)
+    Array.isArray(data.clubs) && data.clubs.every(id) && count(data.unread) &&
+    Array.isArray(data.matches) && data.matches.every(bell => bell && id(bell.fixtureId) && flag(bell.enabled)
+      && club(bell.home) && club(bell.away)) &&
+    !!p && flag(p.kickoff) && flag(p.goals) && flag(p.redCards) && flag(p.fullTime) && flag(p.night)
+}
+
+const inboxItem = item => !!item && id(item.id) && text(item.type) && text(item.title) && text(item.body)
+  && text(item.url) && time(item.createdAt) && flag(item.read)
+
+/** /inbox: per match (newest first) its messages (newest first). */
+export function isValidPushInbox(data) {
+  return !!data && typeof data === 'object' && count(data.unread) && Array.isArray(data.matches)
+    && data.matches.every(match => match && id(match.fixtureId) && club(match.home) && club(match.away)
+      && Array.isArray(match.items) && match.items.length > 0 && match.items.every(inboxItem))
 }
 
 function retryAfter(response, payload) {
@@ -85,14 +101,23 @@ export async function fetchPushMe(signal) {
   return data
 }
 
+export async function fetchPushInbox(signal) {
+  const data = await request('/inbox', { signal })
+  if (!isValidPushInbox(data)) throw new PushError('Dữ liệu thông báo không đúng định dạng.', { code: 'INVALID' })
+  return data
+}
+
+/** Read up to this message, the newest the page has shown: one that arrives later stays unread. */
+export const markInboxSeen = eventId => write('/inbox/seen', 'POST', { eventId })
+
 export const saveSubscription = ({ endpoint, keys }) =>
   write('/subscription', 'PUT', { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } })
 export const followClub = clubId => write(`/follows/${encodeURIComponent(clubId)}`, 'PUT')
 export const unfollowClub = clubId => write(`/follows/${encodeURIComponent(clubId)}`, 'DELETE')
 export const setMatchBell = (fixtureId, enabled) => write(`/matches/${encodeURIComponent(fixtureId)}`, 'PUT', { enabled })
 export const clearMatchBell = fixtureId => write(`/matches/${encodeURIComponent(fixtureId)}`, 'DELETE')
-export const savePreferences = ({ kickoff, goals, fullTime, night }) =>
-  write('/preferences', 'PUT', { kickoff, goals, fullTime, night })
+export const savePreferences = ({ kickoff, goals, redCards, fullTime, night }) =>
+  write('/preferences', 'PUT', { kickoff, goals, redCards, fullTime, night })
 
 export async function sendTestPush() {
   const data = await write('/test', 'POST')

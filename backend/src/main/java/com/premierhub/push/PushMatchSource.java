@@ -55,7 +55,9 @@ class PushMatchSource {
                             state == null ? null : state.homeScore(),
                             state == null ? null : state.awayScore(),
                             state == null ? null : state.minute(),
-                            fetched == null ? null : fetched.fetchedAt()));
+                            fetched == null ? null : fetched.fetchedAt(),
+                            state == null ? null : state.goals(),
+                            state == null ? null : state.redCards()));
                 }, PushRepository.LEAGUE_ID, PushRepository.SEASON_YEAR,
                 Date.valueOf(today.minusDays(1)), Date.valueOf(today.plusDays(1)));
         return result;

@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   helpSheetFor, isReceiving, clubBellOn, matchBellDefault, matchBellOn, matchBellRequest,
-  matchBellEligible, individualMatchIds, headerCount, base64UrlToBytes, sameKey,
+  matchBellEligible, individualMatchIds, base64UrlToBytes, sameKey,
+  pushVisible, badgeText, inboxTime, inboxGroups, newestInboxId, opensRatingTab, bellFromMatch,
 } from './push.js'
 
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36'
@@ -84,16 +85,67 @@ test('match bell appears only for upcoming or live 2026/27 matches', () => {
   assert.equal(matchBellEligible(null, 2026), false)
 })
 
-test('header counts clubs plus individually enabled matches that are not over, only when receiving', () => {
-  const state = ready({ clubs: [65, 66], matches: [
-    { fixtureId: 1, enabled: true }, { fixtureId: 2, enabled: false }, { fixtureId: 3, enabled: true },
-    { fixtureId: 4, enabled: true }] })
-  const statuses = new Map([[1, 'TIMED'], [2, 'TIMED'], [3, 'FINISHED'], [4, 'IN_PLAY']])
-  assert.deepEqual(individualMatchIds(state, statuses), [1, 4])
-  assert.equal(headerCount(state, statuses), 4)
-  assert.equal(headerCount({ ...state, permission: 'default' }, statuses), 0)
-  // Unknown status (match list not loaded yet) is not counted.
-  assert.deepEqual(individualMatchIds(state, new Map()), [])
+test('settings list the matches switched on one by one (the server sends only unfinished ones)', () => {
+  const state = ready({ matches: [{ fixtureId: 1, enabled: true }, { fixtureId: 2, enabled: false }, { fixtureId: 4, enabled: true }] })
+  assert.deepEqual(individualMatchIds(state), [1, 4])
+})
+
+test('push is shown only when the server says visible === true', () => {
+  assert.equal(pushVisible({ enabled: true, visible: true, vapidPublicKey: 'k' }), true)
+  assert.equal(pushVisible({ enabled: true, visible: false, vapidPublicKey: 'k' }), false, 'dry run')
+  assert.equal(pushVisible({ enabled: true, vapidPublicKey: 'k' }), false, 'an older server without the field')
+  assert.equal(pushVisible({ enabled: false, visible: true }), false)
+  assert.equal(pushVisible({ enabled: true, visible: 'true', vapidPublicKey: 'k' }), false)
+  assert.equal(pushVisible(null), false)
+})
+
+test('badge: the unread count, 9+ above nine, nothing at zero', () => {
+  assert.equal(badgeText(0), '')
+  assert.equal(badgeText(1), '1')
+  assert.equal(badgeText(9), '9')
+  assert.equal(badgeText(10), '9+')
+  assert.equal(badgeText(250), '9+')
+  assert.equal(badgeText(undefined), '')
+})
+
+// 27/12 23:54 in Vietnam is 16:54 UTC.
+const NOW = new Date('2026-12-27T16:58:00Z') // 23:58 on 27/12 in Vietnam
+
+test('inbox time: today in Vietnam shows the time, an earlier day the date', () => {
+  assert.equal(inboxTime('2026-12-27T16:54:00Z', NOW), '23:54')
+  assert.equal(inboxTime('2026-12-26T17:05:00Z', NOW), '00:05', 'after midnight in Vietnam is today')
+  assert.equal(inboxTime('2026-12-26T16:59:00Z', NOW), '26/12', 'just before midnight in Vietnam is yesterday')
+  assert.equal(inboxTime('2026-11-02T08:00:00Z', NOW), '02/11')
+})
+
+const stack = (fixtureId, ...times) => ({ fixtureId, home: { id: 1, name: 'A' }, away: { id: 2, name: 'B' },
+  items: times.map((createdAt, i) => ({ id: fixtureId * 10 + i, createdAt, read: false })) })
+
+test('inbox groups: "Hôm nay" then "Trước đó", by each match\'s newest message, order kept', () => {
+  const matches = [stack(1, '2026-12-27T16:54:00Z', '2026-12-26T10:00:00Z'), stack(2, '2026-12-26T12:00:00Z'),
+    stack(3, '2026-12-20T12:00:00Z')]
+  assert.deepEqual(inboxGroups(matches, NOW).map(group => [group.label, group.matches.map(m => m.fixtureId)]),
+    [['Hôm nay', [1]], ['Trước đó', [2, 3]]])
+  assert.deepEqual(inboxGroups([stack(2, '2026-12-26T12:00:00Z')], NOW).map(group => group.label), ['Trước đó'])
+  assert.deepEqual(inboxGroups([], NOW), [])
+})
+
+test('newest inbox id is the first message of the first match (the server sorts newest first)', () => {
+  assert.equal(newestInboxId({ unread: 2, matches: [stack(3, '2026-12-27T16:54:00Z'), stack(1, '2026-12-26T12:00:00Z')] }), 30)
+  assert.equal(newestInboxId({ unread: 0, matches: [] }), null)
+  assert.equal(newestInboxId(null), null)
+})
+
+test('only "Hết trận" with the rating tab gets the "Chấm điểm" button', () => {
+  assert.equal(opensRatingTab({ type: 'FULL_TIME', url: '/#matches/9?season=2026&tab=fan' }), true)
+  assert.equal(opensRatingTab({ type: 'FULL_TIME', url: '/#matches/9?season=2026' }), false, '"Xem lại trận đấu"')
+  assert.equal(opensRatingTab({ type: 'GOAL', url: '/#matches/9?season=2026&tab=fan' }), false)
+})
+
+test('a bell of /me becomes the match shape the bell rules use', () => {
+  assert.deepEqual(bellFromMatch({ fixtureId: 9, enabled: true, home: { id: 65, name: 'Manchester United FC' },
+    away: { id: 351, name: 'Nottingham Forest FC' } }),
+  { id: 9, homeClubId: 65, awayClubId: 351, homeClub: 'Manchester United FC', awayClub: 'Nottingham Forest FC', status: 'TIMED' })
 })
 
 test('VAPID keys compare as bytes', () => {

@@ -1,7 +1,9 @@
 package com.premierhub.push;
 
 import com.premierhub.accounts.AuthRateLimiter;
+import com.premierhub.push.PushRepository.Club;
 import com.premierhub.push.PushRepository.Device;
+import com.premierhub.push.PushRepository.InboxItem;
 import com.premierhub.push.PushRepository.Subscription;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DuplicateKeyException;
@@ -12,9 +14,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -23,20 +29,39 @@ import java.util.function.Supplier;
 public class PushService {
     static final int MAX_FOLLOWS = 20;
     static final int MAX_OPEN_BELLS = 50;
+    static final Duration INBOX_DAYS = Duration.ofDays(30);
+    static final int INBOX_LIMIT = 100;
     private static final int RETRIES = 3;
 
-    public record Preferences(boolean kickoff, boolean goals, boolean fullTime, boolean night) {
-        static final Preferences DEFAULT = new Preferences(true, true, true, false);
+    public record Preferences(boolean kickoff, boolean goals, boolean redCards, boolean fullTime, boolean night) {
+        static final Preferences DEFAULT = new Preferences(true, true, true, true, false);
     }
 
-    public record MatchBell(int fixtureId, boolean enabled) { }
+    public record ClubView(int id, String name) {
+        static ClubView of(Club club) { return new ClubView(club.id(), club.name()); }
+    }
+
+    /** A bell on a match that is not over yet. */
+    public record MatchBell(int fixtureId, boolean enabled, ClubView home, ClubView away) { }
 
     public record MeView(boolean enabled, boolean registered, List<Integer> clubs, List<MatchBell> matches,
-                         Preferences preferences) {
-        static MeView disabled() { return new MeView(false, false, List.of(), List.of(), Preferences.DEFAULT); }
+                         Preferences preferences, int unread) {
+        static MeView disabled() { return new MeView(false, false, List.of(), List.of(), Preferences.DEFAULT, 0); }
     }
 
-    public record ConfigView(boolean enabled, String vapidPublicKey) { }
+    /** {@code visible}: the bells may be shown, only when push is on and really sends (not a dry run). */
+    public record ConfigView(boolean enabled, boolean visible, String vapidPublicKey) { }
+
+    public record InboxEntry(long id, String type, String title, String body, String url, Instant createdAt,
+                             boolean read) { }
+
+    public record InboxMatch(int fixtureId, ClubView home, ClubView away, List<InboxEntry> items) { }
+
+    public record InboxView(int unread, List<InboxMatch> matches) {
+        static final InboxView EMPTY = new InboxView(0, List.of());
+    }
+
+    public record SeenRequest(Long eventId) { }
 
     public record SubscriptionRequest(String endpoint, Keys keys) {
         public record Keys(String p256dh, String auth) { }
@@ -44,7 +69,8 @@ public class PushService {
 
     public record BellRequest(Boolean enabled) { }
 
-    public record PreferencesRequest(Boolean kickoff, Boolean goals, Boolean fullTime, Boolean night) { }
+    /** {@code redCards} may be left out (older pages): it then keeps its current value. */
+    public record PreferencesRequest(Boolean kickoff, Boolean goals, Boolean fullTime, Boolean night, Boolean redCards) { }
 
     private final PushSettings settings;
     private final PushRepository repository;
@@ -68,17 +94,60 @@ public class PushService {
     public boolean enabled() { return settings.enabled(); }
 
     ConfigView config() {
-        return new ConfigView(settings.enabled(), settings.enabled() ? settings.vapidPublicKey() : null);
+        return new ConfigView(settings.enabled(), settings.enabled() && !settings.dryRun(),
+                settings.enabled() ? settings.vapidPublicKey() : null);
     }
 
     MeView me(Optional<String> cookieHash) {
         if (!settings.enabled()) return MeView.disabled();
         Optional<Device> device = cookieHash.flatMap(hash -> repository.deviceByCookie(hash, false));
-        if (device.isEmpty()) return new MeView(true, false, List.of(), List.of(), Preferences.DEFAULT);
+        if (device.isEmpty()) return new MeView(true, false, List.of(), List.of(), Preferences.DEFAULT, 0);
         Device d = device.get();
         return new MeView(true, d.active(), repository.follows(d.id()),
-                repository.bells(d.id()).stream().map(b -> new MatchBell(b.fixtureId(), b.enabled())).toList(),
-                new Preferences(d.kickoff(), d.goals(), d.fullTime(), d.night()));
+                repository.openBells(d.id()).stream().map(b -> new MatchBell(b.fixtureId(), b.enabled(),
+                        ClubView.of(b.home()), ClubView.of(b.away()))).toList(),
+                new Preferences(d.kickoff(), d.goals(), d.redCards(), d.fullTime(), d.night()),
+                inbox(d.id()).unread());
+    }
+
+    // ---- inbox ----
+
+    /** Notifications of this device in the last 30 days (at most 100), grouped per match, newest first. */
+    InboxView inbox(Optional<String> cookieHash) {
+        if (!settings.enabled()) return InboxView.EMPTY;
+        return cookieHash.flatMap(hash -> repository.deviceByCookie(hash, false))
+                .map(device -> inbox(device.id())).orElse(InboxView.EMPTY);
+    }
+
+    private InboxView inbox(long deviceId) {
+        List<InboxItem> items = repository.inbox(deviceId, clock.instant().minus(INBOX_DAYS), INBOX_LIMIT);
+        Map<Integer, List<InboxEntry>> byMatch = new LinkedHashMap<>(); // first item of each match is its newest
+        Map<Integer, InboxItem> firsts = new LinkedHashMap<>();
+        int unread = 0;
+        for (InboxItem item : items) {
+            if (!item.read()) unread++;
+            firsts.putIfAbsent(item.fixtureId(), item);
+            byMatch.computeIfAbsent(item.fixtureId(), id -> new ArrayList<>()).add(new InboxEntry(item.id(), item.type(),
+                    item.title(), item.body(), item.url(), item.createdAt(), item.read()));
+        }
+        List<InboxMatch> matches = new ArrayList<>();
+        for (Map.Entry<Integer, List<InboxEntry>> entry : byMatch.entrySet()) {
+            InboxItem first = firsts.get(entry.getKey());
+            matches.add(new InboxMatch(entry.getKey(), ClubView.of(first.home()), ClubView.of(first.away()),
+                    List.copyOf(entry.getValue())));
+        }
+        return new InboxView(unread, List.copyOf(matches));
+    }
+
+    /**
+     * Marks the inbox read up to the given event, the newest one the browser has received: a notification that
+     * arrives later stays unread. The mark only moves forward. Without a device or for another device's event: no-op.
+     */
+    void seen(Optional<String> cookieHash, SeenRequest request) {
+        if (request == null || request.eventId() == null || request.eventId() <= 0) throw new PushException(400, "PUSH_INPUT");
+        cookieHash.flatMap(hash -> repository.deviceByCookie(hash, false)).ifPresent(device ->
+                repository.inboxEventTime(device.id(), request.eventId(), clock.instant().minus(INBOX_DAYS))
+                        .ifPresent(createdAt -> repository.markSeen(device.id(), createdAt, request.eventId())));
     }
 
     // ---- subscription ----
@@ -173,6 +242,7 @@ public class PushService {
             Instant now = clock.instant();
             long deviceId = ensureDevice(cookieHash, now);
             repository.updatePreferences(deviceId, request.kickoff(), request.goals(), request.fullTime(), request.night(), now);
+            if (request.redCards() != null) repository.updateRedCards(deviceId, request.redCards());
             return null;
         }));
     }

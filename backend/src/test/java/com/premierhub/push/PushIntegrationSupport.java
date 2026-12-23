@@ -166,15 +166,38 @@ abstract class PushIntegrationSupport {
                 null, null, null, null, null, null, null);
     }
 
-    /** Each call is a new FPL fetch: its fetch time is strictly later than the previous one. */
+    static final String HOME_SCORER = "Bruno Fernandes", AWAY_SCORER = "Morgan Gibbs-White";
+
+    /**
+     * Each call is a new FPL fetch: its fetch time is strictly later than the previous one. The goal list agrees
+     * with the score (every home goal by Bruno Fernandes, every away goal by Morgan Gibbs-White), so a goal is
+     * announced with its scorer at once.
+     */
     MatchSnapshot live(Integer home, Integer away, int minute) {
         return new MatchSnapshot(MATCH, HOME, AWAY, "Manchester United FC", "Nottingham Forest FC", KICKOFF, "SCHEDULED",
-                null, null, "LIVE", home, away, minute, nextFetch());
+                null, null, "LIVE", home, away, minute, nextFetch(), goals(home, away), List.of());
+    }
+
+    /** A fetch whose goal list does not have the scorers yet (FPL updates the score first). */
+    MatchSnapshot liveWithoutScorers(Integer home, Integer away, int minute) {
+        return new MatchSnapshot(MATCH, HOME, AWAY, "Manchester United FC", "Nottingham Forest FC", KICKOFF, "SCHEDULED",
+                null, null, "LIVE", home, away, minute, nextFetch(), List.of(), List.of());
     }
 
     MatchSnapshot fullTime(int home, int away) {
         return new MatchSnapshot(MATCH, HOME, AWAY, "Manchester United FC", "Nottingham Forest FC", KICKOFF, "SCHEDULED",
-                null, null, "FT", home, away, 90, nextFetch());
+                null, null, "FT", home, away, 90, nextFetch(), goals(home, away), List.of());
+    }
+
+    static List<com.premierhub.live.LiveMatchState.GoalEvent> goals(Integer home, Integer away) {
+        List<com.premierhub.live.LiveMatchState.GoalEvent> goals = new java.util.ArrayList<>();
+        for (int i = 0; home != null && i < home; i++) {
+            goals.add(new com.premierhub.live.LiveMatchState.GoalEvent(11, 426, HOME_SCORER, "home", false, null));
+        }
+        for (int i = 0; away != null && i < away; i++) {
+            goals.add(new com.premierhub.live.LiveMatchState.GoalEvent(22, 507, AWAY_SCORER, "away", false, null));
+        }
+        return goals;
     }
 
     private Instant lastFetch = Instant.EPOCH;

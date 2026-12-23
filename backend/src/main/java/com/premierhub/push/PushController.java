@@ -6,7 +6,9 @@ import com.premierhub.accounts.AuthRateLimiter;
 import com.premierhub.push.PushService.BellRequest;
 import com.premierhub.push.PushService.ConfigView;
 import com.premierhub.push.PushService.MeView;
+import com.premierhub.push.PushService.InboxView;
 import com.premierhub.push.PushService.PreferencesRequest;
+import com.premierhub.push.PushService.SeenRequest;
 import com.premierhub.push.PushService.SubscriptionRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -59,6 +61,21 @@ public class PushController {
         Optional<String> cookie = deviceKeys.current(request);
         if (cookie.isEmpty()) deviceKeys.issue(response); // no database write until the first PUT
         return noStore(200, service.me(cookie));
+    }
+
+    /** This device's notifications; no device cookie (or push off) is an empty inbox, never an error. */
+    @GetMapping("/inbox")
+    public ResponseEntity<InboxView> inbox(HttpServletRequest request) {
+        return noStore(200, service.inbox(deviceKeys.current(request)));
+    }
+
+    /** Read up to the newest notification the browser has; without a device cookie nothing to mark (204). */
+    @PostMapping("/inbox/seen")
+    public ResponseEntity<Void> seen(@RequestBody SeenRequest body, HttpServletRequest request) {
+        if (!service.enabled()) throw new PushException(409, "PUSH_DISABLED");
+        limits.push(clientIps.resolve(request));
+        service.seen(deviceKeys.current(request), body);
+        return noContent();
     }
 
     @PutMapping("/subscription")

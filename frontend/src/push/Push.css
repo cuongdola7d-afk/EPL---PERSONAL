@@ -27,7 +27,7 @@
 .app-shell .push-match-bell[aria-pressed='true'] { background: var(--site-accent); color: var(--push-on); }
 .push-match-bell[aria-pressed='true'] .push-icon { fill: currentColor; }
 .push-follow:active, .push-match-bell:active { scale: .93; }
-:is(.push-follow, .push-match-bell, .push-header-bell, .push-opt, .push-dialog button):focus-visible { outline: 3px solid var(--site-text); outline-offset: 2px; }
+:is(.push-follow, .push-match-bell, .push-header-bell, .push-opt, .push-dialog button, .push-box button):focus-visible { outline: 3px solid var(--site-text); outline-offset: 2px; }
 :is(.push-follow, .push-match-bell, .push-opt)[aria-busy='true'] { cursor: progress; }
 
 /* In the match list the card stays a <button>; the bell is its sibling. */
@@ -48,6 +48,13 @@
   animation: push-wave .75s ease-out both; pointer-events: none;
 }
 .push-follow.is-ring::after { animation-name: push-wave-wide; }
+/* Header bell: rings when a message arrives. */
+.push-header-bell.is-ring .push-icon { animation: push-swing .9s ease-in-out; }
+.push-header-bell.is-ring { animation: push-pop .35s ease-out; }
+.push-header-bell.is-ring::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--site-accent);
+  animation: push-wave .75s ease-out both; pointer-events: none;
+}
 @keyframes push-swing { 0%, 100% { rotate: 0deg } 15% { rotate: 24deg } 32% { rotate: -20deg } 48% { rotate: 15deg } 64% { rotate: -10deg } 80% { rotate: 5deg } }
 @keyframes push-pop { 40% { transform: scale(1.12) } }
 @keyframes push-wave { from { opacity: .9; transform: scale(1) } to { opacity: 0; transform: scale(1.45) } }
@@ -117,7 +124,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   :is(.push-follow, .push-match-bell, .push-match-bell .push-icon, .push-follow .push-icon, .push-switch, .push-switch::after),
-  :is(.push-follow, .push-match-bell)::after { animation: none !important; transition: none !important; }
+  :is(.push-follow, .push-match-bell)::after,
+  :is(.push-header-bell, .push-header-bell .push-icon, .push-box, .push-nt, .push-more .push-icon),
+  .push-header-bell::after { animation: none !important; transition: none !important; }
 }
 .app-shell .adm-push-test {
   min-height: 44px; padding: 0 18px; border: 1px solid var(--adm-line); border-radius: 999px;
@@ -140,4 +149,88 @@
   .app-shell .site-header .push-header-bell { isolation: isolate; }
   .app-shell .site-header .push-header-bell .push-icon { width: 18px; height: 18px; }
   .app-shell .site-header .push-header-bell em { top: -6px; right: -6px; min-width: 18px; height: 18px; font-size: 11px; line-height: 18px; }
+}
+
+/* Notification box (header): a drop-down under the bell, full screen at 600 px and below. */
+.app-shell {
+  --push-new: color-mix(in srgb, var(--site-accent) 13%, var(--site-card));
+  --push-hover: color-mix(in srgb, var(--site-text) 6%, var(--site-card));
+  --push-new-hover: color-mix(in srgb, var(--site-accent) 19%, var(--site-card));
+  --push-older: color-mix(in srgb, var(--site-bg) 45%, var(--site-card));
+}
+.push-bell-wrap { position: relative; flex: none; display: grid; }
+.push-box {
+  position: absolute; z-index: 40; top: calc(100% + 10px); right: 0; width: 420px; max-height: min(680px, calc(100vh - 130px));
+  display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--push-edge); border-radius: 28px;
+  background: var(--site-bg); color: var(--site-text); box-shadow: 0 24px 60px #000a; white-space: normal; text-align: left;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-weight: 400; animation: push-drop .18s ease-out;
+}
+.app-shell[data-home-theme='light'] .push-box { box-shadow: 0 24px 60px #0003; }
+.push-box:focus { outline: none; }
+@keyframes push-drop { from { opacity: 0; translate: 0 -10px } }
+.push-box-head { display: flex; align-items: center; gap: 6px; padding: 14px 12px 8px 20px; }
+.push-box-head.is-back { padding-left: 8px; }
+.push-box-head h2 { flex: 1; margin: 0; font-size: 23px; line-height: 32px; font-weight: 800; }
+.app-shell .push-ib {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--site-muted); cursor: pointer;
+}
+.app-shell .push-ib:hover { background: var(--site-card); color: var(--site-text); }
+.app-shell .push-box .push-x { display: none; }
+.push-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 18px; display: grid; gap: 10px; align-content: start; }
+.push-scroll section { display: grid; gap: 10px; }
+.push-scroll h3 { margin: 0; padding: 8px 8px 0; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--site-muted); }
+.push-stack { position: relative; display: grid; }
+.app-shell .push-nt {
+  position: relative; z-index: 1; display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 12px; width: 100%;
+  padding: 14px 16px 14px 12px; border: 0; border-radius: 20px; background: var(--site-card); color: inherit;
+  font: inherit; text-align: left; cursor: pointer; transition: background .15s;
+}
+.app-shell .push-nt:hover { background: var(--push-hover); }
+.app-shell .push-nt.is-new { background: var(--push-new); }
+.app-shell .push-nt.is-new:hover { background: var(--push-new-hover); }
+.push-nt.is-new::after { content: ""; position: absolute; right: 16px; top: 20px; width: 9px; height: 9px; border-radius: 50%; background: var(--site-accent); }
+.push-duo { position: relative; height: 48px; }
+.push-duo .push-crest { position: absolute; width: 36px; height: 36px; font-size: 10px; box-shadow: 0 0 0 2px var(--site-card); }
+.push-nt.is-new .push-duo .push-crest { box-shadow: 0 0 0 2px var(--push-new); }
+.push-duo .push-crest:nth-child(1) { left: 0; top: 0; }
+.push-duo .push-crest:nth-child(2) { left: 29px; top: 12px; }
+.push-tx { min-width: 0; }
+.push-tx b { display: block; font-size: 16px; line-height: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.push-nt.is-new .push-tx b { padding-right: 20px; }
+.push-tx small, .push-old small { display: flex; gap: 8px; font-size: 14px; line-height: 22px; color: var(--site-muted); }
+.push-tx small > span, .push-old small > span { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.push-tx time, .push-old time { margin-left: auto; align-self: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.push-go {
+  display: inline-block; margin-top: 9px; padding: 6px 16px; border-radius: 999px; background: var(--site-accent); color: var(--push-on);
+  font-size: 14px; font-weight: 700;
+}
+.push-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app-shell .push-more {
+  position: relative; display: flex; justify-content: center; align-items: center; gap: 6px; width: calc(100% - 24px);
+  margin: -14px 12px 0; min-height: 50px; padding: 16px 0 2px; border: 0; border-radius: 0 0 18px 18px;
+  background: var(--push-older); color: var(--site-muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.app-shell .push-more:hover { color: var(--site-text); }
+.push-more .push-icon { width: 16px; height: 16px; transition: rotate .2s; }
+.push-more[aria-expanded='true'] .push-icon { rotate: 180deg; }
+.push-old { display: grid; margin: -10px 12px 0; padding: 4px 16px 8px; background: var(--push-older); }
+.app-shell .push-old button {
+  display: block; width: calc(100% + 32px); min-height: 44px; margin: 0 -16px; padding: 10px 16px; border: 0;
+  border-top: 1px solid var(--site-line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.app-shell .push-old button:hover { background: var(--push-hover); }
+.app-shell .push-old button:first-child { border: 0; padding-top: 16px; }
+.push-old b { display: block; font-size: 15px; line-height: 21px; font-weight: 600; overflow-wrap: anywhere; }
+.push-old + .push-more { margin-top: 0; padding: 0; min-height: 44px; }
+.push-none { margin: 0; padding: 56px 20px 64px; text-align: center; color: var(--site-muted); font-size: 17px; font-weight: 600; }
+.push-none .push-icon { display: block; width: 44px; height: 44px; margin: 0 auto 14px; }
+.push-set { overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 20px; }
+.push-set h3 { margin: 0; padding: 18px 0 6px; font-size: 18px; line-height: 26px; font-weight: 800; }
+.push-set h3:first-child { padding-top: 4px; }
+@media (max-width: 600px) {
+  .push-box { position: fixed; inset: 0; width: auto; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
+  .app-shell .push-box .push-x { display: grid; }
+  /* The header's blur would make it the box's containing block and cut the full-screen box to the header's height. */
+  .app-shell .site-header:has(.push-box) { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }

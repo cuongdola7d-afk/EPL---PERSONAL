@@ -63,6 +63,25 @@ test('a good payload is shown with its title, body, tag, renotify, icon, badge a
   assert.equal(options.data.url, `${ORIGIN}/#matches/900?season=2026`)
 })
 
+test('after showing it, every open prismaXI page is told a message arrived, other sites are not', async () => {
+  const foreign = windowClient('https://elsewhere.test/')
+  const tab = windowClient(`${ORIGIN}/#clubs`)
+  const other = windowClient(`${ORIGIN}/#matches?season=2026`)
+  const sw = load({ windows: [foreign, tab, other] })
+  await sw.dispatch('push', pushEvent(JSON.stringify({ type: 'RED_CARD', title: 'Thẻ đỏ! Murillo',
+    body: 'Man Utd 1 – 0 Nottingham Forest · 50’', url: '/#matches/900?season=2026', tag: 'match-900' })))
+  assert.equal(sw.shown.length, 1)
+  for (const page of [tab, other]) assert.deepEqual(JSON.parse(JSON.stringify(page.messages)), [{ type: 'prismaxi:push' }])
+  assert.deepEqual(foreign.messages, [])
+  assert.equal(tab.focused, false, 'nothing is focused or opened by a push')
+})
+
+test('the notification is shown even when telling the pages fails', async () => {
+  const broken = load({ windows: [{ url: `${ORIGIN}/`, postMessage: () => { throw new Error('gone') } }] })
+  await broken.dispatch('push', pushEvent(JSON.stringify({ title: 'X', body: 'Y', url: '/', tag: 't' })))
+  assert.equal(broken.shown.length, 1)
+})
+
 test('a broken or empty payload still shows a notification that opens the home page', async () => {
   for (const data of ['{not json', 'null', '[]', JSON.stringify({ title: 42 }), undefined]) {
     const sw = load()

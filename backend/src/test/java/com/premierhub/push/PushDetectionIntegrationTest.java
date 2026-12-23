@@ -44,8 +44,8 @@ class PushDetectionIntegrationTest extends PushIntegrationSupport {
         assertEquals(1, detect(live(1, 0, 24)));
         Map<String, Object> event = lastEvent();
         assertEquals("GOAL", event.get("type"));
-        assertEquals("Bàn thắng! Man Utd 1 \u2013 0 Nottingham Forest", event.get("title"));
-        assertEquals("Phút 24", event.get("body"));
+        assertEquals("Bàn thắng! Bruno Fernandes ghi bàn", event.get("title"));
+        assertEquals("Man Utd 1 \u2013 0 Nottingham Forest \u00b7 24\u2019", event.get("body"));
         assertEquals("/#matches/700?season=2026", event.get("url"));
         assertEquals("match-700", event.get("tag"));
         assertEquals(1, event.get("recipients"));
@@ -60,8 +60,8 @@ class PushDetectionIntegrationTest extends PushIntegrationSupport {
         assertEquals(1, detect(live(0, 0, 26)));
         Map<String, Object> event = lastEvent();
         assertEquals("GOAL_CANCELLED", event.get("type"));
-        assertEquals("Bàn thắng bị hủy: Man Utd 0 \u2013 0 Nottingham Forest", event.get("title"));
-        assertEquals("Phút 26", event.get("body"));
+        assertEquals("Bàn thắng bị hủy", event.get("title"));
+        assertEquals("Man Utd 0 \u2013 0 Nottingham Forest \u00b7 26\u2019", event.get("body"));
     }
 
     @Test
@@ -89,7 +89,8 @@ class PushDetectionIntegrationTest extends PushIntegrationSupport {
     void twoGoalJumpIsOneNotificationWithTheNewScore() {
         detect(live(0, 0, 1));
         assertEquals(1, detect(live(2, 0, 40)));
-        assertEquals("Bàn thắng! Man Utd 2 \u2013 0 Nottingham Forest", lastEvent().get("title"));
+        assertEquals("Bàn thắng! Bruno Fernandes ghi bàn", lastEvent().get("title"), "one scorer twice: the name once");
+        assertEquals("Man Utd 2 \u2013 0 Nottingham Forest \u00b7 40\u2019", lastEvent().get("body"));
         assertEquals(1, deliveries("GOAL"));
     }
 
@@ -111,7 +112,8 @@ class PushDetectionIntegrationTest extends PushIntegrationSupport {
         assertEquals(0, detect(live(2, 1, 58)));
         assertEquals(0, detect(live(2, 1, 59)));
         assertEquals(1, detect(live(3, 1, 61)));
-        assertEquals("Bàn thắng! Man Utd 3 \u2013 1 Nottingham Forest", lastEvent().get("title"));
+        assertEquals("Bàn thắng! Bruno Fernandes ghi bàn", lastEvent().get("title"));
+        assertEquals("Man Utd 3 \u2013 1 Nottingham Forest \u00b7 61\u2019", lastEvent().get("body"));
     }
 
     @Test
@@ -335,5 +337,21 @@ class PushDetectionIntegrationTest extends PushIntegrationSupport {
         MatchSnapshot match = source.snapshots(now()).stream().filter(m -> m.fixtureId() == MATCH).findFirst().orElseThrow();
         assertEquals(KICKOFF, match.kickoff());
         assertNull(match.home(), "no live data: null, not 0");
+    }
+
+    @Test
+    void noTitleChangeOnceFullTimeIsCreated() {
+        when(ratings.open(org.mockito.ArgumentMatchers.anyInt())).thenReturn(true);
+        at(KICKOFF.plus(Duration.ofMinutes(25)));
+        detect(live(0, 0, 1));
+        detect(live(1, 0, 24));
+        detect(fullTime(1, 0));
+        assertEquals(List.of("GOAL", "FULL_TIME"), eventTypes());
+        List<com.premierhub.live.LiveMatchState.GoalEvent> other = List.of(
+                new com.premierhub.live.LiveMatchState.GoalEvent(12, 427, "Bryan Mbeumo", "home", false, null));
+        detect(new MatchSnapshot(MATCH, HOME, AWAY, "Manchester United FC", "Nottingham Forest FC", KICKOFF, "SCHEDULED",
+                null, null, "FT", 1, 0, 90, now(), other, List.of()));
+        assertEquals("Bàn thắng! Bruno Fernandes ghi bàn",
+                jdbc.queryForObject("SELECT title FROM push_events WHERE type = 'GOAL'", String.class));
     }
 }

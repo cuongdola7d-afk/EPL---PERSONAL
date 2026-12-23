@@ -76,7 +76,7 @@ class PushSenderIntegrationTest extends PushIntegrationSupport {
         assertEquals("600", received.header("TTL"));
         assertTrue(received.header("Authorization").startsWith("vapid t="), "VAPID header");
         String payload = WebPushCryptoTest.decrypt(received.body(), receiverPrivate(), RECEIVER_PUBLIC, AUTH);
-        assertEquals("{\"type\":\"GOAL\",\"title\":\"Bàn thắng! Man Utd 1 \u2013 0 Nottingham Forest\",\"body\":\"Phút 24\","
+        assertEquals("{\"type\":\"GOAL\",\"title\":\"Bàn thắng! Bruno Fernandes ghi bàn\",\"body\":\"Man Utd 1 \u2013 0 Nottingham Forest \u00b7 24\u2019\","
                 + "\"url\":\"/#matches/700?season=2026\",\"tag\":\"match-700\"}", payload);
 
         for (long id : new long[] {notFound, gone}) {
@@ -220,13 +220,22 @@ class PushSenderIntegrationTest extends PushIntegrationSupport {
         return payload.substring(payload.indexOf("\"title\":\"") + 9, payload.indexOf("\",\"body\""));
     }
 
-    private String status(long deviceId, String title) {
-        return jdbc.queryForObject("SELECT d.status FROM push_deliveries d JOIN push_events e ON e.id = d.event_id "
-                + "WHERE d.device_id = ? AND e.title = ?", String.class, deviceId, title);
+    /** The score line of the notification ("Man Utd 2 – 0 Nottingham Forest"), without the minute. */
+    private String sentScore(String name, int index) throws Exception {
+        Received received = server.received.stream().filter(r -> r.name().equals(name)).skip(index).findFirst().orElseThrow();
+        String payload = WebPushCryptoTest.decrypt(received.body(), receiverPrivate(), RECEIVER_PUBLIC, AUTH);
+        String body = payload.substring(payload.indexOf("\"body\":\"") + 8, payload.indexOf("\",\"url\""));
+        return body.replaceAll(" \u00b7 .*", "");
     }
 
-    private static final String ONE_NIL = "Bàn thắng! Man Utd 1 \u2013 0 Nottingham Forest";
-    private static final String TWO_NIL = "Bàn thắng! Man Utd 2 \u2013 0 Nottingham Forest";
+    /** Status of the delivery of the GOAL event with this score line. */
+    private String status(long deviceId, String score) {
+        return jdbc.queryForObject("SELECT d.status FROM push_deliveries d JOIN push_events e ON e.id = d.event_id "
+                + "WHERE d.device_id = ? AND e.type = 'GOAL' AND e.body LIKE ?", String.class, deviceId, score + "%");
+    }
+
+    private static final String ONE_NIL = "Man Utd 1 \u2013 0 Nottingham Forest";
+    private static final String TWO_NIL = "Man Utd 2 \u2013 0 Nottingham Forest";
 
     @Test
     void aRetriedOlderEventIsDroppedOnceANewerOneForTheSameMatchWasSent() throws Exception {
@@ -253,7 +262,7 @@ class PushSenderIntegrationTest extends PushIntegrationSupport {
         detect(live(2, 0, 29));
         assertEquals(2, sender.drain(Duration.ofSeconds(5)));
         assertEquals(1, server.hits("fan"));
-        assertEquals(TWO_NIL, sentTitle("fan", 0));
+        assertEquals(TWO_NIL, sentScore("fan", 0));
         assertEquals("EXPIRED", status(fan, ONE_NIL));
         assertEquals("SENT", status(fan, TWO_NIL));
     }
@@ -271,7 +280,7 @@ class PushSenderIntegrationTest extends PushIntegrationSupport {
         assertEquals(1, server.hits("all"));
         assertEquals("Hết trận: Man Utd 1 \u2013 0 Nottingham Forest", sentTitle("all", 0));
         assertEquals(1, server.hits("goalsOnly"), "no newer event for this device: the goal is sent");
-        assertEquals(ONE_NIL, sentTitle("goalsOnly", 0));
+        assertEquals(ONE_NIL, sentScore("goalsOnly", 0));
         assertEquals("EXPIRED", status(all, ONE_NIL));
     }
 

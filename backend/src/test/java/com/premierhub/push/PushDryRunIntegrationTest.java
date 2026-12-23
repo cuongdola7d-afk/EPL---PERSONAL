@@ -54,6 +54,7 @@ class PushDryRunIntegrationTest {
     @Autowired PushEventDetector detector;
     @Autowired PushSender sender;
     @Autowired PushRepository repository;
+    @Autowired PushService service;
     @MockitoBean(name = "pushClock") Clock clock;
     @MockitoBean PushRatingCheck ratings;
     @MockitoBean PushEndpointPolicy policy;
@@ -61,6 +62,13 @@ class PushDryRunIntegrationTest {
     @BeforeAll static void start() throws Exception { server = new FakePushServer(); }
 
     @AfterAll static void stop() { server.close(); }
+
+    @Test
+    void theBellsAreHiddenDuringADryRun() {
+        PushService.ConfigView config = service.config();
+        assertTrue(config.enabled());
+        assertFalse(config.visible(), "users see nothing while the logs are compared");
+    }
 
     @Test
     void detectsAndLogsButSendsNothing(CapturedOutput output) {
@@ -81,16 +89,30 @@ class PushDryRunIntegrationTest {
         repository.insertFollow(device, 1, now);
 
         MatchSnapshot first = new MatchSnapshot(700, 1, 2, "Manchester United FC", "Nottingham Forest FC",
-                Instant.parse("2026-12-26T12:00:00Z"), "SCHEDULED", null, null, "LIVE", 0, 0, 23, now.minusSeconds(8));
+                Instant.parse("2026-12-26T12:00:00Z"), "SCHEDULED", null, null, "LIVE", 0, 0, 23, now.minusSeconds(8), List.of(), List.of());
         MatchSnapshot goal = new MatchSnapshot(700, 1, 2, "Manchester United FC", "Nottingham Forest FC",
-                Instant.parse("2026-12-26T12:00:00Z"), "SCHEDULED", null, null, "LIVE", 1, 0, 24, now.minusSeconds(8));
+                Instant.parse("2026-12-26T12:00:00Z"), "SCHEDULED", null, null, "LIVE", 1, 0, 24, now.minusSeconds(8), PushIntegrationSupport.goals(1, 0), List.of());
         detector.process(List.of(first), now);
         assertEquals(1, detector.process(List.of(goal), now));
-        assertTrue(output.getOut().contains("PUSH_EVENT type=GOAL fixture=700 score=1-0 minute=24 delayMs=8000 recipients=1"),
+        assertTrue(output.getOut().contains("PUSH_EVENT type=GOAL fixture=700 score=1-0 minute=24 who=Bruno Fernandes delayMs=8000 recipients=1"),
                 output.getOut());
 
         assertEquals(1, sender.drain(Duration.ofSeconds(5)));
         assertEquals("DRY_RUN", jdbc.queryForObject("SELECT status FROM push_deliveries", String.class));
+
+        // A goal and a red card in one read, drained together: the older one is superseded (EXPIRED, as always).
+        // Nothing of a dry run may show in an inbox, also not that EXPIRED row, once the dry run is switched off.
+        MatchSnapshot both = new MatchSnapshot(700, 1, 2, "Manchester United FC", "Nottingham Forest FC",
+                Instant.parse("2026-12-26T12:00:00Z"), "SCHEDULED", null, null, "LIVE", 2, 0, 30, now.minusSeconds(4),
+                PushIntegrationSupport.goals(2, 0), List.of(new com.premierhub.live.LiveMatchState.PlayerEvent(
+                        23, 510, "Murillo", "away", 1, 30)));
+        assertEquals(2, detector.process(List.of(both), now));
+        assertEquals(2, sender.drain(Duration.ofSeconds(5)));
+        assertEquals(List.of("DRY_RUN", "EXPIRED", "DRY_RUN"),
+                jdbc.queryForList("SELECT status FROM push_deliveries ORDER BY id", String.class));
+        jdbc.update("UPDATE push_deliveries SET status = 'FAILED' WHERE status = 'DRY_RUN'"); // any status at all
+        assertTrue(service.inbox(java.util.Optional.of("a".repeat(64))).matches().isEmpty(), "a dry run leaves the inbox empty");
         assertEquals(0, server.totalHits(), "nothing leaves the server in dry run");
     }
+
 }
