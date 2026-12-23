@@ -18,6 +18,7 @@ import {
 } from '../utils/fanRating.js'
 import { fanSquad, positionLabel } from '../utils/fanSquad.js'
 import { drawShareImage } from '../utils/fanShareImage.js'
+import { SAVE_HINTS, browserEnvironment, previewNeedsDataUrl, saveMethod, shareFile } from '../utils/fanSave.js'
 import { getInitials } from '../utils/initials.js'
 import { clubVisual, matchPlayerValue, matchRating } from '../utils/matchView.js'
 import { shortLastName } from '../minigame/grid.js'
@@ -89,6 +90,15 @@ function placeNames(pitch, phone) {
     node.dataset.side = best.side
     span.style.translate = best.translate
     placed.push(best.rect)
+  })
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
   })
 }
 
@@ -299,7 +309,12 @@ export default function FanRatingTab({ match, detail, view, onReload, onClubUpda
         rows: squad.rows,
       })
       const file = new File([blob], `prismaxi-cham-diem-${shortName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`, { type: 'image/png' })
-      setShare({ url: URL.createObjectURL(blob), file, canShare: Boolean(navigator.canShare?.({ files: [file] })) })
+      const env = browserEnvironment(file)
+      const method = saveMethod(env)
+      // Everything is ready before the popup opens: navigator.share must run inside the click itself.
+      const blobUrl = URL.createObjectURL(blob)
+      const src = previewNeedsDataUrl(method) ? await blobToDataUrl(blob) : blobUrl
+      setShare({ src, blobUrl, file, method, canShare: method === 'download' && env.canShareFiles })
     } catch {
       setMessage('Không tạo được ảnh.')
     }
@@ -307,8 +322,16 @@ export default function FanRatingTab({ match, detail, view, onReload, onClubUpda
 
   function closeShare() {
     setShare(previous => {
-      if (previous) URL.revokeObjectURL(previous.url)
+      // A download may still be reading the blob after the popup closes: release it later.
+      if (previous) setTimeout(() => URL.revokeObjectURL(previous.blobUrl), 60_000)
       return null
+    })
+  }
+
+  function saveByShare() {
+    if (!share) return
+    shareFile(share.file).then(outcome => {
+      if (outcome === 'failed') setShare(previous => previous && { ...previous, method: 'hold' })
     })
   }
 
@@ -470,15 +493,26 @@ export default function FanRatingTab({ match, detail, view, onReload, onClubUpda
       </div>
     </Dialog>
 
-    <Dialog open={Boolean(share)} onClose={closeShare} label="Ảnh chia sẻ" className="fr-dialog">
-      {share && <div className="fr-share">
-        <img src={share.url} alt={`Ảnh chia sẻ điểm ${shortName}`} width="390" height="693" />
-        <div>
-          <a className="fr-main" href={share.url} download={share.file.name}>Tải ảnh</a>
-          {share.canShare && <button type="button" className="fr-main" onClick={() => navigator.share({ files: [share.file] }).catch(() => {})}>Chia sẻ</button>}
-          <button type="button" className="fr-ghost" onClick={closeShare}>Đóng</button>
+    <Dialog open={Boolean(share)} onClose={closeShare} label="Ảnh chia sẻ"
+      className={`fr-dialog${share?.method === 'screenshot' ? ' fr-dialog-full' : ''}`}>
+      {share && (share.method === 'screenshot'
+        ? <div className="fr-share fr-share-full">
+          <div className="fr-share-top">
+            <p>{SAVE_HINTS.screenshot}</p>
+            <button type="button" className="fr-ghost fr-close" onClick={closeShare}>Đóng</button>
+          </div>
+          <img src={share.src} alt={`Ảnh chia sẻ điểm ${shortName}`} width="390" height="693" />
         </div>
-      </div>}
+        : <div className="fr-share">
+          <img src={share.src} alt={`Ảnh chia sẻ điểm ${shortName}`} width="390" height="693" />
+          {share.method === 'hold' && <p>{SAVE_HINTS.hold}</p>}
+          <div>
+            {share.method === 'download' && <a className="fr-main" href={share.blobUrl} download={share.file.name}>Tải ảnh</a>}
+            {share.method === 'share' && <button type="button" className="fr-main" onClick={saveByShare}>Lưu ảnh</button>}
+            {share.canShare && <button type="button" className="fr-main" onClick={() => { shareFile(share.file) }}>Chia sẻ</button>}
+            <button type="button" className="fr-ghost" onClick={closeShare}>Đóng</button>
+          </div>
+        </div>)}
     </Dialog>
   </div>
 }

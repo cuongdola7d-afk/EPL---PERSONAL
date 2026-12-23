@@ -107,6 +107,8 @@
 /* dialogs */
 .fr-dialog { border: 0; padding: 0; background: none; color: #fff; max-height: none; max-width: none; }
 .fr-dialog::backdrop { background: #000c; }
+/* Screenshot mode: a plain backdrop, so the capture shows only the image. */
+.fr-dialog-full::backdrop { background: #0a171d; }
 .fr-ask { width: min(400px, calc(100vw - 32px)); padding: 28px; border-radius: 26px; background: var(--fr-card); border: 1px solid var(--fr-ghost); text-align: center; color: var(--fr-ink); font-family: "Be Vietnam Pro", Inter, system-ui, sans-serif; }
 .fr-ask h2 { font-size: 25px; line-height: 32px; font-weight: 800; }
 .fr-ask p { color: var(--fr-mute); }
@@ -114,10 +116,26 @@
 .fr-ask div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
 .fr-dialog .fr-share .fr-main { background: #46e2b5; color: #05241c !important; }
 .fr-dialog .fr-share .fr-ghost { border-color: #47626a !important; color: #eaf5f2; }
-.fr-share { display: grid; justify-items: center; gap: 12px; font-family: "Be Vietnam Pro", Inter, system-ui, sans-serif; }
-.fr-share img { display: block; width: min(390px, calc(100vw - 32px), calc((100dvh - 120px) * 390 / 693)); height: auto; border-radius: 8px; }
-.fr-share div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.fr-share div > * { background-color: #0a171d; }
+/* Share popup. The preview is a plain <img> people can long-press: nothing covers it and nothing blocks
+   the callout. Its size uses the small viewport height (browser bars shown), so the whole image and the
+   buttons fit on screen and a screenshot captures all of it. */
+.fr-share { display: grid; justify-items: center; gap: 10px; padding: 8px; font-family: "Be Vietnam Pro", Inter, system-ui, sans-serif; }
+.fr-share img { display: block; width: min(390px, calc(100vw - 32px), calc((100vh - 128px) * 390 / 693)); height: auto; border-radius: 8px;
+  -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; pointer-events: auto; }
+.fr-share > p { color: #eaf5f2; font-size: 15px; line-height: 22px; font-weight: 600; text-align: center; }
+.fr-share > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.fr-share > div > * { background-color: #0a171d; }
+.fr-dialog .fr-share > div .fr-main, .fr-dialog .fr-share > div .fr-ghost { padding: 0 18px; }
+/* TikTok: only a screenshot works, so the image takes almost the whole screen; a small Đóng sits above it. */
+.fr-share-full { gap: 6px; padding: 6px; }
+.fr-share-full img { width: min(390px, calc(100vw - 12px), calc((100vh - 64px) * 390 / 693)); border-radius: 4px; }
+.fr-share-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fr-share-top p { color: #eaf5f2; font-size: 14px; line-height: 18px; font-weight: 600; }
+.fr-dialog .fr-share .fr-close { flex: none; min-height: 40px; padding: 0 14px; background-color: #0a171d; }
+@supports (height: 100svh) {
+  .fr-share img { width: min(390px, calc(100vw - 32px), calc((100svh - 128px) * 390 / 693)); }
+  .fr-share-full img { width: min(390px, calc(100vw - 12px), calc((100svh - 64px) * 390 / 693)); }
+}
 
 @media (max-width: 820px) {
   .fr-play { grid-template-columns: minmax(0, 1fr); padding: 12px; }
