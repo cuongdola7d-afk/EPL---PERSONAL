@@ -31,3 +31,27 @@ test('Prepared Render proxy keeps the current same-origin routing, secret and ca
   prepared.routes[0].dest = current.routes[0].dest
   assert.deepEqual(prepared, current, 'Only the upstream destination may change at cutover')
 })
+
+test('service worker, manifest and icons are real files served before the SPA fallback', async () => {
+  const config = JSON.parse(await fs.readFile(new URL('../../vercel.json', import.meta.url), 'utf8'))
+  const filesystem = config.routes.findIndex(route => route.handle === 'filesystem')
+  const manifest = JSON.parse(await fs.readFile(new URL('../../public/manifest.webmanifest', import.meta.url), 'utf8'))
+  const icons = manifest.icons.map(icon => icon.src)
+  for (const path of ['/sw.js', '/manifest.webmanifest', ...icons, '/icons/apple-touch-icon.png', '/icons/badge-96.png']) {
+    for (const route of config.routes.slice(0, filesystem)) {
+      assert.equal(new RegExp(`^${route.src}$`).test(path), false, `${path} must not be rewritten before the filesystem`)
+    }
+    await fs.access(new URL(`../../public${path}`, import.meta.url))
+  }
+  assert.equal(manifest.name, 'prismaXI')
+  assert.equal(manifest.display, 'standalone')
+  assert.equal(manifest.start_url, '/')
+  assert.equal(manifest.scope, '/')
+  assert.equal(manifest.theme_color, '#0a171d')
+  assert.equal(manifest.background_color, '#0a171d')
+  assert.deepEqual(manifest.icons.map(icon => `${icon.sizes}:${icon.purpose ?? 'any'}`),
+    ['192x192:any', '512x512:any', '512x512:maskable'])
+  const html = await fs.readFile(new URL('../../index.html', import.meta.url), 'utf8')
+  assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest"/)
+  assert.match(html, /<link rel="apple-touch-icon" href="\/icons\/apple-touch-icon\.png"/)
+})

@@ -11,6 +11,7 @@ import SiteHeader from './components/SiteHeader.jsx'
 import MinigamePage from './components/MinigamePage.jsx'
 import LiveTestPage from './components/LiveTestPage.jsx'
 import AdminPage from './components/AdminPage.jsx'
+import { PushProvider } from './push/PushProvider.jsx'
 import { parseMinigameRoute } from './minigame/playerGuess.js'
 import { parseClubRoute, clubDetailHash } from './utils/clubRoute.js'
 import { parsePlayerDetailHash, parsePlayerListHash, playerDetailHash, playerListHash } from './utils/playerRoute.js'
@@ -103,8 +104,24 @@ function App() {
       window.scrollTo(0, 0)
     }
 
+    // A notification click: the service worker focuses this tab and sends the link. The same link again
+    // (for example tab=fan while another tab is open) still re-applies the route.
+    function handleWorkerMessage(event) {
+      if (event.data?.type !== 'prismaxi:open' || typeof event.data.url !== 'string') return
+      let target
+      try { target = new URL(event.data.url, window.location.origin) } catch { return }
+      if (target.origin !== window.location.origin) return
+      if (target.pathname !== window.location.pathname) window.location.assign(target.href)
+      else if (target.hash === window.location.hash) handleHashChange()
+      else window.location.hash = target.hash
+    }
+
     window.addEventListener('hashchange', handleHashChange)
-    return () => window.removeEventListener('hashchange', handleHashChange)
+    navigator.serviceWorker?.addEventListener('message', handleWorkerMessage)
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange)
+      navigator.serviceWorker?.removeEventListener('message', handleWorkerMessage)
+    }
   }, [])
 
   const current = page === 'admin'
@@ -125,6 +142,7 @@ function App() {
 
   return (
     <div className={`app-shell${page === 'clubs' ? ' club-home-shell' : page === 'standings' ? ' standings-shell' : ''}`} data-home-theme={homeTheme}>
+      <PushProvider>
       <SiteHeader pages={PAGES} page={page} season={season} theme={homeTheme} account={session.account}
         onThemeChange={setHomeTheme} onSessionChange={setSession} onSeasonChange={next => {
           setSeason(next)
@@ -181,6 +199,7 @@ function App() {
         </div>
       </footer>
       <Analytics beforeSend={event => (isAnalyticsOptedOut() ? null : event)} />
+      </PushProvider>
     </div>
   )
 }

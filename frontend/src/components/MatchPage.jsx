@@ -3,6 +3,7 @@ import { fetchMatches } from '../api/matches.js'
 import { useApiList } from '../hooks/useApiList.js'
 import { buildScheduleHeroChips, isMatchDone, preferredMatchweek } from '../utils/matchView.js'
 import { matchDetailHash, matchListHash } from '../utils/matchRoute.js'
+import { MatchCardSlot } from '../push/PushControls.jsx'
 import { SEASONS } from '../utils/seasons.js'
 import MatchCard from './MatchCard.jsx'
 import MatchDetail from './MatchDetail.jsx'
@@ -92,6 +93,7 @@ function MatchPage({ season, theme = 'dark', matchRoute, accountId = null }) {
             liveState={season === 2026 ? (liveByFixture[selectedMatchId] ?? null) : null}
             isFlashing={season === 2026 && Boolean(flashingIds[selectedMatchId])}
             backLabel={matchRoute?.backHash?.startsWith('#players/') ? 'Cầu thủ' : matchRoute?.backHash ? 'Câu lạc bộ' : 'Lịch đấu'}
+            fanRequest={matchRoute?.tab === 'fan' ? matchRoute : null}
           />
         ) : (
           <>
@@ -194,14 +196,15 @@ function MatchPage({ season, theme = 'dark', matchRoute, accountId = null }) {
                           </div>
                           <div className="mx-day-list">
                             {group.matches.map((match) => (
-                              <MatchCard
-                                key={match.id}
-                                match={match}
-                                season={season}
-                                onOpen={openMatch}
-                                liveState={season === 2026 ? (liveByFixture[match.id] ?? null) : null}
-                                isFlashing={season === 2026 && Boolean(flashingIds[match.id])}
-                              />
+                              <MatchCardSlot key={match.id} match={match} season={season}>
+                                <MatchCard
+                                  match={match}
+                                  season={season}
+                                  onOpen={openMatch}
+                                  liveState={season === 2026 ? (liveByFixture[match.id] ?? null) : null}
+                                  isFlashing={season === 2026 && Boolean(flashingIds[match.id])}
+                                />
+                              </MatchCardSlot>
                             ))}
                           </div>
                         </section>

@@ -38,5 +38,7 @@ export function parseMatchRoute(hash) {
     season: seasonText == null ? null : Number(seasonText),
     week, filter, club: params.get('club') ?? '',
     ...(isValidBackHash(params.get('from')) ? { backHash: params.get('from') } : {}),
+    // A notification link may ask for the fan rating tab; any other value is ignored.
+    ...(params.get('tab') === 'fan' ? { tab: 'fan' } : {}),
   }
 }

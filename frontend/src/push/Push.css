@@ -1,0 +1,143 @@
+/* Follow a club and push notifications. Colours come from the site palette on .app-shell (dark and light). */
+.app-shell {
+  --push-on: #05241c;
+  --push-off: color-mix(in srgb, var(--site-text) 10%, var(--site-card));
+  --push-edge: color-mix(in srgb, var(--site-text) 22%, var(--site-card));
+}
+.app-shell[data-home-theme='light'] { --push-on: #fff; }
+
+.push-icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 8%; }
+
+/* Club page: "Theo dõi" / "Đang theo dõi" */
+.app-shell .push-follow {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 46px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--site-accent); color: var(--push-on); font: inherit; font-size: 15px; font-weight: 700; white-space: nowrap;
+  transition: scale .12s, background .2s, color .2s;
+}
+.app-shell .push-follow.is-on { background: none; color: var(--site-accent); box-shadow: inset 0 0 0 2px var(--site-accent); }
+.push-follow.is-on .push-icon { fill: var(--site-accent); }
+
+/* Match bell: grey off, green on */
+.app-shell .push-match-bell {
+  position: absolute; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--push-off); color: var(--site-muted); cursor: pointer; transition: scale .12s, background .2s, color .2s;
+}
+.push-match-bell .push-icon { width: 23px; height: 23px; }
+.app-shell .push-match-bell[aria-pressed='true'] { background: var(--site-accent); color: var(--push-on); }
+.push-match-bell[aria-pressed='true'] .push-icon { fill: currentColor; }
+.push-follow:active, .push-match-bell:active { scale: .93; }
+:is(.push-follow, .push-match-bell, .push-header-bell, .push-opt, .push-dialog button):focus-visible { outline: 3px solid var(--site-text); outline-offset: 2px; }
+:is(.push-follow, .push-match-bell, .push-opt)[aria-busy='true'] { cursor: progress; }
+
+/* In the match list the card stays a <button>; the bell is its sibling. */
+.push-card-wrap { position: relative; }
+.app-shell .push-card-wrap > .push-match-bell { top: 4px; right: 4px; width: 44px; height: 44px; }
+.app-shell .push-card-wrap > .push-match-bell .push-icon { width: 21px; height: 21px; }
+.push-card-wrap.has-bell .mx-match-meta { padding-right: 44px; }
+.mx-detail-hero.has-bell { position: relative; }
+.mx-detail-hero.has-bell .mx-detail-meta { padding-inline: 50px; }
+.app-shell .mx-detail-hero > .push-match-bell { top: 14px; right: 14px; }
+
+/* Motion: only ever added by a click (see useBellMotion). */
+.push-follow.is-ring .push-icon, .push-match-bell.is-ring .push-icon { animation: push-swing .9s ease-in-out; }
+.push-follow.is-off .push-icon, .push-match-bell.is-off .push-icon { animation: push-swing .35s ease-in-out; }
+.push-follow.is-ring, .push-match-bell.is-ring { animation: push-pop .35s ease-out; }
+.push-follow.is-ring::after, .push-match-bell.is-ring::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; border: 3px solid var(--site-accent);
+  animation: push-wave .75s ease-out both; pointer-events: none;
+}
+.push-follow.is-ring::after { animation-name: push-wave-wide; }
+@keyframes push-swing { 0%, 100% { rotate: 0deg } 15% { rotate: 24deg } 32% { rotate: -20deg } 48% { rotate: 15deg } 64% { rotate: -10deg } 80% { rotate: 5deg } }
+@keyframes push-pop { 40% { transform: scale(1.12) } }
+@keyframes push-wave { from { opacity: .9; transform: scale(1) } to { opacity: 0; transform: scale(1.45) } }
+@keyframes push-wave-wide { from { opacity: .9; transform: none } to { opacity: 0; transform: scale(1.12, 1.5) } }
+
+/* Header: clubs plus single matches */
+.app-shell .push-header-bell {
+  position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--cx-line, var(--site-line)); border-radius: 50%; background: var(--cx-card, var(--site-card));
+  color: var(--cx-text, var(--site-text)); cursor: pointer;
+}
+.push-header-bell em {
+  position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  background: var(--site-accent); color: var(--push-on); font: 800 12px/20px 'Be Vietnam Pro', system-ui, sans-serif; font-style: normal; text-align: center;
+}
+
+/* Sheets */
+.push-dialog { width: min(420px, 100% - 32px); max-width: none; padding: 0; border: 0; background: none; color: var(--site-text); font-family: 'Be Vietnam Pro', system-ui, sans-serif; }
+.push-dialog::backdrop { background: #000b; }
+.push-sheet { display: grid; gap: 16px; padding: 24px; border: 1px solid var(--push-edge); border-radius: 28px; background: var(--site-card); }
+.push-sheet-body { display: grid; gap: 16px; }
+.push-sheet h2 { margin: 0; font-size: 23px; line-height: 30px; font-weight: 800; }
+.push-sheet h3 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 800; }
+.push-list { display: grid; }
+.app-shell .push-opt {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0; border: 0; border-top: 1px solid var(--site-line);
+  background: none; color: inherit; font: inherit; font-size: 17px; font-weight: 600; text-align: left; cursor: pointer;
+}
+.push-opt-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.push-crest { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 800; }
+.push-switch { position: relative; flex: none; width: 52px; height: 30px; border-radius: 15px; background: var(--push-off); transition: background .15s; }
+.push-switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0004; transition: translate .15s; }
+.push-opt[aria-checked='true'] .push-switch { background: var(--site-accent); }
+.push-opt[aria-checked='true'] .push-switch::after { translate: 22px 0; }
+.push-empty { margin: 0; padding: 4px 0; color: var(--site-muted); }
+.app-shell :is(.push-primary, .push-quiet) {
+  min-height: 50px; width: 100%; padding: 0 20px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer;
+}
+.app-shell .push-primary { background: var(--site-accent); color: var(--push-on); }
+.app-shell .push-quiet { background: none; color: var(--site-text); box-shadow: inset 0 0 0 1px var(--push-edge); }
+.push-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.push-confirm .push-sheet { text-align: center; }
+.push-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: push-step; }
+.push-steps li { display: flex; align-items: center; gap: 14px; font-size: 17px; font-weight: 600; counter-increment: push-step; }
+.push-steps li::before {
+  content: counter(push-step); flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--site-accent); color: var(--push-on); font-weight: 800;
+}
+@media (max-width: 600px) {
+  .push-dialog.push-bottom { width: 100%; margin: auto 0 0; }
+  .push-dialog.push-bottom .push-sheet { border-radius: 28px 28px 0 0; padding-bottom: 28px; }
+}
+
+/* Short error line */
+.push-notice {
+  position: fixed; left: 50%; bottom: 20px; z-index: 60; translate: -50% 0; width: max-content; max-width: calc(100% - 32px);
+  margin: 0; padding: 12px 18px; border-radius: 14px; background: var(--site-text); color: var(--site-bg);
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px #0006;
+}
+
+/* Admin test send */
+.push-test { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.push-test-ok, .push-test-error { font-size: 14px; font-weight: 600; }
+.push-test-ok { color: var(--site-accent); }
+.push-test-error { color: #ff6b6f; }
+.app-shell[data-home-theme='light'] .push-test-error { color: #c93b3b; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.push-follow, .push-match-bell, .push-match-bell .push-icon, .push-follow .push-icon, .push-switch, .push-switch::after),
+  :is(.push-follow, .push-match-bell)::after { animation: none !important; transition: none !important; }
+}
+.app-shell .adm-push-test {
+  min-height: 44px; padding: 0 18px; border: 1px solid var(--adm-line); border-radius: 999px;
+  background: var(--adm-card); color: inherit; font: inherit; font-weight: 700; cursor: pointer;
+}
+.adm-push-test:hover { border-color: var(--adm-acc); }
+.adm-push-test:disabled { opacity: .6; cursor: progress; }
+
+/* Narrow header: the bell looks like the 38px theme toggle but keeps a 44px hit area, so "Đăng nhập" still fits. */
+@media (max-width: 560px) {
+  .app-shell .site-header .header-inner { column-gap: 6px; }
+  .app-shell .site-header .cx-header-controls { gap: 6px; }
+  .app-shell .site-header .cx-header-controls .cx-season select { padding: 8px 22px 8px 10px; font-size: 13px; }
+  .app-shell .site-header .cx-header-controls .cx-season > span:last-child { right: 8px; }
+  /* 44px button, 38px in the layout (negative margin), 38px circle drawn behind the icon. */
+  .app-shell .site-header .push-header-bell { margin: -3px; border: 0; background: none; }
+  .app-shell .site-header .push-header-bell::before {
+    content: ""; position: absolute; inset: 3px; border: 1px solid var(--cx-line); border-radius: 50%; background: var(--cx-card); z-index: -1;
+  }
+  .app-shell .site-header .push-header-bell { isolation: isolate; }
+  .app-shell .site-header .push-header-bell .push-icon { width: 18px; height: 18px; }
+  .app-shell .site-header .push-header-bell em { top: -6px; right: -6px; min-width: 18px; height: 18px; font-size: 11px; line-height: 18px; }
+}

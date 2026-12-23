@@ -28,6 +28,9 @@ import MatchStats from './MatchStats.jsx'
 import FanRatingTab from './FanRatingTab.jsx'
 import { useFanRatingMatch } from '../hooks/useFanRatingMatch.js'
 import PlayerMatchSheet from './PlayerMatchSheet.jsx'
+import { MatchBell } from '../push/PushControls.jsx'
+import { usePush } from '../push/PushProvider.jsx'
+import { matchBellEligible } from '../utils/push.js'
 
 const POSITIONS = { G: 'GK', D: 'DEF', M: 'MID', F: 'FWD' }
 const EVENT_FIELDS = [
@@ -637,7 +640,7 @@ function LiveScorers({ goals }) {
   )
 }
 
-function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đấu', liveState = null, isFlashing = false, accountId = null }) {
+function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đấu', liveState = null, isFlashing = false, accountId = null, fanRequest = null }) {
   const [detail, setDetail] = useState(null)
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
@@ -648,6 +651,7 @@ function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đ
   const fan = useFanRatingMatch(matchId, season === 2026, `${accountId ?? 'guest'}:${fanOpened}`)
   const headingRef = useRef(null)
   const sheetTriggerRef = useRef(null)
+  const push = usePush()
 
   useEffect(() => {
     headingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -658,6 +662,14 @@ function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đ
     setSelectedPlayer(null)
     setTab('lineup')
   }, [matchId, season])
+
+  // A notification link (tab=fan) opens the rating tab; it falls back to the line-ups while the rating data is
+  // missing. Runs once per navigation, so a later tab switch by the user is never undone.
+  useEffect(() => {
+    if (!fanRequest || season !== 2026) return
+    setTab('fan')
+    setFanOpened(count => count + 1)
+  }, [fanRequest, season])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -733,7 +745,8 @@ function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đ
 
   return <div className="mx-detail" aria-busy={status === 'loading'}>
     <button className="mx-back" type="button" onClick={onClose}>‹ <span>{backLabel}</span></button>
-    {match && <header className="mx-detail-hero">
+    {match && <header className={`mx-detail-hero${push.available && matchBellEligible(match, season) ? ' has-bell' : ''}`}>
+      <MatchBell match={match} season={season} />
       <div className="mx-detail-meta">
         <span className="mx-gw">GW{match.matchweek}</span>
         {season === 2026 ? <MatchKickoff match={match} season={season} /> : <time dateTime={match.date}>{dateLabel(match.date)}</time>}

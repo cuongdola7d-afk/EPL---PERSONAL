@@ -1,6 +1,6 @@
 # Theo dõi đội và thông báo đẩy (Web Push) — 2026/27
 
-> Trạng thái ngày **23/12/2026**: backend đã viết và kiểm thử trên H2. **Chưa** migration TiDB, **chưa** deploy, **chưa** có giao diện và service worker. Cờ mặc định tắt và mặc định chạy thử (dry-run).
+> Trạng thái ngày **24/12/2026**: backend đã migration TiDB và (theo người dùng báo) đang chạy production với `PREMIERHUB_PUSH_ENABLED=true` + `PREMIERHUB_PUSH_DRY_RUN=true`. Giao diện và service worker đã viết và kiểm trên H2 local, **chưa commit, chưa deploy**. Xem mục [Giao diện](#giao-diện) và [lưu ý phát hành giao diện](#lưu-ý-phát-hành-giao-diện).
 
 Người dùng không cần đăng nhập. Họ theo dõi CLB hoặc bật chuông cho một trận, rồi nhận thông báo đẩy của trình duyệt:
 
@@ -155,6 +155,29 @@ $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Cr
 
 Đổi cặp khóa VAPID làm mọi đăng ký cũ hết hiệu lực: trình duyệt phải đăng ký lại. Đổi `DEVICE_SECRET` làm mọi cookie thiết bị cũ mất liên kết. Đăng ký lại cùng endpoint và `auth` sẽ gắn lại vào thiết bị cũ.
 
+## Giao diện
+
+Code: `frontend/src/push/` (trạng thái chung, nút, sheet), `frontend/src/api/push.js`, `frontend/src/utils/push.js` (luật thuần, có test), `frontend/public/sw.js`, `frontend/public/manifest.webmanifest`, `frontend/public/icons/`. Mẫu thiết kế cuối là `thong-bao-mockup.html` (thanh vàng và khung điện thoại trong mẫu chỉ để xem thử, không đưa lên web).
+
+- **Một chỗ giữ trạng thái:** `PushProvider` bọc toàn bộ App. Sau lần vẽ đầu tiên mới gọi `/config`; nếu `enabled=true` thì gọi `/me` **đúng một lần** cho cả trang (lần đầu `/me` cấp cookie thiết bị, gọi song song sẽ sinh hai cookie; StrictMode cũng chỉ gọi một lần). Cờ tắt hoặc lỗi thì ẩn mọi chuông, web chạy như cũ. Thẻ trận và trang không tự gọi API push.
+- **Chuông chỉ sáng khi máy thật sự nhận được:** quyền `granted`, trình duyệt còn đăng ký với đúng khóa VAPID hiện hành, `registered=true`, và trận/CLB đang bật. Thu hồi quyền thì chuông tắt; bấm lại sẽ xin quyền, đăng ký lại và giữ nguyên danh sách.
+- **Tự sửa khi tải trang (không bao giờ tự hỏi quyền):** quyền đã `granted`, server còn theo dõi/chuông mà `registered=false` hoặc trình duyệt mất đăng ký thì đăng ký lại âm thầm. Khóa VAPID khác khóa cũ thì hủy đăng ký cũ rồi đăng ký mới.
+- **Lần bấm đầu:** `Notification.requestPermission()` được gọi ngay trong lần bấm, trước mọi lệnh mạng (service worker đăng ký sẵn sau `/config`). Thứ tự: quyền → `subscribe` → `PUT /subscription` → theo dõi/chuông. Giao diện đổi trước (optimistic), khóa nút khi đang gửi; lỗi server thì trả lại trạng thái cũ và hiện một dòng lỗi ngắn. Đăng ký với dịch vụ push quá 30 giây thì bỏ, coi như lỗi (đã gặp Chrome profile mới bị treo).
+- **Sheet hướng dẫn**, chọn theo thứ tự: trình duyệt trong app (TikTok, Messenger, Facebook, Instagram, Zalo; xét trước iPhone) → iPhone/iPad chưa mở từ màn hình chính (4 bước) → mở từ màn hình chính nhưng không hỗ trợ ("Cần iOS 16.4 trở lên") → quyền bị chặn → trình duyệt khác không hỗ trợ. Đóng hộp xin quyền (vẫn `default`) thì không làm gì.
+- **Nút:** trang CLB (mùa 2026/27, cạnh hạng/điểm) "Theo dõi"/"Đang theo dõi", bỏ theo dõi phải xác nhận. Chuông trận ở góc phải thẻ trận (Lịch đấu) và đầu trang trận, chỉ cho trận sắp đá/đang đá mùa 2026/27, bấm là đổi, không hỏi. Mặc định của một trận là "máy có theo dõi một trong hai đội"; mong muốn bằng mặc định thì `DELETE /matches/{id}`, khác thì `PUT` với `enabled`. Thẻ trận vẫn là `<button>`, chuông là phần tử anh em, không lồng. Chuông ở thanh trên đếm số CLB + số trận bật riêng chưa xong, mở sheet "Đang nhận thông báo" (CLB, trận bật riêng, "Báo khi").
+- **Chuyển động** như mẫu: bật = lắc + nảy + vòng sóng khoảng 1 giây; tắt = lắc ngắn. Chỉ khi người dùng bấm, không khi tải hay đồng bộ; tắt hẳn khi `prefers-reduced-motion`.
+- **Trợ năng:** `aria-pressed`, nhãn có tên CLB/trận, vùng bấm 44 px (thanh trên ở màn hẹp: nút trông 38 px nhưng vùng bấm vẫn 44 px), dùng được bằng bàn phím, đóng sheet thì focus về nút đã mở.
+- **Mở từ thông báo:** service worker tìm tab prismaXI đang mở, focus và gửi link cho trang (`postMessage`); không có tab thì mở tab mới. Chỉ link cùng origin; link lạ hoặc payload hỏng mở trang chủ. `parseMatchRoute` nhận `tab=fan` (giá trị khác bỏ qua); trang trận mở thẳng tab Chấm điểm nếu có dữ liệu, không thì tab mặc định. Chạy cả khi trận đó đang mở ở tab khác; người dùng đổi tab sau đó thì không bị kéo lại.
+- **Gửi thử (chỉ ADMIN):** nút "Gửi thông báo thử" ở trang Quản trị gọi `POST /api/push/test` cho máy đang dùng. Máy chưa đăng ký thì nhắc bật chuông trước.
+- **Service worker** chỉ xử lý `push`, `notificationclick`, `pushsubscriptionchange`; không có `fetch`, không cache. `push` luôn hiện thông báo, kể cả payload hỏng (tiêu đề "prismaXI", mở trang chủ). `pushsubscriptionchange` thử đăng ký lại và gửi lên server; không được thì để lần tải trang sau sửa.
+- **Thêm vào màn hình chính:** `manifest.webmanifest` (`standalone`, `start_url`/`scope` là `/`, màu `#0a171d`), icon PNG 192, 512, 512 maskable, `apple-touch-icon` 180 và badge đơn sắc nền trong, tất cả vẽ từ `prismaxi-logo.svg` (render một lần bằng Chrome headless, không thêm thư viện). `vercel.json` không cần sửa: `/sw.js`, manifest và icon là file thật, được `{ "handle": "filesystem" }` phục vụ trước luật dồn về `index.html` (có test trong `deployment.test.js`).
+
+### Kiểm thử giao diện (24/12/2026, H2 local)
+
+- `npm test`: 320/320 đạt (thêm test chọn sheet hướng dẫn, tính trạng thái chuông, chọn PUT/DELETE, `tab=fan`, API push, và `sw.js` với payload tốt, payload hỏng, link khác origin, bấm thông báo, `pushsubscriptionchange`). `npm run build` đạt; `dist/` có `sw.js`, manifest và 5 icon.
+- Chrome thật (Playwright, H2 bản sao, khóa VAPID tạo riêng để thử, `DRY_RUN=false`): theo dõi/bỏ theo dõi (có xác nhận), tắt một trận khi đang theo dõi CLB (`PUT false`), bật một trận lẻ (`PUT true`), về mặc định gửi `DELETE`, đổi "Báo khi", tải lại vẫn giữ, lỗi server thì trả lại, quyền bị chặn, đóng hộp xin quyền, sheet iPhone và TikTok, cờ tắt hoặc `/config` lỗi thì ẩn mọi chuông và không gọi `/me`, `/me` đúng 1 lần, `prefers-reduced-motion`, bàn phím và trả focus. Bề rộng 1366/390/360, tối và sáng: không tràn ngang, chuông không đè chữ, không lỗi console.
+- Gửi thật: đăng ký FCM thật thành công, "Gửi thông báo thử" làm backend gửi tới FCM (`PUSH_SENT ... SENT=1 dryRun=false`). Chrome do công cụ tự động điều khiển không hiển thị thông báo nào (kể cả `showNotification` gọi trực tiếp), nên bước "thông báo hiện và bấm mở đúng trang" chưa được tự kiểm; cần làm tay trên Chrome thường và điện thoại thật.
+
 ## Thứ tự phát hành
 
 1. Deploy backend với `PREMIERHUB_PUSH_ENABLED=false` (mặc định). API đọc trả `enabled=false`.
@@ -162,6 +185,10 @@ $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Cr
 3. Đặt 4 biến khóa và bật `PREMIERHUB_PUSH_ENABLED=true`, giữ `PREMIERHUB_PUSH_DRY_RUN=true`.
 4. Theo dõi trọn một vòng đấu: các dòng `PUSH_EVENT` (loại, trận, tỉ số, phút, `delayMs` từ lúc lấy dữ liệu), số người nhận, không có sự kiện trùng hay hủy bàn giả. Kiểm tra mức dùng RU trên TiDB.
 5. Đặt `PREMIERHUB_PUSH_DRY_RUN=false` để gửi thật. Sau khi có giao diện và service worker thì thử `POST /test` trên điện thoại thật trước.
+
+### Lưu ý phát hành giao diện
+
+Production đang `PREMIERHUB_PUSH_ENABLED=true` + `PREMIERHUB_PUSH_DRY_RUN=true`: `/config` trả `enabled=true`, nên **giao diện lên tới đâu là chuông hiện tới đó**, nhưng ở dry-run server không gửi gì (kể cả "Gửi thông báo thử"). Vì vậy chỉ push/deploy giao diện **sau khi** một vòng đấu chạy thử dry-run đạt (bước 4) **và** đã đặt `PREMIERHUB_PUSH_DRY_RUN=false`. Nếu cần deploy frontend vì việc khác trước thời điểm đó thì không đưa các file giao diện push vào bản deploy.
 
 ### Trạng thái (23/12/2026)
 
@@ -176,7 +203,8 @@ Mô phỏng một trận đầy đủ (`PushSimulationTest`), đọc mỗi 30 gi
 
 ## Giới hạn đã biết
 
-- Chưa có giao diện, service worker hay xử lý `pushsubscriptionchange`. Frontend chưa đọc tham số `tab=fan`.
+- Chưa thử trên điện thoại thật (Android Chrome, iPhone thêm vào màn hình chính) và chưa thấy thông báo hiện thật trên máy (xem Kiểm thử giao diện).
+- Số trên chuông thanh trên dùng trạng thái trận lúc tải danh sách trận; trận vừa kết thúc vẫn được đếm cho tới lần tải trang sau.
 - Tốc độ báo bàn phụ thuộc chu kỳ của `LiveScoreService` (30 giây) cộng chu kỳ phát hiện (15 giây). FPL đôi khi trễ hơn truyền hình. Hủy bàn cần thêm một lần lấy FPL (khoảng 30 giây nữa).
 - Bàn thắng nằm đúng trong lần lấy có FT không được báo riêng; nó chỉ hiện trong tỉ số "Hết trận".
 - Khi `LiveScoreService` chưa có dữ liệu trận (ví dụ ngoài vòng đang theo dõi), sẽ không có thông báo bàn thắng. Lần đầu có tỉ số chỉ được ghi làm mốc.

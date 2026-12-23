@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { fetchClub, fetchClubOverview, fetchClubSeasonTrends, fetchClubStatistics } from '../api/clubs.js'
 import { fetchPlayers } from '../api/players.js'
 import { fetchMatches } from '../api/matches.js'
+import { ClubFollowButton } from '../push/PushControls.jsx'
 import { fetchStandings } from '../api/standings.js'
 import { useApiList } from '../hooks/useApiList.js'
 import { useApiResource } from '../hooks/useApiResource.js'
@@ -643,6 +644,7 @@ export default function ClubDetailPage({ route, season }) {
           </div>}
           <div className="cd-pills">
           {standing && <><span className="cd-pill cd-pill-accent">Hạng {standing.position}</span><span className="cd-pill">{standing.points} điểm</span></>}
+          <ClubFollowButton clubId={route.clubId} clubName={club.data.name} season={season} />
           <FormStrip matches={done.slice(0,5).reverse()} clubId={route.clubId} season={season} /></div></div></div>
         {matches.status === 'success' ? <><FeaturedMatch label="Trận trước" match={done[0]} season={season} fromHash={fromHash} />
           <FeaturedMatch label="Trận kế tiếp" match={soon[0]} season={season} fromHash={fromHash} /></> : <div className="cd-header-state"><DataState {...matches} title="lịch đấu" /></div>}

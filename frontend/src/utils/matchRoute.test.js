@@ -30,3 +30,13 @@ test('match return links reject external URLs and invalid player targets', () =>
     assert.equal(parseMatchRoute(`#matches/123?season=2026&from=${encodeURIComponent(from)}`).backHash, undefined)
   }
 })
+
+test('a notification link opens the fan rating tab; any other tab value is ignored', () => {
+  assert.deepEqual(parseMatchRoute('#matches/900?season=2026&tab=fan'), {
+    matchId: 900, season: 2026, week: null, filter: 'all', club: '', tab: 'fan',
+  })
+  for (const tab of ['stats', 'FAN', '', 'fan ']) {
+    assert.equal(parseMatchRoute(`#matches/900?season=2026&tab=${encodeURIComponent(tab)}`).tab, undefined, tab)
+  }
+  assert.equal(parseMatchRoute('#matches/900?season=2026').tab, undefined)
+})

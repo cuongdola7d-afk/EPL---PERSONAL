@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import AccountMenu from './AccountMenu.jsx'
+import { HeaderBell } from '../push/PushControls.jsx'
 import { SEASONS } from '../utils/seasons.js'
 import './SiteHeader.css'
 
@@ -35,6 +36,7 @@ export default function SiteHeader({ pages, page, season, onSeasonChange, theme,
             <circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" />
           </svg>
         </button>
+        <HeaderBell />
       </div>
       <AccountMenu onSessionChange={onSessionChange} />
     </div>

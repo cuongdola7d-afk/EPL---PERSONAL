@@ -8,6 +8,7 @@ import {
 } from '../utils/adminDataHealth.js'
 import { isAnalyticsOptedOut, PAGE_LABELS, setAnalyticsOptOut } from '../utils/analytics.js'
 import './AdminPage.css'
+import { PushTestButton } from '../push/PushControls.jsx'
 
 const VN_TZ = 'Asia/Ho_Chi_Minh'
 
@@ -418,6 +419,7 @@ export default function AdminPage({ theme = 'dark', account, authLoading }) {
               {data?.generatedAtUtc ? ` · cập nhật lúc ${formatTimeVn(data.generatedAtUtc)}` : ''}
             </p>
           </div>
+          <PushTestButton className="adm-push-test" />
           <span className="adm-seg" role="group" aria-label="Khoảng thời gian">
             <button type="button" aria-pressed={range === 7} onClick={() => setRange(7)}>7 ngày</button>
             <button type="button" aria-pressed={range === 30} onClick={() => setRange(30)}>30 ngày</button>
