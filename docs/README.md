@@ -14,7 +14,8 @@ Tên có chữ plan/release hoặc ngày cũ không tự quyết định tài li
 
 | Đọc gì | Mục đích / trạng thái |
 | --- | --- |
-| [README dự án](../README.md) | Hiện hành: giới thiệu, kiến trúc, local, test/build và console |
+| [README dự án](../README.md) | Trang giới thiệu dự án (tiếng Anh) |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | Hiện hành: kiến trúc, local, test/build và console |
 | [AGENTS.md](../AGENTS.md) | Hiện hành: cộng tác, luật dữ liệu và ranh giới quyền thao tác |
 | [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md) | Hỗn hợp: hồ sơ bàn giao, code/API/schema và checkpoint có ngày/nguồn |
 | [LEARNING_TASKS.md](LEARNING_TASKS.md) | Lịch sử học tập: các bài cũ đã hoàn thành, có vị trí implementation/test |
@@ -29,7 +30,7 @@ Muốn tiếp tục một GW, đọc workflow và `sources.md` đúng GW trướ
 | [auth-local-2026.md](auth-local-2026.md) | Hỗn hợp: local email/session/CSRF/rate limit và các thay đổi proxy; phần production đọc cùng auth release/cutover |
 | [player-guess-minigame-local-data.md](player-guess-minigame-local-data.md) | Hiện hành: profile `minigame-local`, H2 riêng, bảy CSV bootstrap và giới hạn snapshot local |
 
-Lệnh nhanh ở [README — Chạy local](../README.md#chạy-local) và [Test và build](../README.md#test-và-build). Profile local không kết hợp `prod`; không sao chép credential hoặc H2 production để làm fixture. Snapshot roster local không phải dữ liệu production mới nhất. Google local có cấu hình riêng trong hướng dẫn tính năng bên dưới.
+Lệnh nhanh ở [Hướng dẫn phát triển — Chạy local](DEVELOPMENT.md#chạy-local) và [Test và build](DEVELOPMENT.md#test-và-build). Profile local không kết hợp `prod`; không sao chép credential hoặc H2 production để làm fixture. Snapshot roster local không phải dữ liệu production mới nhất. Google local có cấu hình riêng trong hướng dẫn tính năng bên dưới.
 
 ## Tính năng
 
@@ -108,7 +109,7 @@ Checkpoint và dữ liệu nằm ngoài `docs/`:
 | [stage-2-api-errors.md](stage-2-api-errors.md) | Bài học validation/HTTP/error DTO còn hữu ích; kiểm exception/contract hiện tại trước sửa |
 | [stage-2-production-readiness.md](stage-2-production-readiness.md) | Chuẩn bị executable JAR/deploy ban đầu; mô tả đóng gói CSV demo và chưa có DB là lịch sử |
 | [gw3-2026-production-import.md](gw3-2026-production-import.md) | Biên bản nhập GW3; giữ căn cứ, không nhập lại như batch mới |
-| [Phụ lục README cũ](../README.md#phụ-lục-lịch-sử-readme) | Ghi chép v1/2024, API-Football, Railway (Railway đã xóa ngày 21/11/2026; production là Render + Aiven) và CLI cũ được bảo tồn; một số cơ chế vẫn tham chiếu theo đúng mùa/phạm vi |
+| [Phụ lục README cũ](DEVELOPMENT.md#phụ-lục-lịch-sử-readme) | Ghi chép v1/2024, API-Football, Railway (Railway đã xóa ngày 21/11/2026; production là Render + Aiven) và CLI cũ được bảo tồn; một số cơ chế vẫn tham chiếu theo đúng mùa/phạm vi |
 
 ## Cập nhật mục lục
 
