@@ -2,7 +2,7 @@
 
 > Cập nhật tài liệu: **10/11/2026, giờ Việt Nam**. Đây là điểm đọc đầu tiên để hiểu dự án hiện tại, không phải đặc tả của một dự án mới. Bản đầu đã đối chiếu mã nguồn, cấu hình, schema, tài liệu và checkpoint GW10/GW11; bản cập nhật đối chiếu thêm DRAFT, Git và các file local liên quan. Những số liệu production bên dưới vẫn là kết quả đã kiểm chứng lúc **09/11/2026 16:04–16:05 UTC = 23:04–23:05 Việt Nam**; chưa kiểm tra lại production trong lượt cập nhật tài liệu 10/11.
 
-Đợt dọn 3 chuẩn hóa [README hiện hành](README.md), [AGENTS](AGENTS.md) và tạo [mục lục tài liệu theo công việc](docs/README.md). Đọc mục lục để phân biệt tài liệu Hiện hành/Hỗn hợp/Lịch sử; file này tiếp tục giữ chi tiết bàn giao và các checkpoint có mốc.
+Đợt dọn 3 chuẩn hóa [README hiện hành](docs/DEVELOPMENT.md), [AGENTS](AGENTS.md) và tạo [mục lục tài liệu theo công việc](docs/README.md). Đọc mục lục để phân biệt tài liệu Hiện hành/Hỗn hợp/Lịch sử; file này tiếp tục giữ chi tiết bàn giao và các checkpoint có mốc.
 
 ## 0. Nguồn, mức xác minh và phạm vi bàn giao
 

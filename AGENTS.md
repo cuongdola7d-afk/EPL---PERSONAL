@@ -6,7 +6,7 @@ PremierHub là dự án học Full-stack qua dữ liệu Premier League; PrismaX
 
 Người học bắt đầu với Python, Java, OOP và SQL/MySQL cơ bản, học web/Spring Boot qua dự án. Giải thích bằng tiếng Việt, gắn lý thuyết trực tiếp với code và ví dụ nhỏ; không suy rằng lịch sử học tập là tiến độ sản phẩm hiện tại.
 
-Đọc [README.md](README.md) để chạy local, [docs/README.md](docs/README.md) để chọn hướng dẫn, [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) để nhận bàn giao luật/checkpoint. Ngữ cảnh kỹ thuật dưới đây đối chiếu code/config local ngày **10/11/2026**; production/Git cần đọc theo ngày và nguồn xác minh riêng.
+Đọc [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) để chạy local, [docs/README.md](docs/README.md) để chọn hướng dẫn, [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) để nhận bàn giao luật/checkpoint. Ngữ cảnh kỹ thuật dưới đây đối chiếu code/config local ngày **10/11/2026**; production/Git cần đọc theo ngày và nguồn xác minh riêng.
 
 ## Công nghệ và đường chạy
 
@@ -146,7 +146,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-Chọn lệnh theo nhiệm vụ, không cần chạy mọi lệnh cho mỗi thay đổi. Các profile `auth-local`, `minigame-local`, yêu cầu JDK/Node và luồng proxy được hướng dẫn ở [README](README.md#chạy-local); hướng dẫn chuyên sâu trong [mục lục local](docs/README.md#phát-triển-local). Thay đổi chỉ Markdown kiểm liên kết/đường dẫn/tính nhất quán và `git diff --check`, không cần chạy lại full test/build.
+Chọn lệnh theo nhiệm vụ, không cần chạy mọi lệnh cho mỗi thay đổi. Các profile `auth-local`, `minigame-local`, yêu cầu JDK/Node và luồng proxy được hướng dẫn ở [hướng dẫn phát triển](docs/DEVELOPMENT.md#chạy-local); hướng dẫn chuyên sâu trong [mục lục local](docs/README.md#phát-triển-local). Thay đổi chỉ Markdown kiểm liên kết/đường dẫn/tính nhất quán và `git diff --check`, không cần chạy lại full test/build.
 
 ## Cách hiểu lộ trình học cũ
 
