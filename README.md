@@ -153,6 +153,6 @@ Fixtures and the league table come from [football-data.org](https://www.football
 
 ## Author
 
-**cuongdola7d-afk**, IT student
+**Đỗ Đức Cường**, IT student
 
 [cuongdola7d@gmail.com](mailto:cuongdola7d@gmail.com) · [GitHub](https://github.com/cuongdola7d-afk)
