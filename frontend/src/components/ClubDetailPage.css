@@ -295,6 +295,13 @@ a.cd-match-box:hover { border-color: var(--cx-accent); }
   font-weight: 800;
   text-transform: uppercase;
 }
+.cd-nx-score {
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--cx-text);
+  white-space: nowrap;
+}
 .cd-tm {
   display: flex;
   align-items: center;

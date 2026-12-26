@@ -5,10 +5,11 @@ import { fetchMatches } from '../api/matches.js'
 import { useApiList } from '../hooks/useApiList.js'
 import { useLiveScores } from '../hooks/useLiveScores.js'
 import { clubDetailHash } from '../utils/clubRoute.js'
+import { matchDetailHash } from '../utils/matchRoute.js'
 import { playerDetailHash } from '../utils/playerRoute.js'
 import { standingBand, ratingClass } from '../utils/clubView.js'
 import { recentClubForm, playerLeaders, ratingMinimum, ratingCandidates } from '../utils/standingsView.js'
-import { applyLiveToStandings } from '../utils/standingsLive.js'
+import { applyLiveToStandings, liveChipAriaLabel } from '../utils/standingsLive.js'
 import { clubVisual } from '../utils/matchView.js'
 import { getInitials } from '../utils/initials.js'
 import { SEASONS } from '../utils/seasons.js'
@@ -96,10 +97,14 @@ function ClubsTable({ season }) {
                   <span className="st-team-name">{row.clubName}</span>
                   <abbr className="st-team-code" title={row.clubName}>{visual.code}</abbr>
                 </a>
-                {chip && <span className={`st-live-chip st-live-chip-${chipTone}`}>
+                {chip && <a
+                  className={`st-live-chip st-live-chip-${chipTone}`}
+                  href={matchDetailHash(chip.fixtureId, { season, week: chip.matchweek })}
+                  aria-label={liveChipAriaLabel(chip)}
+                >
                   {chip.homeCode} {chip.homeScore}–{chip.awayScore} {chip.awayCode}
                   {chip.minuteLabel && <em>{chip.minuteLabel}</em>}
-                </span>}
+                </a>}
               </div>
             </th>
             <td>{row.played}</td>

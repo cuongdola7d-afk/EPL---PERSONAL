@@ -57,7 +57,8 @@
 .st-team-code { display: none; text-decoration: none; }
 .st-gd-short { display: none; }
 .st-crest { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 9px; text-shadow: 0 1px 2px #0005; box-shadow: 0 5px 12px #0004; }
-.st-live-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 800; border: 1px solid var(--cx-line); background: var(--cx-card2); font-variant-numeric: tabular-nums; }
+.st-live-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 800; border: 1px solid var(--cx-line); background: var(--cx-card2); font-variant-numeric: tabular-nums; position: relative; transition: border-color .15s; }
+.st-live-chip:hover { border-color: var(--cx-accent); }
 .st-live-chip-w { color: var(--cx-up); border-color: color-mix(in srgb, var(--cx-up) 40%, transparent); }
 .st-live-chip-l { color: var(--cx-down); border-color: color-mix(in srgb, var(--cx-down) 40%, transparent); }
 .st-live-chip-d { color: var(--cx-muted); }
@@ -130,6 +131,9 @@
   .st-gd-full { display: none; }
   .st-gd-short { display: inline; }
   .st-live-chip { font-size: 10px; padding: 1px 6px; margin-left: 32px; gap: 4px; }
+  /* Taller tap target (32px+) without a taller row: stays inside the row; the team link keeps its own area on top. */
+  .st-live-chip::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -9px; }
+  .st-team { position: relative; z-index: 1; }
   .st-table .st-points { width: 52px; padding-right: 22px; font-size: 14px; }
   .st-table thead th:last-child { padding-right: 22px; }
   .st-pts-add { font-size: 9px; top: -6px; padding: 1px 3px; }

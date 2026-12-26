@@ -5,6 +5,7 @@ import { matchDetailHash, parseMatchRoute } from './matchRoute.js'
 import { playerDetailHash, parsePlayerDetailHash } from './playerRoute.js'
 import {
   standingBand,
+  clubLiveMatchDisplay,
   clubMatches,
   clubMatchResult,
   FOOT_LABEL,
@@ -293,4 +294,38 @@ test('playerPositionChips limits to two chips and falls back to primaryPosition'
   assert.equal(squadRatingBand(7.07), 'good')
   assert.equal(squadRatingBand(6.71), 'mid')
   assert.equal(squadRatingBand(6.38), 'low')
+})
+
+test('clubLiveMatchDisplay: live data wins over the DB status for the club matches tab', () => {
+  const nowMs = Date.parse('2026-11-29T16:10:00Z')
+  const fixture = (status, homeGoals = null, awayGoals = null) => ({
+    id: 77, matchweek: 13, homeClubId: 1, awayClubId: 2, homeClub: 'Hull City AFC', awayClub: 'Liverpool FC',
+    status, homeGoals, awayGoals,
+  })
+  const live = (extra) => ({
+    fixtureId: 77, status: 'LIVE', minute: 77, homeScore: 1, awayScore: 1,
+    goals: [], assists: [], redCards: [], updatedAt: '2026-11-29T16:10:00Z', ...extra,
+  })
+
+  // LIVE (DB still SCHEDULED): live score home first, running minute badge
+  assert.deepEqual(clubLiveMatchDisplay(fixture('SCHEDULED'), live(), nowMs),
+    { tone: 'live', label: "Đang đá 77'", score: '1–1' })
+  // The minute keeps running between server updates, like the schedule page card
+  assert.equal(clubLiveMatchDisplay(fixture('LIVE'), live(), nowMs + 65_000).label, "Đang đá 78'")
+  assert.equal(clubLiveMatchDisplay(fixture('LIVE'), live({ minute: 45 }), nowMs).label, "Đang đá 45'+")
+  // Halftime
+  assert.deepEqual(clubLiveMatchDisplay(fixture('LIVE'), live({ minute: 45, halftime: true, homeScore: 0 }), nowMs),
+    { tone: 'live', label: 'Nghỉ giữa hiệp', score: '0–1' })
+  // Live FT while DB is not FINISHED yet: score and "Kết thúc"
+  assert.deepEqual(clubLiveMatchDisplay(fixture('LIVE'), live({ status: 'FT', minute: 90, homeScore: 2 }), nowMs),
+    { tone: 'ft', label: 'Kết thúc', score: '2–1' })
+  // DB LIVE without live data: DB score when there is one, otherwise no score
+  assert.deepEqual(clubLiveMatchDisplay(fixture('LIVE', 0, 2), null, nowMs),
+    { tone: 'live', label: 'Đang diễn ra', score: '0–2' })
+  assert.deepEqual(clubLiveMatchDisplay(fixture('LIVE'), null, nowMs),
+    { tone: 'live', label: 'Đang diễn ra', score: null })
+  // Not started: nothing live (also when live only says PRE)
+  assert.equal(clubLiveMatchDisplay(fixture('SCHEDULED'), null, nowMs), null)
+  assert.equal(clubLiveMatchDisplay(fixture('SCHEDULED'), live({ status: 'PRE', minute: 0, homeScore: null, awayScore: null }), nowMs), null)
+  assert.equal(clubLiveMatchDisplay(fixture('POSTPONED'), null, nowMs), null)
 })

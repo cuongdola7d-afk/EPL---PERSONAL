@@ -6,11 +6,14 @@ import { ClubFollowButton } from '../push/PushControls.jsx'
 import { fetchStandings } from '../api/standings.js'
 import { useApiList } from '../hooks/useApiList.js'
 import { useApiResource } from '../hooks/useApiResource.js'
+import { useLiveClock } from '../hooks/useLiveClock.js'
+import { useLiveScores } from '../hooks/useLiveScores.js'
 import { clubDetailHash } from '../utils/clubRoute.js'
 import FlagIcon from './FlagIcon.jsx'
 import {
   calculateAge,
   clampTooltipPosition,
+  clubLiveMatchDisplay,
   clubMatches,
   clubMatchResult,
   clubPerspectiveScore,
@@ -419,13 +422,15 @@ function OverviewTab({ resource, season, clubColor, fromHash }) {
   )
 }
 
-function UpcomingCard({ match, clubId, season, fromHash, isFirst }) {
+function UpcomingCard({ match, clubId, season, fromHash, isFirst, liveState = null }) {
   const { date, time } = formatShortKickoffDate(match, season)
   const isHomeOwn = match.homeClubId === clubId
   const isAwayOwn = match.awayClubId === clubId
-  const isLive = match.status === 'LIVE'
-  const statusText = isLive
-    ? 'Đang diễn ra'
+  const nowMs = useLiveClock(liveState)
+  const live = clubLiveMatchDisplay(match, liveState, nowMs)
+  const isLive = live?.tone === 'live'
+  const statusText = live
+    ? live.label
     : match.status === 'POSTPONED'
       ? 'Hoãn'
       : match.status === 'SUSPENDED'
@@ -451,7 +456,7 @@ function UpcomingCard({ match, clubId, season, fromHash, isFirst }) {
           <span className="cd-tm-s">{clubShortName(match.homeClub)}</span>
           <HomeCrest name={match.homeClub} />
         </span>
-        <i aria-hidden="true">vs</i>
+        {live?.score ? <b className="cd-nx-score">{live.score}</b> : <i aria-hidden="true">vs</i>}
         <span className={`cd-tm cd-tm-a${isAwayOwn ? ' cd-tm-me' : ''}`}>
           <HomeCrest name={match.awayClub} />
           <span className="cd-tm-n">{stripClubSuffix(match.awayClub)}</span>
@@ -462,44 +467,52 @@ function UpcomingCard({ match, clubId, season, fromHash, isFirst }) {
   )
 }
 
-function MatchRow({ match, clubId, season, fromHash, upcoming = false }) {
+function UpcomingRow({ match, season, fromHash, isHome, opponent, date, time, liveState }) {
+  const nowMs = useLiveClock(liveState)
+  const live = clubLiveMatchDisplay(match, liveState, nowMs)
+  const isLive = live?.tone === 'live'
+  const statusLabel = live
+    ? live.label
+    : match.status === 'POSTPONED'
+      ? 'Hoãn'
+      : match.status === 'SUSPENDED'
+        ? 'Tạm dừng'
+        : null
+  const scoreText = live?.score ?? (match.status === 'LIVE' ? 'Đang đá' : (time ?? 'vs'))
+  return (
+    <a
+      className="cd-rw cd-rw-up"
+      href={matchDetailHash(match.id, { season, week: match.matchweek }, fromHash)}
+    >
+      <span className="cd-rw-gw">GW{match.matchweek}</span>
+      <span className="cd-rw-dt">
+        <b>{date}</b>
+        {time ?? ''}
+      </span>
+      <span className="cd-rw-op">
+        <HomeCrest name={opponent} />
+        <span className="cd-rw-n">{stripClubSuffix(opponent)}</span>
+        <span className="cd-rw-n cd-rw-s">{clubShortName(opponent)}</span>
+        <span className="cd-rw-tag">{isHome ? 'Nhà' : 'Khách'}</span>
+      </span>
+      <span className="cd-rw-sc">{scoreText}</span>
+      {statusLabel ? (
+        <span className={`cd-rp ${isLive ? 'cd-rp-live' : 'cd-rp-D'}`}>{statusLabel}</span>
+      ) : (
+        <span className="cd-rp-empty" aria-hidden="true" />
+      )}
+    </a>
+  )
+}
+
+function MatchRow({ match, clubId, season, fromHash, upcoming = false, liveState = null }) {
   const isHome = match.homeClubId === clubId
   const opponent = isHome ? match.awayClub : match.homeClub
   const { date, time } = formatShortKickoffDate(match, season)
 
   if (upcoming) {
-    const isLive = match.status === 'LIVE'
-    const statusLabel = isLive
-      ? 'Đang diễn ra'
-      : match.status === 'POSTPONED'
-        ? 'Hoãn'
-        : match.status === 'SUSPENDED'
-          ? 'Tạm dừng'
-          : null
-    return (
-      <a
-        className="cd-rw cd-rw-up"
-        href={matchDetailHash(match.id, { season, week: match.matchweek }, fromHash)}
-      >
-        <span className="cd-rw-gw">GW{match.matchweek}</span>
-        <span className="cd-rw-dt">
-          <b>{date}</b>
-          {time ?? ''}
-        </span>
-        <span className="cd-rw-op">
-          <HomeCrest name={opponent} />
-          <span className="cd-rw-n">{stripClubSuffix(opponent)}</span>
-          <span className="cd-rw-n cd-rw-s">{clubShortName(opponent)}</span>
-          <span className="cd-rw-tag">{isHome ? 'Nhà' : 'Khách'}</span>
-        </span>
-        <span className="cd-rw-sc">{isLive ? 'Đang đá' : (time ?? 'vs')}</span>
-        {statusLabel ? (
-          <span className={`cd-rp ${isLive ? 'cd-rp-live' : 'cd-rp-D'}`}>{statusLabel}</span>
-        ) : (
-          <span className="cd-rp-empty" aria-hidden="true" />
-        )}
-      </a>
-    )
+    return <UpcomingRow match={match} season={season} fromHash={fromHash} isHome={isHome} opponent={opponent}
+      date={date} time={time} liveState={liveState} />
   }
 
   const result = clubMatchResult(match, clubId)
@@ -526,7 +539,7 @@ function MatchRow({ match, clubId, season, fromHash, upcoming = false }) {
   )
 }
 
-function MatchesTab({ matchesResource, done, pending, clubId, season, expanded, onToggleExpanded, fromHash }) {
+function MatchesTab({ matchesResource, done, pending, clubId, season, expanded, onToggleExpanded, fromHash, liveByFixture = {} }) {
   const isEmpty = matchesResource.status === 'success' && done.length === 0 && pending.length === 0
   const monthGroups = groupMatchesByVietnamMonth(done, season)
   const topUpcoming = pending.slice(0, 3)
@@ -549,6 +562,7 @@ function MatchesTab({ matchesResource, done, pending, clubId, season, expanded, 
                     season={season}
                     fromHash={fromHash}
                     isFirst={idx === 0}
+                    liveState={liveByFixture[match.id] ?? null}
                   />
                 ))}
               </div>
@@ -562,6 +576,7 @@ function MatchesTab({ matchesResource, done, pending, clubId, season, expanded, 
                       season={season}
                       fromHash={fromHash}
                       upcoming
+                      liveState={liveByFixture[match.id] ?? null}
                     />
                   ))}
                 </div>
@@ -617,6 +632,8 @@ export default function ClubDetailPage({ route, season }) {
   const requestStats=useCallback(signal=>season === 2026 ? fetchClubStatistics(route.clubId,season,signal) : Promise.resolve(null),[route.clubId,season])
   const stats=useApiResource(requestStats)
   const isStatsTab=route.tab === 'stats'
+  // Live scores only on the 2026 matches tab: other tabs do not hold one of the backend's limited SSE connections.
+  const {liveByFixture}=useLiveScores(season === 2026 && route.tab === 'matches')
   const requestTrends=useCallback(signal=>season === 2026 && isStatsTab ? fetchClubSeasonTrends(route.clubId,season,signal) : Promise.resolve(null),[route.clubId,season,isStatsTab])
   const trends=useApiResource(requestTrends)
   const update=changes=> {
@@ -678,6 +695,7 @@ export default function ClubDetailPage({ route, season }) {
             expanded={route.matches === 'soon'}
             onToggleExpanded={next => update({ matches: next ? 'soon' : 'done' })}
             fromHash={fromHash}
+            liveByFixture={liveByFixture}
           />
         )}
         {route.tab === 'players' && <><DataState {...players} empty={!players.data.length} title="cầu thủ" />

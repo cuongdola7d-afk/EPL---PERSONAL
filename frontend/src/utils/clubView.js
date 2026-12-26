@@ -1,4 +1,5 @@
 import { compareMatchSchedule, matchDayKey, matchDayLabel, matchKickoffParts } from './matchTime.js'
+import { resolveMatchDisplay } from './liveScores.js'
 
 const SHORT_WEEKDAY = {
   'Chủ nhật': 'CN',
@@ -59,6 +60,32 @@ export function clubPerspectiveScore(match, clubId) {
   const own = isHome ? match.homeGoals : match.awayGoals
   const other = isHome ? match.awayGoals : match.homeGoals
   return `${own}–${other}`
+}
+
+/**
+ * Score and status for a not-yet-finished match on the club page. Live data wins over the DB status
+ * (synced only every 10 minutes): live LIVE/FT shows the live score (home first) and the shared live badge,
+ * e.g. "Đang đá 77'", "Nghỉ giữa hiệp" or "Kết thúc". Without live data, a DB LIVE match shows the DB score
+ * when there is one. Returns null when nothing live applies, so the caller keeps its scheduled layout.
+ */
+export function clubLiveMatchDisplay(match, liveState, nowMs = Date.now()) {
+  if (!match) return null
+  if (liveState?.status === 'LIVE' || liveState?.status === 'FT') {
+    const display = resolveMatchDisplay(match, liveState, { nowMs })
+    return {
+      tone: display.isLive ? 'live' : 'ft',
+      label: display.badgeText,
+      score: `${display.homeGoals}–${display.awayGoals}`,
+    }
+  }
+  if (match.status === 'LIVE') {
+    return {
+      tone: 'live',
+      label: 'Đang diễn ra',
+      score: match.homeGoals != null && match.awayGoals != null ? `${match.homeGoals}–${match.awayGoals}` : null,
+    }
+  }
+  return null
 }
 
 export function formatShortKickoffDate(match, season = 2026) {

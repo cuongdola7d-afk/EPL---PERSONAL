@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { applyLiveToStandings, formatLiveChipMinute } from './standingsLive.js'
+import { applyLiveToStandings, formatLiveChipMinute, liveChipAriaLabel } from './standingsLive.js'
 
 const T0 = '2026-11-29T14:05:00Z'
 const T0_MS = Date.parse(T0)
@@ -122,6 +122,9 @@ test('1 live match handles win/draw/loss, rank up/down arrows, chip metadata, an
   assert.equal(result[0].provisionalFormResult, 'W')
   assert.deepEqual(result[0].liveChip, {
     fixtureId: 501,
+    matchweek: 12,
+    homeClub: 'Liverpool FC',
+    awayClub: 'Chelsea FC',
     homeCode: 'LIV',
     awayCode: 'CHE',
     homeScore: 2,
@@ -343,4 +346,22 @@ test('formats 45+, 90+, and halftime ("HT") minute labels accurately', () => {
     { nowMs: T0_MS }
   )
   assert.equal(res45Plus[0].liveChip.minuteLabel, "45'+")
+})
+
+test('liveChip carries the fixture matchweek and full club names for the match link', () => {
+  const official = [
+    row(1, 10, 'Arsenal FC', 11, 9, 1, 1, 17, 7),
+    row(2, 20, 'Fulham FC', 11, 2, 5, 4, 11, 13),
+  ]
+  const fixtures = [...finishedFixturesFor(official), liveFixture(960, 10, 'Arsenal FC', 20, 'Fulham FC', 'LIVE')]
+  const res = applyLiveToStandings(official, fixtures, { 960: liveState(960, 1, 1, 77) }, { nowMs: T0_MS })
+  const chip = res.find(r => r.clubId === 10).liveChip
+  assert.equal(chip.fixtureId, 960)
+  assert.equal(chip.matchweek, 12)
+  assert.equal(chip.homeClub, 'Arsenal FC')
+  assert.equal(chip.awayClub, 'Fulham FC')
+  assert.equal(liveChipAriaLabel(chip), "Arsenal FC 1–1 Fulham FC, 77'")
+  assert.equal(liveChipAriaLabel({ ...chip, minuteLabel: 'HT' }), 'Arsenal FC 1–1 Fulham FC, Nghỉ giữa hiệp')
+  assert.equal(liveChipAriaLabel({ ...chip, minuteLabel: 'FT' }), 'Arsenal FC 1–1 Fulham FC, Kết thúc')
+  assert.equal(liveChipAriaLabel({ ...chip, homeClub: undefined, minuteLabel: '' }), `${chip.homeCode} 1–1 Fulham FC`)
 })

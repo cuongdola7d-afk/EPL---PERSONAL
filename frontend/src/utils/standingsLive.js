@@ -7,6 +7,17 @@ function isValidScore(value) {
   return Number.isInteger(value) && value >= 0
 }
 
+const CHIP_STATUS_SPOKEN = { HT: 'Nghỉ giữa hiệp', FT: 'Kết thúc' }
+
+/** Screen reader name for the standings live chip: full club names, score (home first) and status. */
+export function liveChipAriaLabel(chip) {
+  if (!chip) return ''
+  const home = chip.homeClub || chip.homeCode
+  const away = chip.awayClub || chip.awayCode
+  const status = chip.minuteLabel ? `, ${CHIP_STATUS_SPOKEN[chip.minuteLabel] ?? chip.minuteLabel}` : ''
+  return `${home} ${chip.homeScore}–${chip.awayScore} ${away}${status}`
+}
+
 export function formatLiveChipMinute(liveState, fixture = null, nowMs = Date.now()) {
   if (!liveState || typeof liveState !== 'object') return ''
   if (typeof liveState.minuteLabel === 'string' && liveState.minuteLabel.trim()) {
@@ -164,6 +175,9 @@ export function applyLiveToStandings(officialRows, fixtures, liveByFixture, opti
       const minuteLabel = formatLiveChipMinute(liveState, fixture, nowMs)
       latestChip = {
         fixtureId: fixture.id,
+        matchweek: fixture.matchweek,
+        homeClub: fixture.homeClub,
+        awayClub: fixture.awayClub,
         homeCode,
         awayCode,
         homeScore: liveState.homeScore,
