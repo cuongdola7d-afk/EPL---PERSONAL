@@ -1,6 +1,8 @@
 import { hasMatchScore } from './seasons.js'
 
 const MAX_SMOOTH_INCREMENT_MINUTES = 2
+// Backend sets halftime after the match has stood at minute 45 for 5 minutes; older backends omit the field.
+const HALFTIME_BADGE = 'Nghỉ giữa hiệp'
 
 export function isValidLiveMatchState(item) {
   return item !== null &&
@@ -82,6 +84,7 @@ export function formatLiveMinuteLabel(liveState, nowMs = Date.now(), prevDisplay
 export function formatLiveStatusBadge(liveState, nowMs = Date.now(), prevDisplayMinute = null) {
   if (!liveState || typeof liveState !== 'object') return null
   if (liveState.status === 'LIVE') {
+    if (liveState.halftime === true) return HALFTIME_BADGE
     const minuteLabel = formatLiveMinuteLabel(liveState, nowMs, prevDisplayMinute)
     return minuteLabel ? `Đang đá ${minuteLabel}` : 'Đang đá'
   }
@@ -97,6 +100,7 @@ export function formatLiveStatusBadge(liveState, nowMs = Date.now(), prevDisplay
 export function formatDetailLiveStatusBadge(liveState, nowMs = Date.now(), prevDisplayMinute = null) {
   if (!liveState || typeof liveState !== 'object') return null
   if (liveState.status === 'LIVE') {
+    if (liveState.halftime === true) return HALFTIME_BADGE
     const minuteLabel = formatLiveMinuteLabel(liveState, nowMs, prevDisplayMinute)
     return minuteLabel ? `Trực tiếp ${minuteLabel}` : 'Trực tiếp'
   }

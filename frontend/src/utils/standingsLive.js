@@ -19,7 +19,7 @@ export function formatLiveChipMinute(liveState, fixture = null, nowMs = Date.now
     liveState.halftime === true ||
     (liveState.status === 'LIVE' && fixture?.status === 'PAUSED')
   ) {
-    return 'Nghỉ giữa hiệp'
+    return 'HT'
   }
   if (liveState.status === 'FT') {
     return 'FT'

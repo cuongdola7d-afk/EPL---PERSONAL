@@ -117,6 +117,18 @@ class PushDetectionIntegrationTest extends PushIntegrationSupport {
     }
 
     @Test
+    void standingAtMinute45ThroughTheBreakCreatesNoEvent() {
+        detect(live(1, 0, 40));
+        for (int minutesAfterKickoff = 46; minutesAfterKickoff <= 62; minutesAfterKickoff += 2) {
+            at(KICKOFF.plus(Duration.ofMinutes(minutesAfterKickoff)));
+            assertEquals(0, detect(live(1, 0, 45)), "halftime is not a push event");
+        }
+        at(KICKOFF.plus(Duration.ofMinutes(64)));
+        assertEquals(0, detect(live(1, 0, 46)), "second half kick-off is not a push event");
+        assertEquals(List.of(), eventTypes());
+    }
+
+    @Test
     void restartDoesNotRepeatEvents() {
         detect(live(0, 0, 1));
         detect(live(1, 0, 24));

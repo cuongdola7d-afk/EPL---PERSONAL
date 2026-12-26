@@ -14,7 +14,8 @@ public record LiveMatchState(
         List<PlayerEvent> assists,
         List<PlayerEvent> redCards,
         Instant updatedAt,
-        String source
+        String source,
+        boolean halftime
 ) {
     public static final String STATUS_PRE = "PRE";
     public static final String STATUS_LIVE = "LIVE";
@@ -32,7 +33,8 @@ public record LiveMatchState(
                 && Objects.equals(awayScore, other.awayScore)
                 && Objects.equals(goals, other.goals)
                 && Objects.equals(assists, other.assists)
-                && Objects.equals(redCards, other.redCards);
+                && Objects.equals(redCards, other.redCards)
+                && halftime == other.halftime;
     }
 
     public record GoalEvent(

@@ -7,6 +7,8 @@
 
 ## Danh sách 32 file thật và mốc sự kiện của từng file
 
+FPL không có cờ nghỉ giữa hiệp: `LiveScoreService` chỉ đặt `halftime=true` khi trận đứng ở `minutes=45` đủ 5 phút theo đồng hồ của ứng dụng (chừa chỗ cho bù giờ hiệp 1), nên khi replay nhanh các file 7 và 26 vẫn không đổi state.
+
 | STT | Tên file | Giờ ghi (VN) | Trận | Mốc sự kiện / Trạng thái trong file | Có đổi state? |
 | :-: | :--- | :---: | :---: | :--- | :-: |
 | 1 | `20261122-205501.json` | 20:55:01 | Cả hai | Trước giờ bóng lăn (`id=106` và `id=107` đều `started=false, minutes=0`) | Không |

@@ -254,3 +254,46 @@ test('auto-refresh ticks every 60s when visible, pauses when hidden, and stops w
   stop()
   assert.equal(clearedId, 42)
 })
+
+test('halftime flag: badges show "Nghỉ giữa hiệp" only when halftime === true, missing field behaves as before', () => {
+  const at45 = (extra) => sampleState({ status: 'LIVE', minute: 45, ...extra })
+  assert.equal(formatLiveStatusBadge(at45({ halftime: true }), T0_MS), 'Nghỉ giữa hiệp')
+  assert.equal(formatDetailLiveStatusBadge(at45({ halftime: true }), T0_MS), 'Nghỉ giữa hiệp')
+  assert.equal(formatLiveStatusBadge(at45({ halftime: false }), T0_MS), "Đang đá 45'+")
+  assert.equal(formatDetailLiveStatusBadge(at45({ halftime: false }), T0_MS), "Trực tiếp 45'+")
+  assert.equal(formatLiveStatusBadge(at45(), T0_MS), "Đang đá 45'+")
+  assert.equal(formatDetailLiveStatusBadge(at45(), T0_MS), "Trực tiếp 45'+")
+  assert.equal(formatLiveStatusBadge(sampleState({ minute: 90, halftime: false }), T0_MS), "Đang đá 90'+")
+  assert.equal(formatDetailLiveStatusBadge(sampleState({ minute: 90 }), T0_MS), "Trực tiếp 90'+")
+  assert.equal(formatLiveStatusBadge(sampleState({ status: 'FT', minute: 90, halftime: false }), T0_MS), 'Kết thúc')
+})
+
+test('merging live updates takes halftime from the newest state on entering the break and on the second half', () => {
+  const t45 = '2026-11-22T15:46:00Z'
+  const tBreak = '2026-11-22T15:51:00Z'
+  const t46 = '2026-11-22T16:03:00Z'
+  const stoppage = sampleState({ minute: 45, updatedAt: t45, halftime: false })
+  const s1 = applyLiveSnapshot({}, [stoppage]).byFixture
+
+  const enterBreak = applyLiveScoreUpdate(s1, sampleState({ minute: 45, updatedAt: tBreak, halftime: true }))
+  const atBreak = enterBreak.byFixture[1000560642]
+  assert.equal(enterBreak.scoreChanged, false)
+  assert.equal(atBreak.halftime, true)
+  assert.equal(atBreak.minuteChanged, false)
+  assert.equal(atBreak.minuteUpdatedAt, t45)
+  assert.equal(formatLiveStatusBadge(atBreak, Date.parse(tBreak)), 'Nghỉ giữa hiệp')
+
+  const secondHalf = applyLiveScoreUpdate(enterBreak.byFixture, sampleState({ minute: 46, updatedAt: t46, halftime: false }))
+  const at46 = secondHalf.byFixture[1000560642]
+  assert.equal(at46.halftime, false)
+  assert.equal(at46.minuteChanged, true)
+  assert.equal(at46.minuteUpdatedAt, t46)
+  assert.equal(formatLiveStatusBadge(at46, Date.parse(t46)), "Đang đá 46'")
+
+  // An older backend sends no halftime field: the previous true value must not linger
+  const oldBackend = sampleState({ minute: 45, updatedAt: tBreak })
+  delete oldBackend.halftime
+  const fromOld = applyLiveSnapshot(enterBreak.byFixture, [oldBackend]).byFixture[1000560642]
+  assert.equal('halftime' in fromOld, false)
+  assert.equal(formatLiveStatusBadge(fromOld, Date.parse(tBreak)), "Đang đá 45'+")
+})

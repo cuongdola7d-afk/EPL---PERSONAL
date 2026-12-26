@@ -1047,6 +1047,142 @@ class LiveScoreServiceTest {
         }
     }
 
+    private static String hullBrightonLive(int minute, int homeScore, int awayScore) {
+        return """
+                [{
+                  "id": 106, "event": 11, "kickoff_time": "2026-11-22T14:00:00Z",
+                  "started": true, "finished": false, "finished_provisional": false, "minutes": %d,
+                  "team_h": 11, "team_a": 5, "team_h_score": %d, "team_a_score": %d,
+                  "stats": []
+                }]
+                """.formatted(minute, homeScore, awayScore);
+    }
+
+    private static final Instant HULL_BHA_KICKOFF = Instant.parse("2026-11-22T14:00:00Z");
+
+    private LiveScoreService newLiveService() {
+        return new LiveScoreService(
+                jdbc, fplClient, streamService, objectMapper, clock, teamMap, playerMap, true, "", List.of());
+    }
+
+    private static LiveMatchState only(LiveScoreService service) {
+        assertEquals(1, service.currentMatches().size());
+        return service.currentMatches().getFirst();
+    }
+
+    @Test
+    void halftimeTurnsOnAfterFiveMinutesAtMinute45AndBroadcastsOnceThenOffAtMinute46() {
+        LiveScoreService service = newLiveService();
+
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(40)));
+        service.processFixturesJson(hullBrightonLive(40, 0, 0), false);
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(46)));
+        service.processFixturesJson(hullBrightonLive(45, 0, 0), false);
+        assertFalse(only(service).halftime());
+
+        clock.advance(Duration.ofMinutes(4).plusSeconds(59));
+        service.processFixturesJson(hullBrightonLive(45, 0, 0), false);
+        assertFalse(only(service).halftime(), "4m59s at minute 45 is still stoppage time");
+        int eventsBefore = recorder.scoreEvents().size();
+
+        clock.advance(Duration.ofSeconds(1));
+        service.processFixturesJson(hullBrightonLive(45, 0, 0), false);
+        LiveMatchState atBreak = only(service);
+        assertTrue(atBreak.halftime());
+        assertEquals(LiveMatchState.STATUS_LIVE, atBreak.status());
+        assertEquals(45, atBreak.minute());
+        assertEquals(eventsBefore + 1, recorder.scoreEvents().size(), "halftime change is broadcast even with same minute/score");
+        assertTrue(recorder.scoreEvents().getLast().halftime());
+
+        clock.advance(Duration.ofMinutes(5));
+        service.processFixturesJson(hullBrightonLive(45, 0, 0), false);
+        assertEquals(eventsBefore + 1, recorder.scoreEvents().size(), "no repeat broadcast while halftime stays on");
+
+        clock.advance(Duration.ofSeconds(30));
+        service.processFixturesJson(hullBrightonLive(46, 0, 0), false);
+        assertFalse(only(service).halftime(), "second half starts: halftime off in the same read");
+        assertEquals(eventsBefore + 2, recorder.scoreEvents().size());
+        assertFalse(recorder.scoreEvents().getLast().halftime());
+    }
+
+    @Test
+    void goalWhileStandingAt45UpdatesScoreWithoutResettingTheMinute45Mark() {
+        LiveScoreService service = newLiveService();
+
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(40)));
+        service.processFixturesJson(hullBrightonLive(40, 0, 0), false);
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(46)));
+        service.processFixturesJson(hullBrightonLive(45, 0, 0), false);
+
+        clock.advance(Duration.ofMinutes(3));
+        service.processFixturesJson(hullBrightonLive(45, 1, 0), false);
+        assertEquals(1, only(service).homeScore());
+        assertFalse(only(service).halftime());
+
+        // 5 minutes after the first read at 45 (not after the goal): halftime
+        clock.advance(Duration.ofMinutes(2));
+        service.processFixturesJson(hullBrightonLive(45, 1, 0), false);
+        assertTrue(only(service).halftime());
+        assertEquals(1, only(service).homeScore());
+    }
+
+    @Test
+    void restartDuringBreakShowsHalftimeAtOnceButRestartDuringStoppageTimeWaits() {
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(57)));
+        LiveScoreService duringBreak = newLiveService();
+        duringBreak.processFixturesJson(hullBrightonLive(45, 0, 0), false);
+        assertTrue(only(duringBreak).halftime());
+
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(48)));
+        LiveScoreService duringStoppage = newLiveService();
+        duringStoppage.processFixturesJson(hullBrightonLive(45, 0, 0), false);
+        assertFalse(only(duringStoppage).halftime());
+
+        // Mark was kickoff + 46m: halftime 5 minutes after that, not 5 minutes after the restart
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(51)));
+        duringStoppage.processFixturesJson(hullBrightonLive(45, 0, 0), false);
+        assertTrue(only(duringStoppage).halftime());
+    }
+
+    @Test
+    void failedFplReadKeepsTheMinute45Mark() {
+        LiveScoreService service = newLiveService();
+
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(40)));
+        stubHttp.enqueueResponse(200, hullBrightonLive(40, 0, 0), Map.of());
+        assertTrue(service.pollOnce());
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(46)));
+        stubHttp.enqueueResponse(200, hullBrightonLive(45, 0, 0), Map.of());
+        assertTrue(service.pollOnce());
+        assertFalse(only(service).halftime());
+
+        clock.advance(Duration.ofMinutes(2));
+        stubHttp.enqueueResponse(503, "Service Unavailable", Map.of());
+        assertFalse(service.pollOnce());
+        assertFalse(only(service).halftime());
+
+        clock.advance(Duration.ofMinutes(3)); // past the 60s backoff, 5 minutes after the first read at 45
+        stubHttp.enqueueResponse(200, hullBrightonLive(45, 0, 0), Map.of());
+        assertTrue(service.pollOnce());
+        assertTrue(only(service).halftime());
+    }
+
+    @Test
+    void halftimeUsesTheSameLogicInReplayMode() {
+        LiveScoreService service = newLiveService();
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(40)));
+        service.processFixturesJson(hullBrightonLive(40, 0, 0), true);
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(46)));
+        service.processFixturesJson(hullBrightonLive(45, 0, 0), true);
+        assertFalse(only(service).halftime());
+        clock.advance(Duration.ofMinutes(5));
+        service.processFixturesJson(hullBrightonLive(45, 0, 0), true);
+        assertTrue(only(service).halftime());
+        clock.advance(Duration.ofMinutes(1));
+        service.processFixturesJson(hullBrightonLive(46, 0, 0), true);
+        assertFalse(only(service).halftime());
+    }
+
     private static List<String> timingLogs(ListAppender<ILoggingEvent> appender) {
         return appender.list.stream()
                 .map(ILoggingEvent::getFormattedMessage)

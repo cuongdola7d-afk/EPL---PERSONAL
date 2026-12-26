@@ -309,14 +309,16 @@ test('inconsistent standings.played skips club and logs console.warn without cor
   assert.equal(byId[20].pointsDelta, 3)
 })
 
-test('formats 45+, 90+, and halftime ("Nghỉ giữa hiệp") minute labels accurately', () => {
+test('formats 45+, 90+, and halftime ("HT") minute labels accurately', () => {
   assert.equal(formatLiveChipMinute(liveState(1, 1, 0, 45), null, T0_MS), "45'+")
   assert.equal(formatLiveChipMinute(liveState(1, 1, 0, 90), null, T0_MS), "90'+")
-  assert.equal(formatLiveChipMinute(liveState(1, 1, 0, 45, { status: 'PAUSED' }), null, T0_MS), 'Nghỉ giữa hiệp')
-  assert.equal(formatLiveChipMinute(liveState(1, 1, 0, 45, { halftime: true }), null, T0_MS), 'Nghỉ giữa hiệp')
+  assert.equal(formatLiveChipMinute(liveState(1, 1, 0, 45, { status: 'PAUSED' }), null, T0_MS), 'HT')
+  assert.equal(formatLiveChipMinute(liveState(1, 1, 0, 45, { halftime: true }), null, T0_MS), 'HT')
+  assert.equal(formatLiveChipMinute(liveState(1, 1, 0, 45, { halftime: false }), null, T0_MS), "45'+")
+  assert.equal(formatLiveChipMinute(liveState(1, 1, 0, 90, { halftime: false }), null, T0_MS), "90'+")
   assert.equal(
     formatLiveChipMinute(liveState(1, 1, 0, 45), liveFixture(1, 10, 'Arsenal FC', 20, 'Fulham FC', 'PAUSED'), T0_MS),
-    'Nghỉ giữa hiệp'
+    'HT'
   )
   assert.equal(
     formatLiveChipMinute(liveState(1, 1, 0, 45, { minuteLabel: 'Nghỉ giữa hiệp' }), null, T0_MS),
@@ -332,7 +334,7 @@ test('formats 45+, 90+, and halftime ("Nghỉ giữa hiệp") minute labels accu
     liveFixture(950, 10, 'Arsenal FC', 20, 'Fulham FC', 'PAUSED'),
   ]
   const resHt = applyLiveToStandings(official, fixtures, { 950: liveState(950, 0, 0, 45) }, { nowMs: T0_MS })
-  assert.equal(resHt[0].liveChip.minuteLabel, 'Nghỉ giữa hiệp')
+  assert.equal(resHt[0].liveChip.minuteLabel, 'HT')
 
   const res45Plus = applyLiveToStandings(
     official,

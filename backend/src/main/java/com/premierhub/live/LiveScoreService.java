@@ -46,6 +46,13 @@ public class LiveScoreService {
     public static final Duration LEAD_BEFORE_KICKOFF = Duration.ofMinutes(5);
     public static final Duration WINDOW_AFTER_KICKOFF = Duration.ofMinutes(150);
     public static final Duration FT_RETENTION = Duration.ofHours(3);
+    /**
+     * FPL stays at minute 45 through first-half stoppage time and the break, with no halftime flag. Only after the
+     * match has stood at 45 this long is it shown as halftime, leaving room for first-half stoppage time.
+     */
+    public static final Duration HALFTIME_AFTER_MINUTE_45 = Duration.ofMinutes(5);
+    /** On a first sighting at minute 45, the break cannot have started before kickoff + 46 minutes. */
+    private static final Duration EARLIEST_MINUTE_45_AFTER_KICKOFF = Duration.ofMinutes(46);
 
     private static final Logger LOG = LoggerFactory.getLogger(LiveScoreService.class);
 
@@ -330,6 +337,14 @@ public class LiveScoreService {
             List<PlayerEvent> redCards = extractPlayerEvents(node.get("stats"), "red_cards", minute, isInitialSighting,
                     existing == null ? List.of() : existing.state().redCards(), dbFixture.id());
 
+            boolean liveAt45 = LiveMatchState.STATUS_LIVE.equals(status) && minute == 45;
+            Instant reached45At = existing != null ? existing.reached45At() : null;
+            if (liveAt45 && reached45At == null) {
+                reached45At = isInitialSighting ? initialMinute45Mark(kickoff, now) : now;
+            }
+            boolean halftime = liveAt45
+                    && Duration.between(reached45At, now).compareTo(HALFTIME_AFTER_MINUTE_45) >= 0;
+
             LiveMatchState newState = new LiveMatchState(
                     dbFixture.id(),
                     status,
@@ -340,7 +355,8 @@ public class LiveScoreService {
                     assists,
                     redCards,
                     now,
-                    LiveMatchState.SOURCE_FPL
+                    LiveMatchState.SOURCE_FPL,
+                    halftime
             );
 
             Instant ftReachedAt = null;
@@ -361,7 +377,7 @@ public class LiveScoreService {
             boolean changed = existing == null || !newState.sameContentAs(existing.state());
             LiveMatchState stateToStore = changed ? newState : existing.state();
             trackedFixtures.put(dbFixture.id(),
-                    new TrackedFixture(stateToStore, updatedGoals, ftReachedAt, reached90At, now));
+                    new TrackedFixture(stateToStore, updatedGoals, ftReachedAt, reached45At, reached90At, now));
 
             if (!isReplay) {
                 if (justReached90) {
@@ -383,6 +399,19 @@ public class LiveScoreService {
                 streamService.broadcast("score", newState);
             }
         }
+    }
+
+    /**
+     * First time this backend sees a match already at minute 45 (for example right after a restart): the match
+     * reached 45 no later than now, and no earlier than kickoff + 46 minutes. The earlier of the two is used, so a
+     * restart during the break shows halftime at once, while one during stoppage time still waits.
+     */
+    private static Instant initialMinute45Mark(Instant kickoff, Instant now) {
+        if (kickoff == null) {
+            return now;
+        }
+        Instant earliest = kickoff.plus(EARLIEST_MINUTE_45_AFTER_KICKOFF);
+        return earliest.isBefore(now) ? earliest : now;
     }
 
     private boolean shouldTrackFixture(String status, TrackedFixture existing, DbFixture dbFixture,
@@ -749,6 +778,7 @@ public class LiveScoreService {
     }
 
     private record TrackedFixture(LiveMatchState state, List<TrackedGoal> trackedGoals,
-                                  Instant ftReachedAt, Instant reached90At, Instant fetchedAt) {
+                                  Instant ftReachedAt, Instant reached45At, Instant reached90At,
+                                  Instant fetchedAt) {
     }
 }
