@@ -12,7 +12,7 @@ export default function SiteHeader({ pages, page, season, onSeasonChange, theme,
     navigation.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [page, isAdmin])
   return <header className="site-header">
-    <div className="container header-inner">
+    <div className={`container header-inner${isAdmin ? ' is-admin' : ''}`}>
       <a className="brand" href="#clubs" aria-label="prismaXI, trang chủ">
         <img className="brand-logo" src="/prismaxi-logo.svg" alt="" width="34" height="34" />
         <span>prisma<span className="brand-accent">XI</span></span>

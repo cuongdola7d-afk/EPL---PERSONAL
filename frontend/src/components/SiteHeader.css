@@ -21,9 +21,9 @@
 .app-shell .site-header .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .app-shell .site-header .brand-logo { width: 34px; height: 34px; object-fit: contain; }
 .app-shell .site-header .brand-accent { color: var(--cx-accent); }
-.app-shell .site-header .site-nav { flex: 1; min-width: 0; width: auto; margin-inline: 4px; display: flex; align-items: center; justify-content: flex-start; gap: 4px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.app-shell .site-header .site-nav { flex: 1; min-width: 0; width: auto; margin-inline: 0; display: flex; align-items: center; justify-content: flex-start; gap: 2px; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
 .app-shell .site-header .site-nav::-webkit-scrollbar { display: none; }
-.app-shell .site-header .nav-link { flex: none; min-height: 38px; padding: 8px 11px; border: 1px solid transparent; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--cx-muted); text-decoration: none; }
+.app-shell .site-header .nav-link { flex: none; min-height: 38px; padding: 8px; border: 1px solid transparent; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--cx-muted); text-decoration: none; }
 .app-shell .site-header .nav-link:is(:hover, .active) { color: var(--cx-text); background: var(--cx-chip); border-color: var(--cx-accent); }
 .app-shell .site-header .cx-header-controls { display: flex; flex: none; align-items: center; gap: 8px; }
 .app-shell .site-header .cx-season { position: relative; }
@@ -35,10 +35,17 @@
 .app-shell .site-header .account-menu { flex: none; margin-left: 0; }
 .app-shell .site-header .account-trigger { max-width: 160px; padding: 8px 14px; font: inherit; font-size: 14px; font-weight: 700; }
 .app-shell .site-header :is(a, button, select):focus-visible { outline: 2px solid var(--cx-accent); outline-offset: 2px; }
-@media (max-width: 1100px) {
+/* Admins have a 7th tab: a wider bar keeps it visible next to the bell. Everyone else stays aligned with the page. */
+.app-shell .site-header .header-inner.is-admin { max-width: 1220px; }
+@media (max-width: 1240px) {
+  .app-shell .site-header .is-admin .account-trigger { max-width: 90px; }
+}
+@media (max-width: 1160px) {
   .app-shell { --site-header-height: 105px; }
   .app-shell .site-header .header-inner { flex-wrap: wrap; gap: 8px 12px; }
-  .app-shell .site-header .site-nav { order: 3; flex-basis: 100%; margin: 0; }
+  .app-shell .site-header .site-nav { order: 3; flex-basis: 100%; gap: 4px; }
+  .app-shell .site-header .nav-link { padding-inline: 11px; }
+  .app-shell .site-header .is-admin .account-trigger { max-width: 160px; }
   .app-shell .site-header .cx-header-controls { margin-left: auto; }
 }
 @media (max-width: 560px) {
@@ -47,6 +54,5 @@
   .app-shell .site-header .site-nav { grid-column: 1 / -1; }
   .app-shell .site-header .cx-header-controls { margin-left: 0; }
   .app-shell .site-header .account-menu { min-width: 0; display: flex; justify-content: flex-end; }
-  .app-shell .site-header .account-trigger { width: 100%; max-width: 105px; padding: 8px 9px; font-size: 12px; }
-  .app-shell .site-header .nav-link { padding-inline: 11px; }
+  .app-shell .site-header :is(.account-trigger, .is-admin .account-trigger) { width: 100%; max-width: 105px; padding: 8px 9px; font-size: 12px; }
 }
