@@ -1,0 +1,6 @@
+player_id,name,club_id,club,estimated,club_min_ea_ovr,club_min_ea_holders,fc27_overall,formula,reason
+2000030279,Callum Mills,1000000341,Leeds United FC,false,,,60,EA SPORTS FC 27 #88609 = 60,Thẻ cơ bản chính thức EA SPORTS FC 27 (Leeds United; sinh 2008-09-19 khớp FPL 687); không ước tính
+2000030280,Jacob Knightbridge,1000000073,Tottenham Hotspur FC,true,62,"Jun'ai Byfield (62, EA #81899); Callum Olusesi (62, EA #75770)",62,"MAX(56, 62) = 62",EA SPORTS FC 27 chưa có thẻ cơ bản chính thức
+2000030281,Will Wright,1000000064,Liverpool FC,true,61,"Harvey Davies (61, EA #271977)",61,"MAX(56, 61) = 61",EA SPORTS FC 27 chưa có thẻ cơ bản chính thức
+2000030282,Reggie Watson,1000000061,Chelsea FC,true,64,"Teddy Sharman-Lowe (64, EA #257126)",64,"MAX(56, 64) = 64",EA SPORTS FC 27 chưa có thẻ cơ bản chính thức
+2000030283,Dean Benamar,1000000354,Crystal Palace FC,true,62,"Joél Drakes-Thomas (62, EA #82815)",62,"MAX(56, 62) = 62",EA SPORTS FC 27 chưa có thẻ cơ bản chính thức
