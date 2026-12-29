@@ -1,5 +1,6 @@
 package com.premierhub.fpl;
 
+import com.premierhub.dbidle.MatchWindowSchedule;
 import com.premierhub.service.FootballQueries;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
@@ -59,6 +60,8 @@ public class FplProvisionalSync {
     private final Duration bootstrapCacheTtl;
     private final long backoffInitialMinutes;
     private final long backoffMaxMinutes;
+    private final Duration checkInterval;
+    private final MatchWindowSchedule schedule;
 
     private final AtomicBoolean running = new AtomicBoolean(false);
     private volatile boolean disabledByMappingError;
@@ -67,6 +70,9 @@ public class FplProvisionalSync {
     private volatile int consecutiveFailures;
     private volatile CachedBootstrap cachedBootstrap;
     private volatile Instant lastSyncedAt;
+    /** Last scheduled tick that read the database, and the hourly slot it ran in (database-idle gate). */
+    private volatile Instant lastScheduledReadAt;
+    private volatile long readSlot = Long.MIN_VALUE;
 
     @Autowired
     public FplProvisionalSync(
@@ -80,13 +86,16 @@ public class FplProvisionalSync {
             @Value("${premierhub.fpl.provisional-sync.max-elapsed-hours:72}") long maxElapsedHours,
             @Value("${premierhub.fpl.provisional-sync.bootstrap-cache-hours:6}") long bootstrapCacheHours,
             @Value("${premierhub.fpl.provisional-sync.backoff-initial-minutes:10}") long backoffInitialMinutes,
-            @Value("${premierhub.fpl.provisional-sync.backoff-max-minutes:60}") long backoffMaxMinutes) {
+            @Value("${premierhub.fpl.provisional-sync.backoff-max-minutes:60}") long backoffMaxMinutes,
+            @Value("${premierhub.fpl.provisional-sync.check-interval-ms:60000}") long checkIntervalMs,
+            MatchWindowSchedule schedule) {
         this(jdbc, transactions, collector, parser, client, new FplMappingReader(), Clock.systemUTC(), enabled,
                 Duration.ofMinutes(positive(minElapsedMinutes, "minElapsedMinutes")),
                 Duration.ofHours(positive(maxElapsedHours, "maxElapsedHours")),
                 Duration.ofHours(positive(bootstrapCacheHours, "bootstrapCacheHours")),
                 positive(backoffInitialMinutes, "backoffInitialMinutes"),
-                positive(backoffMaxMinutes, "backoffMaxMinutes"));
+                positive(backoffMaxMinutes, "backoffMaxMinutes"),
+                Duration.ofMillis(positive(checkIntervalMs, "checkIntervalMs")), schedule);
     }
 
     FplProvisionalSync(
@@ -120,6 +129,32 @@ public class FplProvisionalSync {
             Duration bootstrapCacheTtl,
             long backoffInitialMinutes,
             long backoffMaxMinutes) {
+        this(jdbc, transactions, collector, parser, source, mappingReader, clock, enabled, minElapsed, maxElapsed,
+                bootstrapCacheTtl, backoffInitialMinutes, backoffMaxMinutes, Duration.ZERO, MatchWindowSchedule.alwaysOpen());
+    }
+
+    /**
+     * @param checkInterval least time between two scheduled database reads in a match window (the old fixed delay of
+     *                      the job; ticks now come every 30 seconds so the hourly slot is never missed)
+     */
+    FplProvisionalSync(
+            JdbcTemplate jdbc,
+            TransactionTemplate transactions,
+            FplCollectorService collector,
+            FplJsonParser parser,
+            FplSource source,
+            FplMappingReader mappingReader,
+            Clock clock,
+            boolean enabled,
+            Duration minElapsed,
+            Duration maxElapsed,
+            Duration bootstrapCacheTtl,
+            long backoffInitialMinutes,
+            long backoffMaxMinutes,
+            Duration checkInterval,
+            MatchWindowSchedule schedule) {
+        this.checkInterval = checkInterval;
+        this.schedule = schedule;
         this.jdbc = jdbc;
         this.transactions = transactions;
         this.collector = collector;
@@ -183,7 +218,7 @@ public class FplProvisionalSync {
     }
 
     @Scheduled(
-            fixedDelayString = "${premierhub.fpl.provisional-sync.check-interval-ms:60000}",
+            fixedDelayString = "${premierhub.fpl.provisional-sync.tick-interval-ms:30000}",
             initialDelayString = "${premierhub.fpl.provisional-sync.initial-delay-ms:30000}"
     )
     public void scheduledTick() {
@@ -252,6 +287,9 @@ public class FplProvisionalSync {
                 }
             }
 
+            if (enforceCadence && !scheduledReadAllowed(now)) {
+                return SyncSummary.of(TickOutcome.NOT_DUE);
+            }
             CandidateBatch candidateBatch = findCandidateBatch(now);
             Map<Integer, Set<Integer>> candidatesByGw = candidateBatch.byGameweek();
             if (candidatesByGw.isEmpty()) {
@@ -328,6 +366,24 @@ public class FplProvisionalSync {
         } finally {
             running.set(false);
         }
+    }
+
+    /**
+     * Whether a scheduled tick may read the database now. In a match window: at most once per check interval (the
+     * old pace). Outside: only when a match kicked off in the last {@code max-elapsed-hours} (72 h), and then once
+     * per hourly slot; with no such match the database is not touched at all. Reads memory only.
+     */
+    private boolean scheduledReadAllowed(Instant now) {
+        boolean intervalPassed = lastScheduledReadAt == null || !now.isBefore(lastScheduledReadAt.plus(checkInterval));
+        if (!schedule.enabled() || schedule.inMatchWindow(now)) {
+            if (!intervalPassed) return false;
+        } else {
+            if (!schedule.kickoffBetween(now.minus(maxElapsed), now)) return false;
+            if (!schedule.inHourlySlot(now) || readSlot == MatchWindowSchedule.slotOf(now)) return false;
+            readSlot = MatchWindowSchedule.slotOf(now);
+        }
+        lastScheduledReadAt = now;
+        return true;
     }
 
     Map<Integer, Set<Integer>> findCandidatesByGameweek(Instant now) {

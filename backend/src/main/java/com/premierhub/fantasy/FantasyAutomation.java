@@ -3,6 +3,7 @@ package com.premierhub.fantasy;
 import com.premierhub.accounts.Account;
 import com.premierhub.accounts.AccountRepository;
 import com.premierhub.accounts.SystemAccount;
+import com.premierhub.dbidle.MatchWindowSchedule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,7 +58,30 @@ public class FantasyAutomation {
     private final Set<Integer> warnedExpiredDeadlineGws = ConcurrentHashMap.newKeySet();
     private volatile Instant lastFailureAt;
     private volatile int consecutiveFailures;
+    private final Duration interval;
+    private final MatchWindowSchedule schedule;
+    /** Last scheduled run and the hourly slot it ran in (database-idle gate); null until the first run. */
+    private volatile Instant lastScheduledRunAt;
+    private volatile long runSlot = Long.MIN_VALUE;
 
+    public FantasyAutomation(
+            GameweekService gameweekService,
+            GameweekRepository gameweekRepository,
+            FantasyResultService resultService,
+            AccountRepository accountRepository,
+            Clock clock,
+            boolean enabled,
+            boolean dryRun,
+            long backoffInitialMinutes,
+            long backoffMaxMinutes) {
+        this(gameweekService, gameweekRepository, resultService, accountRepository, clock, enabled, dryRun,
+                backoffInitialMinutes, backoffMaxMinutes, 0L, MatchWindowSchedule.alwaysOpen());
+    }
+
+    /**
+     * @param intervalMs least time between two scheduled runs in a match window (the old fixed delay of the job;
+     *                   ticks now come every 30 seconds so the hourly slot is never missed)
+     */
     @Autowired
     public FantasyAutomation(
             GameweekService gameweekService,
@@ -68,7 +92,11 @@ public class FantasyAutomation {
             @Value("${premierhub.fantasy.automation.enabled:false}") boolean enabled,
             @Value("${premierhub.fantasy.automation.dry-run:true}") boolean dryRun,
             @Value("${premierhub.fantasy.automation.backoff-initial-minutes:10}") long backoffInitialMinutes,
-            @Value("${premierhub.fantasy.automation.backoff-max-minutes:60}") long backoffMaxMinutes) {
+            @Value("${premierhub.fantasy.automation.backoff-max-minutes:60}") long backoffMaxMinutes,
+            @Value("${premierhub.fantasy.automation.interval-ms:600000}") long intervalMs,
+            MatchWindowSchedule schedule) {
+        this.interval = Duration.ofMillis(Math.max(0L, intervalMs));
+        this.schedule = schedule;
         this.gameweekService = gameweekService;
         this.gameweekRepository = gameweekRepository;
         this.resultService = resultService;
@@ -89,11 +117,33 @@ public class FantasyAutomation {
     }
 
     @Scheduled(
-            fixedDelayString = "${premierhub.fantasy.automation.interval-ms:600000}",
+            fixedDelayString = "${premierhub.fantasy.automation.tick-interval-ms:30000}",
             initialDelayString = "${premierhub.fantasy.automation.initial-delay-ms:45000}"
     )
     public void scheduledTick() {
+        if (!enabled || !scheduledRunDue(clock.instant())) {
+            return;
+        }
         runIfDue();
+    }
+
+    /**
+     * Once after startup; then in a match window at most once per interval (10 minutes, as before), and outside
+     * match hours once per hourly slot (database-idle gate). With the gate off: once per interval. Reads memory only.
+     */
+    boolean scheduledRunDue(Instant now) {
+        boolean first = lastScheduledRunAt == null;
+        boolean intervalPassed = first || !now.isBefore(lastScheduledRunAt.plus(interval));
+        if (!first) {
+            if (!schedule.enabled() || schedule.inMatchWindow(now)) {
+                if (!intervalPassed) return false;
+            } else if (!schedule.inHourlySlot(now) || runSlot == MatchWindowSchedule.slotOf(now)) {
+                return false;
+            }
+        }
+        lastScheduledRunAt = now;
+        if (schedule.inHourlySlot(now)) runSlot = MatchWindowSchedule.slotOf(now);
+        return true;
     }
 
     public RunReport runIfDue() {

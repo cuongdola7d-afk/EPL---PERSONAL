@@ -27,10 +27,12 @@ class PushEvents {
 
     private final PushSettings settings;
     private final PushRepository repository;
+    private final PushQueueSignal queue;
 
-    PushEvents(PushSettings settings, PushRepository repository) {
+    PushEvents(PushSettings settings, PushRepository repository, PushQueueSignal queue) {
         this.settings = settings;
         this.repository = repository;
+        this.queue = queue;
     }
 
     // ---- drafts ----
@@ -106,6 +108,7 @@ class PushEvents {
         int recipients = repository.insertMatchDeliveries(eventId, m.fixtureId(), m.homeClubId(), m.awayClubId(),
                 preference(draft.type()), night, now);
         repository.setRecipients(eventId, recipients);
+        if (recipients > 0) queue.raiseAfterCommit(); // the sender looks at once, after the rows are committed
         Long delayMs = draft.dataFetchedAt() == null ? null : Duration.between(draft.dataFetchedAt(), now).toMillis();
         log.info("PUSH_EVENT type={} fixture={} score={} minute={} who={} delayMs={} recipients={} night={} dryRun={}",
                 draft.type(), draft.fixtureId(), draft.home() == null ? "-" : draft.home() + "-" + draft.away(),
@@ -125,6 +128,7 @@ class PushEvents {
                 "TEST:" + deviceId + ":" + UUID.randomUUID(), null, now.plus(TEST_DEADLINE), null, "-");
         long eventId = repository.insertEvent(draft, now, settings.dryRun());
         repository.setRecipients(eventId, repository.insertDeviceDelivery(eventId, deviceId, now));
+        queue.raiseAfterCommit();
         log.info("PUSH_EVENT type=TEST recipients=1 dryRun={}", settings.dryRun());
     }
 

@@ -62,6 +62,7 @@ Danh sách người nhận được tạo bằng **một** câu `INSERT ... SELE
 ### Gửi
 
 - Detector và job gửi chạy trên **luồng riêng** (`PushScheduling`): `push-detector-1` (phát hiện, và dọn dẹp hằng ngày) và `push-sender-1` (gửi). Dịch vụ push treo không chặn detector, và hai job push không chặn các job `@Scheduled` cũ (tỉ số trực tiếp, heartbeat SSE...). Các job cũ giữ nguyên scheduler mặc định của Spring Boot (`scheduling-1`) và vẫn chạy tuần tự; không đổi `spring.task.scheduling.pool.size`. Hai scheduler push cố ý **không** là bean: một bean `TaskScheduler` sẽ khiến Spring Boot bỏ scheduler mặc định và dồn job cũ sang. Cờ tắt thì không tạo luồng push.
+- Từ 29/12/2026 hai job push đi qua cổng cho DB ngủ (xem [db-idle-2026.md](db-idle-2026.md)): detector chỉ đọc DB trong khung giờ trận (40 phút trước giờ bóng lăn đến 3 giờ 30 sau, vẫn đủ cho "Sắp đá" và "Hết trận"); job gửi vẫn tick 2 giây nhưng chỉ `claim` khi có tín hiệu sau commit (sự kiện mới, thông báo thử), đến hạn gửi lại, lúc khởi động, mỗi 60 giây trong khung giờ trận và một lần mỗi khung giờ phút 00–02. Đọc DB lỗi thì giữ việc và thử lại sau 10 giây, tăng dần.
 - Job gửi nhận việc theo lô có lease (`claim`): các câu lệnh tự commit, và `UPDATE` có điều kiện quyết định dòng nào thuộc về ai. Không dùng `SKIP LOCKED` hay SERIALIZABLE. Lease được lưu ở `next_attempt_at`, nên một instance chết giữa chừng sẽ được instance khác nhận lại khi hết lease.
 - Gửi mạng nằm **ngoài** transaction và không giữ kết nối DB (pool production = 4). Sau đó mọi kết quả được ghi trong một transaction ngắn (`batchUpdate`).
 - Số luồng gửi bị giới hạn (`PREMIERHUB_PUSH_SEND_CONCURRENCY`, mặc định 16). Timeout kết nối 5 giây, timeout yêu cầu 10 giây. **Không** theo redirect.
@@ -81,7 +82,7 @@ Danh sách người nhận được tạo bằng **một** câu `INSERT ... SELE
 - **Tin cũ không đè tin mới**: trước khi gửi một lô, một câu truy vấn tìm các phiếu mà cùng thiết bị, cùng trận đã có phiếu của sự kiện mới hơn (bất kể trạng thái). Các phiếu đó thành `EXPIRED`, không gửi, kể cả khi hai phiếu nằm cùng một lô. Ví dụ 1–0 bị 500, 2–0 đã gửi xong: tới giờ thử lại, 1–0 bị bỏ. Không áp dụng cho `TEST`. "Mới hơn" so theo `created_at` rồi `id`, vì `AUTO_INCREMENT` trên TiDB không chắc tăng dần giữa các máy chủ. Thiết bị không nhận sự kiện mới (ví dụ tắt "Hết trận") vẫn nhận phiếu cũ.
 - Payload JSON (mã hóa `aes128gcm`): `type, title, body, url, tag`. `url` là trang trận (`/#matches/<id>?season=2026`). Thông báo hết trận khi tab đã mở thêm `&tab=fan`.
 - Tên CLB ngắn quen thuộc: `PushClubNames` (Man Utd, Man City, Nottingham Forest, Tottenham, Wolves…).
-- Dọn dẹp hằng ngày lúc 04:40 giờ Việt Nam: xóa sự kiện, lượt gửi và trạng thái trận cũ hơn 30 ngày. Thiết bị, theo dõi và chuông được giữ.
+- Dọn dẹp hằng ngày lúc 04:02 giờ Việt Nam (phút 02, trong khung giờ cho DB thức; trước 29/12/2026 là 04:40): xóa sự kiện, lượt gửi và trạng thái trận cũ hơn 30 ngày. Thiết bị, theo dõi và chuông được giữ.
 - **Có thể gửi trùng**: nếu server chết sau khi dịch vụ push đã nhận nhưng trước khi ghi kết quả, lượt đó được gửi lại sau khi hết lease. Do cùng `tag`, trình duyệt thay thông báo cũ bằng bản mới, không hiện hai cái.
 
 ### Bảo mật

@@ -1,5 +1,6 @@
 package com.premierhub.push;
 
+import com.premierhub.dbidle.MatchWindowSchedule;
 import com.premierhub.push.PushRepository.Claimed;
 import com.premierhub.push.PushRepository.Outcome;
 import jakarta.annotation.PreDestroy;
@@ -52,6 +53,9 @@ public class PushSender {
     static final int MAX_ATTEMPTS = 5;
     static final Duration BACKOFF_BASE = Duration.ofSeconds(10);
     private static final Duration MAX_RETRY_AFTER = Duration.ofHours(1);
+    /** Safety-net read of the queue during a match window. */
+    static final Duration SAFETY_CHECK = Duration.ofSeconds(60);
+    private static final Duration MAX_FAILURE_BACKOFF = Duration.ofMinutes(5);
 
     private final PushSettings settings;
     private final PushRepository repository;
@@ -61,17 +65,32 @@ public class PushSender {
     private final Clock clock;
     private final VapidSigner vapid;
     private final Duration lease;
+    private final PushQueueSignal queue;
+    private final MatchWindowSchedule schedule;
     private final AtomicBoolean running = new AtomicBoolean(false);
     private volatile ExecutorService pool;
 
+    // When to read the queue (see scheduledTick); only the push-sender thread touches these.
+    private boolean startupPending = true;
+    private Instant nextAttemptAt;
+    private Instant lastSafetyCheckAt;
+    private long checkedSlot = Long.MIN_VALUE;
+    private Instant failureRetryAt;
+    private int failures;
+    /** Set by round() when the database could not be read, so the tick backs off instead of retrying every 2 s. */
+    private volatile boolean lastReadFailed;
+
     public PushSender(PushSettings settings, PushRepository repository, PushEndpointPolicy policy, PushTransport transport,
-                      TransactionTemplate transactions, @Qualifier("pushClock") Clock clock) {
+                      TransactionTemplate transactions, @Qualifier("pushClock") Clock clock, PushQueueSignal queue,
+                      MatchWindowSchedule schedule) {
         this.settings = settings;
         this.repository = repository;
         this.policy = policy;
         this.transport = transport;
         this.transactions = transactions;
         this.clock = clock;
+        this.queue = queue;
+        this.schedule = schedule;
         this.vapid = settings.enabled()
                 ? new VapidSigner(settings.vapidPrivate(), settings.vapidPublicBytes(), settings.vapidSubject(), clock)
                 : null;
@@ -80,28 +99,95 @@ public class PushSender {
         this.lease = settings.requestTimeout().multipliedBy(rounds).plusSeconds(30);
     }
 
-    /** Run by {@link PushScheduling} on a push thread, not by {@code @Scheduled}. */
+    /**
+     * Run every 2 seconds by {@link PushScheduling} on the push-sender thread, not by {@code @Scheduled}. With the
+     * database-idle gate on it reads the queue only when there is something to do:
+     * <ul>
+     *   <li>the in-memory signal raised after an event or a test notification was committed;</li>
+     *   <li>the earliest retry (or lease end) read after the queue was last emptied;</li>
+     *   <li>once after startup, to take over what the previous process left;</li>
+     *   <li>as a safety net: every 60 seconds in a match window and once per hourly slot (deliveries left by
+     *       another instance during a deploy).</li>
+     * </ul>
+     * The signal is cleared before the queue is read, so one raised meanwhile is kept for the next tick. When the
+     * database cannot be read, the work is kept and retried after 10 seconds, then longer.
+     */
     public void scheduledTick() {
         if (!settings.enabled()) return;
         try {
-            drain(Duration.ofSeconds(50));
+            if (!schedule.enabled()) {
+                drain(Duration.ofSeconds(50)); // gate off: read the queue on every tick, as before
+                return;
+            }
+            Instant now = clock.instant();
+            if (failureRetryAt != null && now.isBefore(failureRetryAt)) return;
+            boolean signalled = queue.take();
+            boolean due = signalled || startupPending || failureRetryAt != null
+                    || (nextAttemptAt != null && !now.isBefore(nextAttemptAt));
+            if (!due && schedule.inMatchWindow(now)
+                    && (lastSafetyCheckAt == null || !now.isBefore(lastSafetyCheckAt.plus(SAFETY_CHECK)))) {
+                due = true;
+            }
+            if (!due && schedule.inHourlySlot(now) && checkedSlot != MatchWindowSchedule.slotOf(now)) {
+                due = true;
+            }
+            if (!due) return;
+            if (schedule.inHourlySlot(now)) checkedSlot = MatchWindowSchedule.slotOf(now);
+            lastSafetyCheckAt = now;
+            startupPending = false;
+            nextAttemptAt = null;
+
+            Drained drained = drainRounds(Duration.ofSeconds(50));
+            if (drained.readFailed()) {
+                backOff(now);
+                return;
+            }
+            if (!drained.emptied()) {
+                queue.raise(); // time budget used up with work left: carry on next tick
+            } else {
+                try {
+                    nextAttemptAt = repository.nextAttemptAt().orElse(null);
+                } catch (DataAccessException failure) {
+                    log.warn("Push queue check failed: {}", failure.getClass().getSimpleName());
+                    backOff(now);
+                    return;
+                }
+            }
+            failures = 0;
+            failureRetryAt = null;
         } catch (RuntimeException failure) {
             log.warn("Push sending failed: {}", failure.getClass().getSimpleName());
+            backOff(clock.instant());
         }
+    }
+
+    private void backOff(Instant now) {
+        failures++;
+        Duration delay = BACKOFF_BASE.multipliedBy(1L << Math.min(5, failures - 1));
+        failureRetryAt = now.plus(delay.compareTo(MAX_FAILURE_BACKOFF) > 0 ? MAX_FAILURE_BACKOFF : delay);
     }
 
     /** Sends due deliveries until none are left or the time budget is used; returns deliveries handled. */
     public int drain(Duration budget) {
-        if (!running.compareAndSet(false, true)) return 0;
+        return drainRounds(budget).handled();
+    }
+
+    /** handled: deliveries handled; emptied: the last read found nothing due; readFailed: a read failed. */
+    private record Drained(int handled, boolean emptied, boolean readFailed) { }
+
+    private Drained drainRounds(Duration budget) {
+        if (!running.compareAndSet(false, true)) return new Drained(0, false, false);
         try {
             Instant stopAt = clock.instant().plus(budget);
             int handled = 0;
             while (clock.instant().isBefore(stopAt)) {
+                lastReadFailed = false;
                 int round = round();
-                if (round == 0) break;
+                if (lastReadFailed) return new Drained(handled, false, true);
+                if (round == 0) return new Drained(handled, true, false);
                 handled += round;
             }
-            return handled;
+            return new Drained(handled, false, false);
         } finally {
             running.set(false);
         }
@@ -116,6 +202,7 @@ public class PushSender {
             claimed = repository.claim(owner, now, now.plus(lease), settings.claimBatch());
         } catch (DataAccessException failure) {
             log.warn("Push claim failed: {}", failure.getClass().getSimpleName());
+            lastReadFailed = true;
             return 0;
         }
         if (claimed.isEmpty()) return 0;

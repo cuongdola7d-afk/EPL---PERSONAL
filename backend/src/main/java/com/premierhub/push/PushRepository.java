@@ -449,6 +449,13 @@ class PushRepository {
                         rs.getString(16), rs.getString(17)), owner);
     }
 
+    /** When the earliest waiting delivery (retry, or a lease running out) becomes due; empty when none waits. */
+    Optional<Instant> nextAttemptAt() {
+        List<Instant> next = jdbc.query("SELECT MIN(next_attempt_at) FROM push_deliveries "
+                + "WHERE status IN ('PENDING', 'SENDING')", (rs, row) -> instant(rs, 1));
+        return next.isEmpty() ? Optional.empty() : Optional.ofNullable(next.getFirst());
+    }
+
     /** Writes outcomes of one claim; rows whose lease was taken over by another claimer are left alone. */
     void record(String owner, List<Outcome> outcomes, Instant now) {
         if (outcomes.isEmpty()) return;

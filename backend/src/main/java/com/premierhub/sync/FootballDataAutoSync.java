@@ -1,5 +1,6 @@
 package com.premierhub.sync;
 
+import com.premierhub.dbidle.MatchWindowSchedule;
 import com.premierhub.service.FootballQueries;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,6 +42,7 @@ public class FootballDataAutoSync {
 
     private final FootballDataSync sync;
     private final JdbcTemplate jdbc;
+    private final MatchWindowSchedule schedule;
     private final Clock clock;
     private final boolean enabled;
     private final Duration matchdayInterval;
@@ -65,8 +67,9 @@ public class FootballDataAutoSync {
             @Value("${premierhub.football-data.auto-sync.window-before-minutes:15}") long windowBeforeMinutes,
             @Value("${premierhub.football-data.auto-sync.window-after-minutes:240}") long windowAfterMinutes,
             @Value("${premierhub.football-data.auto-sync.backoff-initial-minutes:10}") long backoffInitialMinutes,
-            @Value("${premierhub.football-data.auto-sync.backoff-max-minutes:60}") long backoffMaxMinutes) {
-        this(sync, jdbc, Clock.systemUTC(), enabled,
+            @Value("${premierhub.football-data.auto-sync.backoff-max-minutes:60}") long backoffMaxMinutes,
+            MatchWindowSchedule schedule) {
+        this(sync, jdbc, schedule, Clock.systemUTC(), enabled,
                 Duration.ofMinutes(positive(matchdayIntervalMinutes, "matchdayIntervalMinutes")),
                 Duration.ofMinutes(positive(normalIntervalMinutes, "normalIntervalMinutes")),
                 Duration.ofMinutes(nonNegative(windowBeforeMinutes, "windowBeforeMinutes")),
@@ -86,8 +89,25 @@ public class FootballDataAutoSync {
             Duration windowAfter,
             long backoffInitialMinutes,
             long backoffMaxMinutes) {
+        this(sync, jdbc, MatchWindowSchedule.alwaysOpen(), clock, enabled, matchdayInterval, normalInterval,
+                windowBefore, windowAfter, backoffInitialMinutes, backoffMaxMinutes);
+    }
+
+    FootballDataAutoSync(
+            FootballDataSync sync,
+            JdbcTemplate jdbc,
+            MatchWindowSchedule schedule,
+            Clock clock,
+            boolean enabled,
+            Duration matchdayInterval,
+            Duration normalInterval,
+            Duration windowBefore,
+            Duration windowAfter,
+            long backoffInitialMinutes,
+            long backoffMaxMinutes) {
         this.sync = sync;
         this.jdbc = jdbc;
+        this.schedule = schedule;
         this.clock = clock;
         this.enabled = enabled;
         this.matchdayInterval = matchdayInterval;
@@ -116,6 +136,11 @@ public class FootballDataAutoSync {
         }
         try {
             Instant now = clock.instant();
+            // Database-idle gate: after the first run, sync only in a match window or in the hourly slot.
+            boolean firstRun = lastSuccessAt == null && lastFailureAt == null;
+            if (schedule.enabled() && !firstRun && !schedule.dbAllowed(now)) {
+                return TickOutcome.NOT_DUE;
+            }
             if (consecutiveFailures > 0 && lastFailureAt != null) {
                 Duration backoff = backoffDuration(consecutiveFailures);
                 if (now.isBefore(lastFailureAt.plus(backoff))) {
@@ -163,8 +188,29 @@ public class FootballDataAutoSync {
         }
     }
 
+    /**
+     * Matchday mode (sync every 10 minutes): a match is live, kicks off within the configured window, or is overdue
+     * and not finished. Uses the in-memory schedule when the database-idle gate is on (no database read); reads the
+     * fixtures table otherwise, as before.
+     */
     public boolean isMatchdayWindow(Instant now) {
-        List<FixtureScheduleRow> rows = jdbc.query("""
+        List<FixtureScheduleRow> rows = schedule.enabled() && schedule.loaded()
+                ? schedule.fixtures().stream()
+                        .map(f -> new FixtureScheduleRow(f.status(), f.providerStatus(), f.kickoff().toString()))
+                        .toList()
+                : loadScheduleRows();
+        Instant windowStart = now.minus(windowAfter);
+        Instant windowEnd = now.plus(windowBefore);
+        for (FixtureScheduleRow row : rows) {
+            if (isMatchdayFixture(row, now, windowStart, windowEnd)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<FixtureScheduleRow> loadScheduleRows() {
+        return jdbc.query("""
                 SELECT f.status, d.provider_status, d.kickoff_utc
                 FROM fixtures f
                 JOIN football_data_fixtures d ON d.fixture_id = f.id
@@ -174,14 +220,6 @@ public class FootballDataAutoSync {
                 rs.getString("provider_status"),
                 rs.getString("kickoff_utc")
         ), LEAGUE, SEASON);
-        Instant windowStart = now.minus(windowAfter);
-        Instant windowEnd = now.plus(windowBefore);
-        for (FixtureScheduleRow row : rows) {
-            if (isMatchdayFixture(row, now, windowStart, windowEnd)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     Duration currentInterval(Instant now) {

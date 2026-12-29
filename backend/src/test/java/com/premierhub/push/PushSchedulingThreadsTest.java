@@ -44,6 +44,9 @@ import static org.mockito.Mockito.when;
         "premierhub.push.send-initial-delay-ms=0",
         "premierhub.push.send-interval-ms=100",
         "premierhub.push.cleanup-cron=-",
+        // This test is about threads, not the database-idle gate: with the gate on and no match in the database the
+        // detector would rightly not read at all. Gate off = the old pace (every tick), which is what is timed here.
+        "premierhub.db-idle.enabled=false",
         // Test-only keys, generated for this suite; never used anywhere else.
         "PREMIERHUB_PUSH_DEVICE_SECRET=ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100",
         "PREMIERHUB_PUSH_VAPID_PUBLIC_KEY=BDy_pO4nwWqtI5pLMijyEl0mj-CgvRiYodTpo1e9oYY31nOxQfnhWCLI_L2W__T7o-hTC3sihTVHt-pliqZe0eg",

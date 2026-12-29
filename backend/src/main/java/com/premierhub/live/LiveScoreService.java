@@ -1,5 +1,6 @@
 package com.premierhub.live;
 
+import com.premierhub.dbidle.MatchWindowSchedule;
 import com.premierhub.fpl.FplMappingReader;
 import com.premierhub.fpl.FplMappingReader.PlayerMapping;
 import com.premierhub.fpl.FplMappingReader.TeamMapping;
@@ -62,6 +63,7 @@ public class LiveScoreService {
     private final LiveStreamService streamService;
     private final ObjectMapper objectMapper;
     private final Clock clock;
+    private final MatchWindowSchedule matchWindow;
 
     private final Map<Integer, TeamMapping> teamMap;
     private final Map<Integer, PlayerMapping> playerMap;
@@ -84,12 +86,14 @@ public class LiveScoreService {
             Environment environment,
             @Value("${PREMIERHUB_LIVE_SCORES_ENABLED:}") String rawEnvEnabled,
             @Value("${premierhub.live.scores.enabled:true}") boolean configuredEnabled,
-            @Value("${premierhub.live.replay-dir:}") String replayDir) {
+            @Value("${premierhub.live.replay-dir:}") String replayDir,
+            MatchWindowSchedule matchWindow) {
         this(jdbc, fplClient, streamService, objectMapper, Clock.systemUTC(),
                 loadBundledTeams(), loadBundledPlayers(),
                 resolveEnabled(rawEnvEnabled, configuredEnabled, replayDir),
                 replayDir,
-                Arrays.asList(environment.getActiveProfiles()));
+                Arrays.asList(environment.getActiveProfiles()),
+                matchWindow);
     }
 
     private static boolean resolveEnabled(String rawEnvEnabled, boolean configuredEnabled, String replayDir) {
@@ -118,6 +122,23 @@ public class LiveScoreService {
             boolean enabled,
             String replayDir,
             List<String> activeProfiles) {
+        this(jdbc, fplClient, streamService, objectMapper, clock, teamMap, playerMap, enabled, replayDir, activeProfiles,
+                MatchWindowSchedule.alwaysOpen());
+    }
+
+    public LiveScoreService(
+            JdbcTemplate jdbc,
+            FplLiveClient fplClient,
+            LiveStreamService streamService,
+            ObjectMapper objectMapper,
+            Clock clock,
+            Map<Integer, TeamMapping> teamMap,
+            Map<Integer, PlayerMapping> playerMap,
+            boolean enabled,
+            String replayDir,
+            List<String> activeProfiles,
+            MatchWindowSchedule matchWindow) {
+        this.matchWindow = matchWindow;
         this.jdbc = jdbc;
         this.goalEventRepository = new MatchGoalEventRepository(jdbc);
         this.fplClient = fplClient;
@@ -210,6 +231,10 @@ public class LiveScoreService {
     public synchronized boolean pollOnce() {
         Instant now = Instant.now(clock);
         evictExpiredFullTimeMatches(now);
+        // Outside match hours with nothing live in memory: leave the database asleep (see MatchWindowSchedule).
+        if (!matchWindow.inMatchWindow(now) && !tracksLiveMatch()) {
+            return false;
+        }
 
         List<DbFixture> dbFixtures = loadSeasonFixtures();
         if (dbFixtures.isEmpty()) {
@@ -227,6 +252,15 @@ public class LiveScoreService {
         }
         processFixturesJson(jsonOpt.get(), dbFixtures, now, false);
         return true;
+    }
+
+    private boolean tracksLiveMatch() {
+        for (TrackedFixture tracked : trackedFixtures.values()) {
+            if (LiveMatchState.STATUS_LIVE.equals(tracked.state().status())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public synchronized boolean replayNextStep() {

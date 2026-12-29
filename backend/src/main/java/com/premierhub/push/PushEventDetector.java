@@ -1,5 +1,6 @@
 package com.premierhub.push;
 
+import com.premierhub.dbidle.MatchWindowSchedule;
 import com.premierhub.push.PushGoals.Card;
 import com.premierhub.push.PushGoals.Goal;
 import com.premierhub.push.PushRepository.EventDraft;
@@ -7,6 +8,7 @@ import com.premierhub.push.PushRepository.GoalEventRow;
 import com.premierhub.push.PushRepository.MatchState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
@@ -67,11 +69,19 @@ public class PushEventDetector {
     private final PushRatingCheck ratings;
     private final TransactionTemplate transactions;
     private final Clock clock;
+    private final MatchWindowSchedule schedule;
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     public PushEventDetector(PushSettings settings, PushRepository repository, PushEvents events, PushMatchSource source,
                              PushRatingCheck ratings, TransactionTemplate transactions,
                              @Qualifier("pushClock") Clock clock) {
+        this(settings, repository, events, source, ratings, transactions, clock, MatchWindowSchedule.alwaysOpen());
+    }
+
+    @Autowired
+    public PushEventDetector(PushSettings settings, PushRepository repository, PushEvents events, PushMatchSource source,
+                             PushRatingCheck ratings, TransactionTemplate transactions,
+                             @Qualifier("pushClock") Clock clock, MatchWindowSchedule schedule) {
         this.settings = settings;
         this.repository = repository;
         this.events = events;
@@ -79,13 +89,19 @@ public class PushEventDetector {
         this.ratings = ratings;
         this.transactions = transactions;
         this.clock = clock;
+        this.schedule = schedule;
     }
 
-    /** Run by {@link PushScheduling} on a push thread, not by {@code @Scheduled}. */
+    /**
+     * Run by {@link PushScheduling} on a push thread, not by {@code @Scheduled}. Reads the database only in a match
+     * window (kickoff - 40 minutes to kickoff + 3 h 30, longer while a match is not finished), which covers
+     * "Sắp đá" (30 minutes before) and "Hết trận" (at most 15 minutes after full time).
+     */
     public void scheduledTick() {
         if (!settings.enabled() || !running.compareAndSet(false, true)) return;
         try {
             Instant now = clock.instant();
+            if (!schedule.inMatchWindow(now)) return;
             process(source.snapshots(now), now);
         } catch (RuntimeException failure) {
             log.warn("Push event detection failed: {}", failure.getClass().getSimpleName());

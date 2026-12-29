@@ -37,7 +37,7 @@ class PushScheduling implements SmartLifecycle {
                    @Value("${premierhub.push.detect-initial-delay-ms:20000}") long detectInitialDelayMs,
                    @Value("${premierhub.push.send-interval-ms:2000}") long sendIntervalMs,
                    @Value("${premierhub.push.send-initial-delay-ms:25000}") long sendInitialDelayMs,
-                   @Value("${premierhub.push.cleanup-cron:0 40 4 * * *}") String cleanupCron) {
+                   @Value("${premierhub.push.cleanup-cron:0 2 4 * * *}") String cleanupCron) {
         this.detector = detector;
         this.sender = sender;
         this.cleanup = cleanup;

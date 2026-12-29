@@ -8,7 +8,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Daily retention job removing raw hashed visitor rows older than 400 days.
+ * Daily retention job removing raw hashed visitor rows older than 400 days. Runs at 03:02 Vietnam time
+ * (20:02 UTC): inside the hourly database slot, see {@link com.premierhub.dbidle.MatchWindowSchedule}.
  * Keeps aggregated {@code site_page_views_daily} untouched.
  */
 @Component
@@ -26,7 +27,7 @@ public class AnalyticsRetentionJob {
         this.retentionDays = Math.max(1, retentionDays);
     }
 
-    @Scheduled(cron = "${premierhub.analytics.retention.cron:0 15 3 * * *}", zone = "Asia/Ho_Chi_Minh")
+    @Scheduled(cron = "${premierhub.analytics.retention.cron:0 2 3 * * *}", zone = "Asia/Ho_Chi_Minh")
     public void scheduledCleanup() {
         if (!enabled) {
             return;

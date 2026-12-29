@@ -1,8 +1,10 @@
 package com.premierhub.sync;
 
+import com.premierhub.dbidle.FixturesSyncedEvent;
 import com.premierhub.service.FootballQueries;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -30,11 +32,14 @@ public class FootballDataSync {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
     private final FootballDataClient client;
+    private final ApplicationEventPublisher events;
 
-    public FootballDataSync(JdbcTemplate jdbc, TransactionTemplate transactions, FootballDataClient client) {
+    public FootballDataSync(JdbcTemplate jdbc, TransactionTemplate transactions, FootballDataClient client,
+                            ApplicationEventPublisher events) {
         this.jdbc = jdbc;
         this.transactions = transactions;
         this.client = client;
+        this.events = events;
     }
 
     public Result sync() throws IOException, InterruptedException {
@@ -43,6 +48,13 @@ public class FootballDataSync {
     }
 
     public Result importBatch(FootballDataBatch batch) {
+        Result result = write(batch);
+        // Committed: the in-memory match schedule (MatchWindowSchedule) reads the new kickoff times and statuses.
+        events.publishEvent(new FixturesSyncedEvent(result.fixtures()));
+        return result;
+    }
+
+    private Result write(FootballDataBatch batch) {
         return transactions.execute(tx -> {
             guardSeason();
             jdbc.update("INSERT INTO seasons (league_id, season_year) SELECT ?, ? WHERE NOT EXISTS "
