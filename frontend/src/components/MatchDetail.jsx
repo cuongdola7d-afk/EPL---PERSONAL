@@ -11,7 +11,7 @@ import {
   startVisibleInterval,
 } from '../utils/liveScores.js'
 import { formationLines, matchLineup } from '../utils/matchLineup.js'
-import { formatVietnamTimeHHmm } from '../utils/matchTime.js'
+import { buildHeroRedCards, isProvisionalSubOut as provisionalSubOut } from '../utils/matchHeroEvents.js'
 import { ClubCrest, MatchStatus } from './MatchCard.jsx'
 import MatchKickoff from './MatchKickoff.jsx'
 import {
@@ -253,12 +253,7 @@ function PitchNode({
   const hasEvents = Boolean(eventSummary)
   const rating = matchRating(player)
   const showRatingBadge = !isProvisional || rating != null
-  const isProvisionalSubOut = isProvisional &&
-    player.substitutionOutMinute == null &&
-    minutes != null &&
-    teamMaxMinutes != null &&
-    teamMaxMinutes > 0 &&
-    minutes < teamMaxMinutes
+  const isProvisionalSubOut = provisionalSubOut({ isProvisional, player, minutes, teamMaxMinutes, evidenceStatus })
   const ratingText = rating == null ? 'chưa có' : rating.toFixed(1)
   const ariaLabel = `${player.playerName}, ${club}${showRatingBadge ? `, rating ${ratingText}` : ''}${eventSummary ? `, ${eventSummary}` : ''}`
   const style = { '--mx-x': `${x}%`, '--mx-y': `${y}%`, '--mx-club-color': clubVisual(club).color }
@@ -572,7 +567,18 @@ function Overview({ match, detail, season, isProvisional = false }) {
   </div>
 }
 
-function Scorers({ detail, season }) {
+/** Red cards under the goals of one side, in the same line style; the away side mirrors when its goals do. */
+function RedCardItems({ items, mirror = false }) {
+  return (items ?? []).map((item) => (
+    <span key={`red-${item.key}`} className="mx-scorer-item mx-scorer-red" title={item.playerName}>
+      {!mirror && <CardIcon color="red" />}
+      <span>{item.text}</span>
+      {mirror && <CardIcon color="red" />}
+    </span>
+  ))
+}
+
+function Scorers({ detail, season, redCards = null }) {
   const goalGroups = buildMatchGoalGroups(detail.goalEvents, detail.match, (name) => playerLabel(name, season))
   if (goalGroups && (goalGroups.home.length > 0 || goalGroups.away.length > 0)) {
     return (
@@ -584,6 +590,7 @@ function Scorers({ detail, season }) {
               <span>{item.text}</span>
             </span>
           ))}
+          <RedCardItems items={redCards?.home} />
         </div>
         <div>
           {goalGroups.away.map((item) => (
@@ -592,12 +599,14 @@ function Scorers({ detail, season }) {
               <GoalIcon />
             </span>
           ))}
+          <RedCardItems items={redCards?.away} mirror />
         </div>
       </div>
     )
   }
   const sides = [detail.homePlayers, detail.awayPlayers]
-  if (!sides.some((players) => players.some((player) =>
+  const sideCards = [redCards?.home, redCards?.away]
+  if (!redCards && !sides.some((players) => players.some((player) =>
     (matchPlayerValue(player, 'goals', detail.evidenceStatus) ?? 0) > 0))) return null
   return <div className="mx-scorers">{sides.map((players, index) => <div key={index}>
     {players.filter((player) => (matchPlayerValue(player, 'goals', detail.evidenceStatus) ?? 0) > 0)
@@ -610,14 +619,15 @@ function Scorers({ detail, season }) {
           </span>
         )
       })}
+    <RedCardItems items={sideCards[index]} />
   </div>)}</div>
 }
 
-function LiveScorers({ goals }) {
-  if (!Array.isArray(goals) || goals.length === 0) return null
-  const homeGoals = goals.filter((goal) => goal.side === 'home')
-  const awayGoals = goals.filter((goal) => goal.side === 'away')
-  if (homeGoals.length === 0 && awayGoals.length === 0) return null
+function LiveScorers({ goals, redCards = null }) {
+  const list = Array.isArray(goals) ? goals : []
+  const homeGoals = list.filter((goal) => goal.side === 'home')
+  const awayGoals = list.filter((goal) => goal.side === 'away')
+  if (homeGoals.length === 0 && awayGoals.length === 0 && !redCards) return null
   return (
     <div className="mx-scorers mx-live-scorers">
       <div>
@@ -627,6 +637,7 @@ function LiveScorers({ goals }) {
             <span>{formatLiveGoalText(goal)}</span>
           </span>
         ))}
+        <RedCardItems items={redCards?.home} />
       </div>
       <div>
         {awayGoals.map((goal, idx) => (
@@ -635,6 +646,7 @@ function LiveScorers({ goals }) {
             <span>{formatLiveGoalText(goal)}</span>
           </span>
         ))}
+        <RedCardItems items={redCards?.away} />
       </div>
     </div>
   )
@@ -711,7 +723,15 @@ function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đ
   const effectiveLiveState = (hasVerifiedManualStats || match?.status === 'FINISHED') ? null : liveState
   const display = resolveMatchDisplay(match, effectiveLiveState, { preferManualStats: true })
   const scored = display.scored
-  const provisionalTime = isProvisional ? formatVietnamTimeHHmm(detail?.provisionalFetchedAt) : null
+  const heroRedCards = status === 'success'
+    ? buildHeroRedCards({
+      liveState: effectiveLiveState,
+      homePlayers: detail.homePlayers,
+      awayPlayers: detail.awayPlayers,
+      evidenceStatus: detail.evidenceStatus,
+      formatName: (name) => playerLabel(name, season),
+    })
+    : null
   const activeTab = season === 2026 ? (tab === 'fan' && !fan.view ? 'lineup' : tab) : (['stats', 'fan'].includes(tab) ? 'lineup' : tab)
   const canShowTabs = status === 'success' && !noStats && (match.status === 'FINISHED' || isProvisional)
   const autoRefreshActive = status === 'success' && shouldAutoRefreshMatchDetail(match, detail, effectiveLiveState)
@@ -752,11 +772,6 @@ function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đ
         {season === 2026 ? <MatchKickoff match={match} season={season} /> : <time dateTime={match.date}>{dateLabel(match.date)}</time>}
         <MatchStatus status={match.status} liveState={effectiveLiveState} detail />
       </div>
-      {isProvisional && provisionalTime && (display.isLive || match.status !== 'FINISHED') && (
-        <p className="mx-prov-updated">
-          {`Chỉ số cầu thủ cập nhật lúc ${provisionalTime} · tự làm mới mỗi 2 phút`}
-        </p>
-      )}
       <div className="mx-detail-score"><div className="mx-detail-club"><ClubCrest name={match.homeClub} large />
         <strong>{match.homeClub}</strong></div><div className={`mx-big-score${isFlashing && !hasVerifiedManualStats ? ' mx-score-flash' : ''}`} ref={headingRef} tabIndex="-1" aria-live="polite"
           aria-label={`${match.homeClub} ${scored ? display.homeGoals : 'đấu'} ${match.awayClub} ${scored ? display.awayGoals : ''}`}>
@@ -765,10 +780,12 @@ function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đ
         <div className="mx-detail-club"><ClubCrest name={match.awayClub} large />
           <strong>{match.awayClub}</strong></div></div>
       {hasPersistedGoalEvents
-        ? <Scorers detail={detail} season={season} />
+        ? <Scorers detail={detail} season={season} redCards={heroRedCards} />
         : display.useLiveGoals && effectiveLiveState
-          ? <LiveScorers goals={effectiveLiveState.goals} />
-          : status === 'success' && !noStats && <Scorers detail={detail} season={season} />}
+          ? <LiveScorers goals={effectiveLiveState.goals} redCards={heroRedCards} />
+          : status === 'success' && (!noStats || heroRedCards)
+            ? <Scorers detail={detail} season={season} redCards={heroRedCards} />
+            : null}
     </header>}
 
     {status === 'loading' && <div className="mx-empty" role="status">Đang tải chi tiết trận...</div>}

@@ -288,12 +288,6 @@
   background: var(--mx-prov);
   flex: none;
 }
-.mx-prov-updated {
-  margin: -10px 0 14px;
-  color: var(--mx-muted);
-  font-size: .76rem;
-  font-weight: 600;
-}
 .mx-gw { background: var(--mx-chip); color: var(--mx-text); font-size: .76rem; }
 .mx-live-dot {
   width: 8px;
@@ -365,7 +359,7 @@
 .mx-crest-large { width: 76px; height: 76px; font-size: 1.1rem; }
 .mx-big-score { margin-top: 10px; padding: 6px 22px; border-radius: 20px; background: #ffffff12; font-size: clamp(1.9rem, 5vw, 2.5rem); font-weight: 800; white-space: nowrap; letter-spacing: -.03em; }
 .mx-big-score small { display: block; color: var(--mx-muted); font-size: .72rem; font-weight: 400; letter-spacing: 0; }
-.mx-scorers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; color: var(--mx-muted); font-size: .82rem; text-align: left; }
+.mx-scorers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 16px; color: var(--mx-muted); font-size: .82rem; text-align: left; }
 .mx-scorers > div:last-child { text-align: right; }
 .mx-scorers .mx-scorer-item { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; }
 .mx-detail-tabs { display: flex; gap: 4px; margin-bottom: 14px; padding: 5px; border: 1px solid var(--mx-line); border-radius: 999px; background: var(--mx-card); }
@@ -612,6 +606,9 @@
 .mx-ev-n { font-size: .64rem; font-weight: 800; line-height: 1; }
 .mx-inline-ev { margin-left: 6px; vertical-align: -2px; gap: 5px; }
 .mx-scorer-item { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; }
+.mx-scorer-item { max-width: 100%; min-width: 0; }
+.mx-scorer-item > span:not([class]) { min-width: 0; overflow-wrap: anywhere; }
+.mx-scorer-item > .mx-ic-card { flex: none; }
 .mx-scorers > div { display: flex; flex-direction: column; gap: 2px; }
 .mx-scorers > div:last-child { align-items: flex-end; }
 .mx-substitution { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 3px 7px 3px 4px; border-radius: 999px; background: var(--mx-chip); color: var(--mx-text); font-size: .72rem; font-weight: 700; }
