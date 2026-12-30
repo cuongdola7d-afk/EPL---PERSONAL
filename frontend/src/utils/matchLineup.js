@@ -96,7 +96,10 @@ function smallerIds(first, second) {
 }
 
 // Assign the confirmed XI to illustrative slots, without asserting actual match positions.
-function illustrate(players, slots) {
+// allowEmpty: fewer players than slots (FPL missed a starter); every player still gets a slot, and among those
+// arrangements the highest total score wins (ties: smaller ids in earlier slots). Empty slots stay null.
+// Without it the result is exactly the full-XI assignment as before ([] when it cannot be filled).
+function illustrate(players, slots, { allowEmpty = false } = {}) {
   const full = (1 << slots.length) - 1
   const states = new Map([[0, { score: 0, players: [] }]])
   for (const player of [...players].sort((a, b) => a.playerId - b.playerId)) {
@@ -115,7 +118,66 @@ function illustrate(players, slots) {
     }
     states.clear(); next.forEach((state, mask) => states.set(mask, state))
   }
-  return states.get(full)?.players ?? []
+  if (!allowEmpty) return states.get(full)?.players ?? []
+  if (players.length > slots.length) return []
+  let best = null
+  for (const state of states.values()) {
+    if (!best || state.score > best.score || state.score === best.score && smallerIds(state.players, best.players)) best = state
+  }
+  return best ? Array.from({ length: slots.length }, (_, index) => best.players[index] ?? null) : []
+}
+
+/** Pitch coordinates of one formation slot (home attacks to the right / down). */
+function slotNode(slot, lines, side, player, positionSource) {
+  const along = 7 + slot.rowIndex * 36 / (lines.length - 1)
+  const across = (slot.slotIndex + 1) * 100 / (lines[slot.rowIndex] + 1)
+  return { player, ...slot, x: side === 'home' ? along : 100 - along,
+    y: side === 'home' ? across : 100 - across, positionSource }
+}
+
+const MIN_PARTIAL_STARTERS = 9
+
+/**
+ * Provisional FPL data that misses one or two starters (FPL sometimes leaves a player out): with 9-10 valid
+ * starters and a formation the pitch is drawn and each missing slot is an empty node (player: null).
+ * Returns null when this does not apply, so the caller keeps "waiting for FPL".
+ */
+function partialProvisional(players, evidence, formation, side) {
+  if (!formation) return null
+  const metadata = evidence?.players ?? []
+  const byId = new Map(metadata.map(player => [player.playerId, player]))
+  const ids = new Set(players.map(player => player.playerId))
+  const valid = byId.size === metadata.length &&
+    metadata.every(player => ids.has(player.playerId) && ['STARTER', 'SUB_USED'].includes(player.role))
+  const starterCount = metadata.filter(player => player.role === 'STARTER').length
+  if (!valid || starterCount < MIN_PARTIAL_STARTERS || starterCount > 10) return null
+  const joined = players
+    .filter(player => byId.has(player.playerId))
+    .map(player => ({ ...player, ...byId.get(player.playerId) }))
+  const starters = joined.filter(player => player.role === 'STARTER')
+  const lines = formationLines(formation)
+  const slots = formationSlots(lines)
+  const assigned = illustrate(starters, slots, { allowEmpty: true })
+  if (assigned.length !== slots.length || assigned.filter(Boolean).length !== starters.length) return null
+  return {
+    formation,
+    formationSource: evidence.formationSource,
+    startersStatus: 'PARTIAL',
+    starters,
+    substitutes: joined.filter(player => player.role === 'SUB_USED'),
+    bench: [],
+    unknown: [],
+    positionSource: 'ILLUSTRATION',
+    nodes: slots.map((slot, index) => slotNode(slot, lines, side, assigned[index], 'ILLUSTRATION')),
+  }
+}
+
+const WAIT_HINT_UNTIL_MS = 10 * 60_000
+
+/** "Thường có sau khoảng 5 phút kể từ giờ bóng lăn" stops being useful once the match is past 10 minutes. */
+export function showLineupWaitHint(kickoffUtc, nowMs = Date.now()) {
+  const kickoff = typeof kickoffUtc === 'string' ? Date.parse(kickoffUtc) : NaN
+  return !Number.isFinite(kickoff) || nowMs - kickoff <= WAIT_HINT_UNTIL_MS
 }
 
 export function matchLineup(players, evidence, side) {
@@ -127,6 +189,8 @@ export function matchLineup(players, evidence, side) {
   const ids = new Set(players.map(player => player.playerId))
 
   if (evidence?.startersStatus === 'PENDING_FPL') {
+    const partial = partialProvisional(players, evidence, formation, side)
+    if (partial) return partial
     return {
       ...missing,
       formation,

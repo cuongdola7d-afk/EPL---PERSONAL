@@ -10,7 +10,7 @@ import {
   shouldAutoRefreshMatchDetail,
   startVisibleInterval,
 } from '../utils/liveScores.js'
-import { formationLines, matchLineup } from '../utils/matchLineup.js'
+import { formationLines, matchLineup, showLineupWaitHint } from '../utils/matchLineup.js'
 import { buildHeroRedCards, isProvisionalSubOut as provisionalSubOut } from '../utils/matchHeroEvents.js'
 import { ClubCrest, MatchStatus } from './MatchCard.jsx'
 import MatchKickoff from './MatchKickoff.jsx'
@@ -233,6 +233,23 @@ function ProvisionalSubGroup({ club, rows, season, evidenceStatus, onSelectPlaye
   )
 }
 
+/** A starter FPL has not sent yet: same disc size, dashed outline and "?"; not focusable, never a guessed name. */
+function EmptyPitchNode({ x, y, layoutPosition }) {
+  return (
+    <div
+      className="mx-pitch-node mx-pitch-node-empty"
+      data-layout-position={layoutPosition}
+      style={{ '--mx-x': `${x}%`, '--mx-y': `${y}%` }}
+      role="img"
+      aria-label={`Chưa rõ cầu thủ, vị trí ${layoutPosition}`}
+    >
+      <span className="mx-pitch-avatar mx-pitch-avatar-empty" aria-hidden="true">?</span>
+      {layoutPosition && <span className="mx-match-position" aria-hidden="true">{layoutPosition}</span>}
+      <span className="mx-pitch-name mx-pitch-name-empty" aria-hidden="true">Chưa rõ</span>
+    </div>
+  )
+}
+
 function PitchNode({
   player,
   club,
@@ -245,6 +262,7 @@ function PitchNode({
   isProvisional = false,
   teamMaxMinutes = null,
 }) {
+  if (!player) return <EmptyPitchNode x={x} y={y} layoutPosition={layoutPosition} />
   const initials = player.playerName.replace(/\./g, '').split(/\s+/).filter(Boolean)
   const label = initials.length < 2 ? player.playerName.slice(0, 2) : `${initials[0][0]}${initials.at(-1)[0]}`
   const minutes = matchPlayerValue(player, 'minutes', evidenceStatus)
@@ -381,11 +399,12 @@ function SeasonLineup({ match, detail, season, onSelectPlayer }) {
     {waitingForFpl ? (
       <div className="mx-lineup-wait" role="status">
         <strong>Đang chờ FPL cập nhật đội hình xuất phát</strong>
-        <p>Thường có sau khoảng 5 phút kể từ giờ bóng lăn.</p>
+        {showLineupWaitHint(match.kickoffUtc) && <p>Thường có sau khoảng 5 phút kể từ giờ bóng lăn.</p>}
       </div>
     ) : <>
       {sides.map((team, index) => {
         const expectedStatus = isProvisional ? 'PROVISIONAL' : 'VERIFIED'
+        if (isProvisional && team.startersStatus === 'PARTIAL') return null
         const hasIssue = team.startersStatus !== expectedStatus ||
           !team.formation ||
           ['INVALID', 'INSUFFICIENT_POSITIONS'].includes(team.positionSource)
@@ -414,7 +433,7 @@ function SeasonLineup({ match, detail, season, onSelectPlayer }) {
         </svg>
         {sides.flatMap((team, index) => team.nodes.map((node) => (
           <PitchNode
-            key={`${index}-${node.player.playerId}`}
+            key={`${index}-${node.rowIndex}-${node.slotIndex}`}
             {...node}
             club={clubs[index]}
             season={season}
@@ -796,7 +815,7 @@ function MatchDetail({ matchId, summary, onClose, season, backLabel = 'Lịch đ
     {status === 'success' && !canShowTabs && (display.isLive ? (
       <div className="mx-lineup-wait" role="status">
         <strong>Đang chờ FPL cập nhật đội hình xuất phát</strong>
-        <p>Thường có sau khoảng 5 phút kể từ giờ bóng lăn.</p>
+        {showLineupWaitHint(match.kickoffUtc) && <p>Thường có sau khoảng 5 phút kể từ giờ bóng lăn.</p>}
       </div>
     ) : (
       <div className="mx-empty"><strong>{match.status === 'FINISHED' ? 'Chưa có chỉ số cầu thủ' : 'Trận chưa kết thúc'}</strong>

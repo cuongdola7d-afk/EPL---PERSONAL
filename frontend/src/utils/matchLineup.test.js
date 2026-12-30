@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { formationLines, matchLineup } from './matchLineup.js'
+import { formationLines, matchLineup, showLineupWaitHint } from './matchLineup.js'
 
 function sample(formation, formationSource = 'FIXTURE', startId = 1) {
   const lines = formationLines(formation)
@@ -166,11 +166,12 @@ test('PROVISIONAL lineup places 11 starters and SUB_USED without requiring SUB_U
 
 test('PENDING_FPL returns waiting status and unassignable PROVISIONAL reports INSUFFICIENT_POSITIONS', () => {
   const data = sample('4-2-3-1', 'CLUB_DEFAULT')
-  const pending = matchLineup(data.players.slice(0, 10), {
+  // 8 starters: below the 9 needed for a partial pitch (9-10 with a formation are drawn, see the PARTIAL tests).
+  const pending = matchLineup(data.players.slice(0, 8), {
     formation: '4-2-3-1',
     formationSource: 'CLUB_USUAL',
     startersStatus: 'PENDING_FPL',
-    players: data.evidence.players.slice(0, 10),
+    players: data.evidence.players.slice(0, 8),
   }, 'away')
   assert.equal(pending.startersStatus, 'PENDING_FPL')
   assert.equal(pending.nodes.length, 0)
@@ -192,4 +193,110 @@ test('PENDING_FPL returns waiting status and unassignable PROVISIONAL reports IN
   assert.equal(insufficient.startersStatus, 'PROVISIONAL')
   assert.equal(insufficient.positionSource, 'INSUFFICIENT_POSITIONS')
   assert.equal(insufficient.nodes.length, 0)
+})
+
+// FPL sometimes leaves one starter out: backend sends PENDING_FPL with the starters it has and the formation.
+function pendingWithout(dropped, { formation = '4-2-3-1', withFormation = true, startId = 1, reverse = false } = {}) {
+  const data = sample(formation, 'CLUB_DEFAULT', startId)
+  const keep = (_, index) => index <= 11 && !dropped.includes(index) // starters left + the used substitute
+  let players = data.players.filter(keep)
+  let meta = data.evidence.players.filter(keep).map((player) => ({ ...player, matchPosition: null, rowIndex: null, slotIndex: null }))
+  if (reverse) { players = [...players].reverse(); meta = [...meta].reverse() }
+  return matchLineup(players, {
+    formation: withFormation ? formation : null,
+    formationSource: withFormation ? 'CLUB_USUAL' : 'MISSING',
+    startersStatus: 'PENDING_FPL',
+    players: meta,
+  }, 'home')
+}
+
+const emptySlots = (team) => team.nodes.filter((node) => node.player === null)
+
+test('PARTIAL: 10 starters without the striker in 4-2-3-1 draw the pitch with exactly one empty ST slot', () => {
+  const team = pendingWithout([10]) // index 10 is the ST
+  assert.equal(team.startersStatus, 'PARTIAL')
+  assert.equal(team.positionSource, 'ILLUSTRATION')
+  assert.equal(team.nodes.length, 11)
+  assert.equal(team.starters.length, 10)
+  assert.equal(team.substitutes.length, 1)
+  const empty = emptySlots(team)
+  assert.equal(empty.length, 1)
+  assert.equal(empty[0].layoutPosition, 'ST')
+  assert.equal(empty[0].role, 'ST')
+  assert.ok(Number.isFinite(empty[0].x) && Number.isFinite(empty[0].y))
+})
+
+test('PARTIAL: a missing goalkeeper leaves the GK slot empty and nobody is put in goal', () => {
+  const team = pendingWithout([0])
+  assert.equal(team.startersStatus, 'PARTIAL')
+  const empty = emptySlots(team)
+  assert.deepEqual(empty.map((node) => node.layoutPosition), ['GK'])
+  assert.equal(team.nodes.find((node) => node.role === 'GK').player, null)
+})
+
+test('PARTIAL: 9 starters give two empty slots; 8 starters or no formation keep waiting for FPL', () => {
+  const nine = pendingWithout([10, 3])
+  assert.equal(nine.startersStatus, 'PARTIAL')
+  assert.equal(emptySlots(nine).length, 2)
+  assert.equal(nine.nodes.filter((node) => node.player).length, 9)
+
+  const eight = pendingWithout([10, 3, 6])
+  assert.equal(eight.startersStatus, 'PENDING_FPL')
+  assert.equal(eight.nodes.length, 0)
+
+  const noFormation = pendingWithout([10], { withFormation: false })
+  assert.equal(noFormation.startersStatus, 'PENDING_FPL')
+  assert.equal(noFormation.nodes.length, 0)
+})
+
+test('PARTIAL: invalid metadata (unknown id, duplicate, unused substitute) keeps waiting for FPL', () => {
+  const data = sample('4-2-3-1', 'CLUB_DEFAULT')
+  const players = data.players.slice(0, 10)
+  const meta = data.evidence.players.slice(0, 10).map((player) => ({ ...player, matchPosition: null, rowIndex: null, slotIndex: null }))
+  const lineup = (players, metadata) => matchLineup(players, { formation: '4-2-3-1', formationSource: 'CLUB_USUAL',
+    startersStatus: 'PENDING_FPL', players: metadata }, 'home')
+  assert.equal(lineup(players, meta).startersStatus, 'PARTIAL')
+  assert.equal(lineup(players.slice(1), meta).startersStatus, 'PENDING_FPL', 'metadata id without a player')
+  assert.equal(lineup(players, [...meta, meta[3]]).startersStatus, 'PENDING_FPL', 'duplicated id')
+  assert.equal(lineup(players, meta.map((m, i) => i === 9 ? { ...m, role: 'SUB_UNUSED' } : m)).startersStatus, 'PENDING_FPL')
+})
+
+test('PARTIAL: one team with 11 and one with 10 are both drawn; 11 and 8 keep the page waiting', () => {
+  const data = sample('4-2-3-1', 'CLUB_DEFAULT', 100)
+  const full = matchLineup(data.players.slice(0, 12), { formation: '4-2-3-1', formationSource: 'CLUB_USUAL',
+    startersStatus: 'PROVISIONAL', players: data.evidence.players.slice(0, 12) }, 'home')
+  const ten = pendingWithout([10])
+  const eight = pendingWithout([10, 3, 6])
+  const waiting = (sides) => sides.some((team) => team.startersStatus === 'PENDING_FPL') // MatchDetail rule
+  assert.equal(full.nodes.length, 11)
+  assert.equal(waiting([full, ten]), false)
+  assert.ok([full, ten].every((team) => team.nodes.length === 11))
+  assert.equal(waiting([full, eight]), true)
+})
+
+test('PARTIAL: the arrangement does not depend on the order of the input players', () => {
+  const layout = (team) => team.nodes.map((node) => `${node.layoutPosition}:${node.player?.playerId ?? '?'}`).join(' ')
+  for (const dropped of [[10], [0], [10, 3], [7]]) {
+    assert.equal(layout(pendingWithout(dropped, { reverse: true })), layout(pendingWithout(dropped)), String(dropped))
+  }
+})
+
+test('11 starters: the illustration is the same as before the PARTIAL change', () => {
+  const data = sample('4-2-3-1', 'CLUB_DEFAULT')
+  const team = matchLineup(data.players.slice(0, 12), { formation: '4-2-3-1', formationSource: 'CLUB_USUAL',
+    startersStatus: 'PROVISIONAL', players: data.evidence.players.slice(0, 12).map((player) => ({ ...player, matchPosition: null })) }, 'home')
+  // Recorded from the code before this change (commit 4638415).
+  assert.equal(team.nodes.map((node) => `${node.layoutPosition}:${node.player.playerId}`).join(' '),
+    'GK:1 LB:2 CB:3 CB:4 RB:5 CM:6 CM:7 LW:8 CAM:9 RW:10 ST:11')
+  const reversed = matchLineup([...data.players.slice(0, 12)].reverse(), { formation: '4-2-3-1', formationSource: 'CLUB_USUAL',
+    startersStatus: 'PROVISIONAL', players: [...data.evidence.players.slice(0, 12)].reverse().map((player) => ({ ...player, matchPosition: null })) }, 'home')
+  assert.deepEqual(reversed.nodes.map((node) => node.player.playerId), team.nodes.map((node) => node.player.playerId))
+})
+
+test('the "about 5 minutes after kickoff" hint disappears once the match is past 10 minutes', () => {
+  const kickoff = '2026-12-30T20:00:00Z'
+  assert.equal(showLineupWaitHint(kickoff, Date.parse('2026-12-30T20:06:00Z')), true)
+  assert.equal(showLineupWaitHint(kickoff, Date.parse('2026-12-30T20:10:00Z')), true)
+  assert.equal(showLineupWaitHint(kickoff, Date.parse('2026-12-30T20:10:01Z')), false)
+  assert.equal(showLineupWaitHint(null, Date.parse('2026-12-30T21:00:00Z')), true, 'unknown kickoff: keep the hint')
 })

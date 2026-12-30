@@ -39,3 +39,19 @@ test('a name goes above the disc only when the next line has a player at the sam
   const keeper = squad.starters.find(entry => entry.player.playerId === 1)
   assert.equal(keeper.labelUp, false)
 })
+
+test('a provisional lineup with a missing starter (empty pitch slot) still builds, without a null player', () => {
+  const seasonPositions = ['GK', 'LB', 'CB', 'CB', 'RB', 'CM', 'CM', 'LW', 'CAM', 'RW'] // the striker is missing
+  const ten = seasonPositions.map((position, index) => ({ playerId: index + 1, position: index ? 'M' : 'G',
+    participationStatus: 'PLAYED', minutes: 60 }))
+  const partialLineup = {
+    formation: '4-2-3-1',
+    formationSource: 'CLUB_USUAL',
+    startersStatus: 'PENDING_FPL',
+    players: ten.map((player, index) => ({ playerId: player.playerId, role: 'STARTER', seasonPosition: seasonPositions[index] })),
+  }
+  const squad = fanSquad(ten, partialLineup, ten.map(player => player.playerId))
+  assert.equal(squad.starters.length, 10)
+  assert.ok(squad.starters.every(entry => entry.player && Number.isInteger(entry.player.playerId)))
+  assert.equal(squad.order.length, 10)
+})

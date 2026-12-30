@@ -34,11 +34,13 @@ export function fanSquad(players, lineup, ratableIds, minutesOf = player => play
   const ratable = new Set(ratableIds)
   const team = matchLineup(players, lineup, 'home')
   const lines = formationLines(team.formation)
+  // A pitch with an unknown starter (empty slot) is not used for rating: the old column layout applies.
+  const fullPitch = team.nodes.length === 11 && team.nodes.every(node => node.player)
   let starters = []
   let bench = []
   let rows = 4
 
-  if (team.nodes.length === 11 && lines) {
+  if (fullPitch && lines) {
     rows = lines.length
     starters = team.nodes.map(node => ({
       player: node.player,
@@ -65,7 +67,7 @@ export function fanSquad(players, lineup, ratableIds, minutesOf = player => play
     })
     if (known) bench = team.substitutes
   }
-  if (team.nodes.length === 11) bench = team.substitutes
+  if (fullPitch) bench = team.substitutes
   // Bench: ratable first, then most minutes (unknown last), then id for a stable order.
   const benchEntries = bench.map(player => ({ player, bench: true, slotLabel: null, minutes: minutesOf(player) }))
     .sort((a, b) => Number(ratable.has(b.player.playerId)) - Number(ratable.has(a.player.playerId)) ||
