@@ -8,6 +8,7 @@ import { useApiList } from '../hooks/useApiList.js'
 import { useApiResource } from '../hooks/useApiResource.js'
 import { useLiveClock } from '../hooks/useLiveClock.js'
 import { useLiveScores } from '../hooks/useLiveScores.js'
+import { useFeaturedLiveScore } from '../hooks/useFeaturedLiveScore.js'
 import { clubDetailHash } from '../utils/clubRoute.js'
 import FlagIcon from './FlagIcon.jsx'
 import {
@@ -59,16 +60,27 @@ function DataState({ status, error, reload, empty, title }) {
   return null
 }
 
-function MatchTeams({ match }) {
+function MatchTeams({ match, liveScore = null, live = false }) {
+  // liveScore: "h–a" from clubLiveMatchDisplay (home first), spaced like the DB score.
+  const scoreText = liveScore ? liveScore.replace('–', ' – ') : hasMatchScore(match) ? `${match.homeGoals} – ${match.awayGoals}` : null
   return <div className="cd-match-teams"><span className="cd-team cd-team-home"><span className="cd-team-name">{match.homeClub}</span><HomeCrest name={match.homeClub} /></span>
-    <b className={`cd-score${hasMatchScore(match) ? '' : ' cd-vs'}`}>{hasMatchScore(match) ? `${match.homeGoals} – ${match.awayGoals}` : 'vs'}</b>
+    <b className={`cd-score${scoreText ? '' : ' cd-vs'}${live ? ' cd-score-live' : ''}`}>{scoreText ?? 'vs'}</b>
     <span className="cd-team"><HomeCrest name={match.awayClub} /><span className="cd-team-name">{match.awayClub}</span></span></div>
 }
 
-function FeaturedMatch({ label, match, season, fromHash }) {
-  return match ? <a className="cd-match-box" href={matchDetailHash(match.id, {season, week:match.matchweek}, fromHash)}>
-    <div className="cd-box-label"><span>{label}</span><span>GW{match.matchweek}</span></div>
-    <MatchTeams match={match} /><span className="cd-match-date"><MatchKickoff match={match} season={season} legacyLabel={season === 2024 ? dateLabel(match.date) : undefined} /></span>
+/**
+ * withLive: the "Trận kế tiếp" box shows the live score and status (clubLiveMatchDisplay: live LIVE/FT wins over
+ * the DB, which syncs every 10 minutes); "Trận trước" keeps the DB result.
+ */
+function FeaturedMatch({ label, match, season, fromHash, withLive = false, liveState = null }) {
+  const nowMs = useLiveClock(withLive ? liveState : null)
+  const live = withLive && match ? clubLiveMatchDisplay(match, liveState, nowMs) : null
+  const isLive = live?.tone === 'live'
+  return match ? <a className={`cd-match-box${isLive ? ' cd-match-box-live' : ''}`} href={matchDetailHash(match.id, {season, week:match.matchweek}, fromHash)}>
+    <div className="cd-box-label">{live
+      ? <span className={`cd-box-status${isLive ? ' cd-box-status-live' : ''}`}>{isLive && <span className="cd-box-dot" aria-hidden="true" />}{live.label}</span>
+      : <span>{label}</span>}<span>GW{match.matchweek}</span></div>
+    <MatchTeams match={match} liveScore={live?.score ?? null} live={isLive} /><span className="cd-match-date"><MatchKickoff match={match} season={season} legacyLabel={season === 2024 ? dateLabel(match.date) : undefined} /></span>
   </a> : <div className="cd-match-box"><div className="cd-box-label">{label}</div><p className="cd-muted">Chưa có dữ liệu</p></div>
 }
 
@@ -644,6 +656,11 @@ export default function ClubDetailPage({ route, season }) {
   const fromHash=clubDetailHash(route.clubId,{...route,season})
   const standing=standings.data.find(row=>row.clubId === route.clubId)
   const {done,soon,pending}=clubMatches(matches.data,route.clubId,vietnamToday(),season)
+  // "Trận kế tiếp" live score: the matches tab shares its SSE data; other tabs poll /api/live/matches near kickoff.
+  const liveOnMatchesTab=season === 2026 && route.tab === 'matches'
+  const nextMatch=matches.status === 'success' ? soon[0] ?? null : null
+  const polledNextLive=useFeaturedLiveScore(nextMatch,season === 2026 && !liveOnMatchesTab)
+  const nextLive=liveOnMatchesTab ? (nextMatch ? liveByFixture[nextMatch.id] ?? null : null) : polledNextLive
   const playedPlayerIds=new Set((stats.data?.players ?? []).filter(row=>row.appearances > 0).map(row=>row.playerId))
   const playedCount=players.data.filter(player=>playedPlayerIds.has(player.id)).length
   const tabs=[['overview','Tổng quan'],['standings','Bảng xếp hạng'],['matches','Trận đấu'],['players','Cầu thủ'],['stats','Thống kê']]
@@ -664,7 +681,7 @@ export default function ClubDetailPage({ route, season }) {
           <ClubFollowButton clubId={route.clubId} clubName={club.data.name} season={season} />
           <FormStrip matches={done.slice(0,5).reverse()} clubId={route.clubId} season={season} /></div></div></div>
         {matches.status === 'success' ? <><FeaturedMatch label="Trận trước" match={done[0]} season={season} fromHash={fromHash} />
-          <FeaturedMatch label="Trận kế tiếp" match={soon[0]} season={season} fromHash={fromHash} /></> : <div className="cd-header-state"><DataState {...matches} title="lịch đấu" /></div>}
+          <FeaturedMatch label="Trận kế tiếp" match={soon[0]} season={season} fromHash={fromHash} withLive={season === 2026} liveState={nextLive} /></> : <div className="cd-header-state"><DataState {...matches} title="lịch đấu" /></div>}
       </header>
       <nav className="cd-tabs" role="tablist" aria-label="Thông tin câu lạc bộ">{tabs.map(([key,label])=><button type="button" role="tab" key={key}
         id={`cd-tab-${key}`} aria-selected={route.tab === key} aria-controls={`cd-panel-${key}`} onClick={()=>update({tab:key})}>{label}</button>)}</nav>

@@ -28,7 +28,21 @@
 .app-shell[data-home-theme='light'] .cd-form-tip::after { border-top-color: #0f2a33; }
 .cd-match-box { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 14px 16px; border-radius: 20px; background: var(--cx-hover); border: 1px solid var(--cx-line); min-width: 0; }
 a.cd-match-box:hover { border-color: var(--cx-accent); }
-.cd-box-label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; color: var(--cx-muted); }
+.cd-box-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 22px; font-size: 13px; font-weight: 600; color: var(--cx-muted); }
+.cd-box-label > span { white-space: nowrap; }
+/* "Trận kế tiếp" while the match is on: red frame, pulsing dot and red score like the schedule card (.mx-card-live) */
+.cd-match-box { --cd-l: #e05252; }
+.app-shell[data-home-theme='light'] .cd-match-box { --cd-l: #c93b3b; }
+a.cd-match-box.cd-match-box-live { border-color: color-mix(in srgb, var(--cd-l) 50%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--cd-l) 25%, transparent); }
+.cd-box-status { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0; border-radius: 999px; }
+.cd-box-status-live { padding: 0 9px; background: color-mix(in srgb, var(--cd-l) 16%, transparent); color: var(--cd-l); font-weight: 800; }
+.cd-box-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cd-l); flex: none; animation: cd-live-pulse 1.2s infinite; }
+@keyframes cd-live-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cd-l) 60%, transparent); }
+  100% { box-shadow: 0 0 0 7px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .cd-box-dot { animation: none; } }
+.cd-score.cd-score-live { background: color-mix(in srgb, var(--cd-l) 16%, transparent); color: var(--cd-l); }
 .cd-match-teams { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 8px; align-items: center; }
 .cd-team { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 600; }
 .cd-team-home { justify-content: flex-end; text-align: right; }
