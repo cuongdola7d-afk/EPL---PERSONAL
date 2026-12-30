@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {
   buildScheduleHeroChips,
   estimatedPitchPlayers,
+  isMatchDone,
+  isMatchLiveNow,
   matchPlayerState,
   matchPlayerValue,
   matchweekStartDate,
@@ -208,4 +210,33 @@ test('buildScheduleHeroChips handles live, upcoming, finished-all, and legacy se
 
   // 5. Legacy season -> hidden completely
   assert.deepEqual(buildScheduleHeroChips(gw11, { season: 2024, now }), [])
+})
+
+test('live FT wins over a DB status still LIVE in the live chip, the week count and the live check', () => {
+  const now = new Date('2026-12-30T21:00:00Z')
+  const week = [
+    ...Array.from({ length: 9 }, (_, i) => ({
+      id: 200 + i, matchweek: 19, status: 'FINISHED', homeClub: 'Arsenal FC', awayClub: 'Chelsea FC',
+      homeGoals: 1, awayGoals: 0, kickoffUtc: '2026-12-30T17:30:00Z',
+    })),
+    {
+      id: 209, matchweek: 19, status: 'LIVE', homeClub: 'Brentford FC', awayClub: 'Everton FC',
+      homeGoals: 1, awayGoals: 1, kickoffUtc: '2026-12-30T19:00:00Z',
+    },
+  ]
+  const ended = { 209: { fixtureId: 209, status: 'FT', minute: 90, homeScore: 2, awayScore: 1 } }
+  assert.equal(isMatchLiveNow(week[9], ended), false, 'live FT: no longer live although the DB says LIVE')
+  assert.equal(isMatchDone(week[9], ended), true)
+  assert.deepEqual(buildScheduleHeroChips(week, { season: 2026, now, liveByFixture: ended }),
+    [{ kind: 'week', tone: 'accent', text: 'Vòng 19 · 10/10 trận đã đá' }], 'no "Đang đá" chip; counted as played')
+
+  assert.equal(isMatchLiveNow(week[9], {}), true, 'DB LIVE without live data is still live')
+  const noLive = buildScheduleHeroChips(week, { season: 2026, now, liveByFixture: {} })
+  assert.deepEqual(noLive[1], { kind: 'live', tone: 'live', text: 'Đang đá: BRE 1–1 EVE' })
+  assert.equal(noLive[0].text, 'Vòng 19 · 9/10 trận đã đá')
+
+  const playing = { 209: { fixtureId: 209, status: 'LIVE', minute: 80, homeScore: 2, awayScore: 1 } }
+  assert.equal(isMatchLiveNow(week[9], playing), true)
+  assert.equal(buildScheduleHeroChips(week, { season: 2026, now, liveByFixture: playing })[1].text,
+    'Đang đá: BRE 2–1 EVE')
 })

@@ -47,10 +47,12 @@ function lookupLiveState(liveByFixtureId, fixtureId) {
   return liveByFixtureId[fixtureId] ?? liveByFixtureId[String(fixtureId)] ?? null
 }
 
+/** Live data wins over the DB status (synced every 10 minutes): live FT is over even while the DB says LIVE. */
 function isMatchLive(match, liveByFixtureId) {
-  if (LIVE_DB_STATUSES.has(match.status)) return true
   const liveState = lookupLiveState(liveByFixtureId, match.id)
-  return liveState?.status === 'LIVE'
+  if (liveState?.status === 'FT') return false
+  if (liveState?.status === 'LIVE') return true
+  return LIVE_DB_STATUSES.has(match.status)
 }
 
 function isMatchFinished(match) {

@@ -1,68 +1,10 @@
 import { clubVisual } from '../utils/matchView.js'
-import { formatDetailLiveStatusBadge, formatLiveStatusBadge, resolveMatchDisplay } from '../utils/liveScores.js'
+import { resolveMatchDisplay } from '../utils/liveScores.js'
+import { matchStatusMeta } from '../utils/matchStatus.js'
 import MatchKickoff from './MatchKickoff.jsx'
 import { useLiveClock } from '../hooks/useLiveClock.js'
 
-const LIVE_STATUSES = new Set(['LIVE', 'IN_PLAY', 'PAUSED', 'EXTRA_TIME', 'PENALTY_SHOOTOUT'])
-
-const LABELS = {
-  FINISHED: 'Kết thúc',
-  SCHEDULED: 'Sắp đá',
-  TIMED: 'Sắp đá',
-  POSTPONED: 'Hoãn',
-  CANCELLED: 'Hủy',
-  SUSPENDED: 'Tạm dừng',
-  LIVE: 'Đang đá',
-  IN_PLAY: 'Đang đá',
-  PAUSED: 'Đang đá',
-  EXTRA_TIME: 'Đang đá',
-  PENALTY_SHOOTOUT: 'Đang đá',
-  AWARDED: 'Kết quả xử lý',
-}
-
-export function matchStatusMeta(status, liveState = null, nowMs = Date.now(), { detail = false } = {}) {
-  if (liveState?.status === 'LIVE') {
-    const formatter = detail ? formatDetailLiveStatusBadge : formatLiveStatusBadge
-    return {
-      tone: 'live',
-      label: formatter(liveState, nowMs) ?? (detail ? 'Trực tiếp' : 'Đang đá'),
-      isLive: true,
-    }
-  }
-  if (LIVE_STATUSES.has(status)) {
-    return {
-      tone: 'live',
-      label: detail ? 'Trực tiếp' : (LABELS[status] ?? 'Đang đá'),
-      isLive: true,
-    }
-  }
-  if (status === 'FINISHED' || liveState?.status === 'FT') {
-    return {
-      tone: 'done',
-      label: 'Kết thúc',
-      isLive: false,
-    }
-  }
-  if (status === 'SCHEDULED' || status === 'TIMED') {
-    return {
-      tone: 'up',
-      label: 'Sắp đá',
-      isLive: false,
-    }
-  }
-  if (status === 'POSTPONED') {
-    return {
-      tone: 'postponed',
-      label: 'Hoãn',
-      isLive: false,
-    }
-  }
-  return {
-    tone: 'cancelled',
-    label: LABELS[status] ?? status,
-    isLive: false,
-  }
-}
+export { matchStatusMeta }
 
 export function ClubCrest({ name, large = false }) {
   const { color, code } = clubVisual(name)
