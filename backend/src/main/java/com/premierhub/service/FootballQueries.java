@@ -97,10 +97,14 @@ public class FootballQueries {
             LocalDate effectiveDate = asOf == null ? LocalDate.now(ZoneOffset.UTC) : asOf;
             return jdbc.query("""
                     SELECT p.id, p.name, c.id AS club_id, c.name AS club_name, ps.position,
-                           CASE WHEN ?=1 AND totals.player_id IS NULL
-                               THEN ps.goals ELSE totals.goals END AS goals,
-                           CASE WHEN ?=1 AND totals.player_id IS NULL
-                               THEN ps.assists ELSE totals.assists END AS assists,
+                           CASE WHEN totals.player_id IS NULL AND provisional_totals.player_id IS NULL
+                                   THEN CASE WHEN ?=1 THEN ps.goals END
+                               WHEN totals.player_id IS NULL THEN provisional_totals.goals
+                               ELSE totals.goals + COALESCE(provisional_totals.goals, 0) END AS goals,
+                           CASE WHEN totals.player_id IS NULL AND provisional_totals.player_id IS NULL
+                                   THEN CASE WHEN ?=1 THEN ps.assists END
+                               WHEN totals.player_id IS NULL THEN provisional_totals.assists
+                               ELSE totals.assists + COALESCE(provisional_totals.assists, 0) END AS assists,
                            profile.fc27_overall, profile.nationality,
                            profile.birth_date, profile.height_cm, profile.preferred_foot,
                            profile.shirt_number, totals.average_rating,
@@ -148,6 +152,30 @@ public class FootballQueries {
                     ) totals ON totals.league_id=membership.league_id
                         AND totals.season_year=membership.season_year
                         AND totals.player_id=membership.player_id
+                    -- Provisional FPL rows, same rule as PlayerSeasonProfileService: finished
+                    -- match, played minutes, no official row yet for that player and fixture.
+                    -- They have no rating, so rating columns come from totals only. The join uses
+                    -- player_id alone (season filtered through fixtures) so H2 picks the player_id
+                    -- index instead of scanning the whole season for every player.
+                    LEFT JOIN (
+                        SELECT provisional.player_id,
+                               SUM(provisional.goals) AS goals, SUM(provisional.assists) AS assists
+                        FROM fpl_provisional_player_stats provisional
+                        JOIN fixtures fixture ON fixture.id=provisional.fixture_id
+                            AND fixture.league_id=provisional.league_id
+                            AND fixture.season_year=provisional.season_year
+                        WHERE fixture.league_id=? AND fixture.season_year=?
+                            AND fixture.status='FINISHED' AND fixture.match_date<=?
+                            AND provisional.minutes>0
+                            AND provisional.club_id IN (fixture.home_club_id, fixture.away_club_id)
+                            AND NOT EXISTS (
+                                SELECT 1 FROM manual_fixture_player_stats official
+                                WHERE official.fixture_id=provisional.fixture_id
+                                    AND official.league_id=provisional.league_id
+                                    AND official.season_year=provisional.season_year
+                                    AND official.player_id=provisional.player_id)
+                        GROUP BY provisional.player_id
+                    ) provisional_totals ON provisional_totals.player_id=membership.player_id
                     WHERE membership.league_id=? AND membership.season_year=?
                       AND membership.start_date<=?
                       AND (membership.end_date IS NULL OR membership.end_date>?)
@@ -155,7 +183,9 @@ public class FootballQueries {
                       AND (? IS NULL OR ps.position=?)
                     ORDER BY p.name, c.name
                     """, (rs, row) -> playerResponse(rs, positionSets.get(rs.getInt("id")), 2026), asOf == null ? 1 : 0,
-                    asOf == null ? 1 : 0, Date.valueOf(effectiveDate), LEAGUE_ID, season,
+                    asOf == null ? 1 : 0, Date.valueOf(effectiveDate),
+                    LEAGUE_ID, season, Date.valueOf(effectiveDate),
+                    LEAGUE_ID, season,
                     Date.valueOf(effectiveDate), Date.valueOf(effectiveDate),
                     blankToNull(club), blankToNull(club), parsedPosition, parsedPosition);
         }
