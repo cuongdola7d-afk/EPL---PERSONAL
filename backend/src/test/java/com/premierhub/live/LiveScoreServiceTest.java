@@ -1016,7 +1016,7 @@ class LiveScoreServiceTest {
             List<String> finalLogs = timingLogs(appender);
             assertEquals(2, finalLogs.size());
             assertEquals(
-                    "LIVE_TIMING fixture=" + HULL_BHA_DB_ID + " Hull City vs Brighton event=FT score=2-0 kickoffAgo=120 after90=12 fplMinute=90 seenLive=true",
+                    "LIVE_TIMING fixture=" + HULL_BHA_DB_ID + " Hull City vs Brighton event=FT score=2-0 kickoffAgo=120 after90=12 fplMinute=90 seenLive=true ftSource=FPL",
                     finalLogs.get(1));
 
             // 2. First sighting already FT (e.g., after server restart): seenLive=false and after90=?
@@ -1031,7 +1031,7 @@ class LiveScoreServiceTest {
             List<String> firstSeenFtLogs = timingLogs(appender);
             assertEquals(1, firstSeenFtLogs.size());
             assertEquals(
-                    "LIVE_TIMING fixture=" + HULL_BHA_DB_ID + " Hull City vs Brighton event=FT score=2-0 kickoffAgo=125 after90=? fplMinute=90 seenLive=false",
+                    "LIVE_TIMING fixture=" + HULL_BHA_DB_ID + " Hull City vs Brighton event=FT score=2-0 kickoffAgo=125 after90=? fplMinute=90 seenLive=false ftSource=FPL",
                     firstSeenFtLogs.getFirst());
 
             // 3. Replay mode must never emit LIVE_TIMING logs
@@ -1181,6 +1181,185 @@ class LiveScoreServiceTest {
         clock.advance(Duration.ofMinutes(1));
         service.processFixturesJson(hullBrightonLive(46, 0, 0), true);
         assertFalse(only(service).halftime());
+    }
+
+    // ---- Full time: whichever source (FPL or football-data in the DB) reports the end first wins ----
+
+    private static String hullBrighton(int minute, int homeScore, int awayScore, boolean finishedProvisional,
+                                       int homeGoalsInStats) {
+        String stats = homeGoalsInStats == 0 ? "[]" : """
+                [{"identifier": "goals_scored", "h": [{"value": %d, "element": 999901}], "a": []}]
+                """.formatted(homeGoalsInStats);
+        return """
+                [{
+                  "id": 106, "event": 11, "kickoff_time": "2026-11-22T14:00:00Z",
+                  "started": true, "finished": false, "finished_provisional": %s, "minutes": %d,
+                  "team_h": 11, "team_a": 5, "team_h_score": %d, "team_a_score": %d,
+                  "stats": %s
+                }]
+                """.formatted(finishedProvisional, minute, homeScore, awayScore, stats);
+    }
+
+    private void finishInDb(Integer home, Integer away) {
+        jdbc.update("UPDATE fixtures SET status = 'FINISHED', provider_status = 'FINISHED', home_goals = ?, away_goals = ? WHERE id = ?",
+                home, away, HULL_BHA_DB_ID);
+    }
+
+    private ListAppender<ILoggingEvent> captureLogs() {
+        Logger logger = (Logger) LoggerFactory.getLogger(LiveScoreService.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        return appender;
+    }
+
+    private static void releaseLogs(ListAppender<ILoggingEvent> appender) {
+        ((Logger) LoggerFactory.getLogger(LiveScoreService.class)).detachAppender(appender);
+        appender.stop();
+    }
+
+    @Test
+    void dbReportsTheEndFirstEvenWhenTheFplReadFails() {
+        ListAppender<ILoggingEvent> logs = captureLogs();
+        try {
+            LiveScoreService service = newLiveService();
+            clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(100)));
+            stubHttp.enqueueResponse(200, hullBrighton(90, 1, 0, false, 1), Map.of());
+            assertTrue(service.pollOnce());
+            int broadcastsBefore = recorder.scoreEvents().size();
+
+            finishInDb(2, 0);
+            clock.advance(Duration.ofSeconds(30));
+            stubHttp.enqueueResponse(503, "Service Unavailable", Map.of());
+            assertFalse(service.pollOnce(), "FPL failed");
+
+            LiveMatchState state = only(service);
+            assertEquals(LiveMatchState.STATUS_FT, state.status());
+            assertEquals(2, state.homeScore(), "football-data's final score");
+            assertEquals(0, state.awayScore());
+            assertFalse(state.halftime());
+            assertEquals(broadcastsBefore + 1, recorder.scoreEvents().size(), "full time is broadcast once");
+            assertEquals(LiveMatchState.STATUS_FT, recorder.scoreEvents().getLast().status());
+            List<String> ft = timingLogs(logs).stream().filter(line -> line.contains("event=FT")).toList();
+            assertEquals(1, ft.size());
+            assertTrue(ft.getFirst().endsWith("score=2-0 kickoffAgo=100 after90=0 fplMinute=90 seenLive=true ftSource=DB"),
+                    ft.getFirst());
+        } finally {
+            releaseLogs(logs);
+        }
+    }
+
+    @Test
+    void afterADbFullTimeFplStillAt90NeverBringsTheMatchBackToLiveButAddsTheLateScorer() {
+        LiveScoreService service = newLiveService();
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(100)));
+        stubHttp.enqueueResponse(200, hullBrighton(90, 1, 0, false, 1), Map.of());
+        assertTrue(service.pollOnce());
+
+        finishInDb(2, 0);
+        clock.advance(Duration.ofSeconds(30));
+        stubHttp.enqueueResponse(200, hullBrighton(90, 1, 0, false, 1), Map.of());
+        assertTrue(service.pollOnce(), "FPL is still read after a DB full time");
+        assertEquals(LiveMatchState.STATUS_FT, only(service).status());
+        assertEquals(2, only(service).homeScore(), "the score does not go back to FPL's 1-0");
+
+        // FPL catches up with the last-minute goal, still without finished_provisional.
+        clock.advance(Duration.ofSeconds(30));
+        stubHttp.enqueueResponse(200, hullBrighton(90, 2, 0, false, 2), Map.of());
+        assertTrue(service.pollOnce());
+        LiveMatchState withScorer = only(service);
+        assertEquals(LiveMatchState.STATUS_FT, withScorer.status());
+        assertEquals(2, withScorer.goals().size(), "goal list keeps updating after full time");
+        assertEquals(90, withScorer.goals().get(1).approxMinute());
+
+        // FPL reports the end: from now on the finished match no longer keeps FPL reads going.
+        clock.advance(Duration.ofSeconds(30));
+        stubHttp.enqueueResponse(200, hullBrighton(90, 2, 0, true, 2), Map.of());
+        assertTrue(service.pollOnce());
+        clock.advance(Duration.ofSeconds(30));
+        assertFalse(service.pollOnce(), "no active gameweek left: FPL is not called");
+        assertEquals(LiveMatchState.STATUS_FT, only(service).status());
+    }
+
+    @Test
+    void dbFullTimeKeepsReadingFplOnlyUntilTheEndOfThe150MinuteWindow() {
+        // Liverpool v Man Utd kicks off at 16:30, inside this test's 16:31 check: move it away.
+        jdbc.update("UPDATE football_data_fixtures SET kickoff_utc = '2026-11-22T20:00:00Z' WHERE fixture_id = ?",
+                LIV_MUN_DB_ID);
+        LiveScoreService service = newLiveService();
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(100)));
+        stubHttp.enqueueResponse(200, hullBrighton(90, 1, 0, false, 1), Map.of());
+        assertTrue(service.pollOnce());
+        finishInDb(1, 0);
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(150)));
+        stubHttp.enqueueResponse(200, hullBrighton(90, 1, 0, false, 1), Map.of());
+        assertTrue(service.pollOnce());
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(151)));
+        assertFalse(service.pollOnce(), "window over: FPL is no longer called");
+        assertEquals(LiveMatchState.STATUS_FT, only(service).status());
+    }
+
+    @Test
+    void fplReportsTheEndFirstThenTheDbFinalScoreWinsWithoutASecondFullTime() {
+        ListAppender<ILoggingEvent> logs = captureLogs();
+        try {
+            LiveScoreService service = newLiveService();
+            clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(100)));
+            stubHttp.enqueueResponse(200, hullBrighton(90, 1, 0, false, 1), Map.of());
+            assertTrue(service.pollOnce());
+            clock.advance(Duration.ofSeconds(30));
+            stubHttp.enqueueResponse(200, hullBrighton(90, 1, 0, true, 1), Map.of());
+            assertTrue(service.pollOnce());
+            assertEquals(LiveMatchState.STATUS_FT, only(service).status());
+
+            // football-data finishes it with another score (late correction): its score wins, still FT.
+            finishInDb(2, 0);
+            clock.advance(Duration.ofSeconds(30));
+            service.pollOnce();
+            assertEquals(LiveMatchState.STATUS_FT, only(service).status());
+            assertEquals(2, only(service).homeScore());
+
+            List<String> ft = timingLogs(logs).stream().filter(line -> line.contains("event=FT")).toList();
+            assertEquals(1, ft.size(), "one full time only");
+            assertTrue(ft.getFirst().endsWith("seenLive=true ftSource=FPL"), ft.getFirst());
+        } finally {
+            releaseLogs(logs);
+        }
+    }
+
+    @Test
+    void dbFullTimeWithoutAScoreKeepsTheLiveScore() {
+        LiveScoreService service = newLiveService();
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(100)));
+        stubHttp.enqueueResponse(200, hullBrighton(90, 1, 0, false, 1), Map.of());
+        assertTrue(service.pollOnce());
+        finishInDb(null, null);
+        clock.advance(Duration.ofSeconds(30));
+        stubHttp.enqueueResponse(200, hullBrighton(90, 3, 0, false, 3), Map.of());
+        assertTrue(service.pollOnce());
+        LiveMatchState state = only(service);
+        assertEquals(LiveMatchState.STATUS_FT, state.status());
+        assertEquals(1, state.homeScore(), "a DB full time does not let the score move afterwards");
+        assertEquals(3, state.goals().size(), "the goal list still follows FPL");
+    }
+
+    @Test
+    void restartRightAfterTheDbFullTimeShowsTheMatchFinishedNotLive() {
+        finishInDb(2, 0);
+        clock.setInstant(HULL_BHA_KICKOFF.plus(Duration.ofMinutes(105)));
+        ListAppender<ILoggingEvent> logs = captureLogs();
+        try {
+            LiveScoreService restarted = newLiveService();
+            restarted.processFixturesJson(hullBrighton(90, 1, 0, false, 1), false);
+            LiveMatchState state = only(restarted);
+            assertEquals(LiveMatchState.STATUS_FT, state.status());
+            assertEquals(2, state.homeScore());
+            List<String> ft = timingLogs(logs).stream().filter(line -> line.contains("event=FT")).toList();
+            assertEquals(1, ft.size());
+            assertTrue(ft.getFirst().endsWith("seenLive=false ftSource=DB"), ft.getFirst());
+        } finally {
+            releaseLogs(logs);
+        }
     }
 
     private static List<String> timingLogs(ListAppender<ILoggingEvent> appender) {

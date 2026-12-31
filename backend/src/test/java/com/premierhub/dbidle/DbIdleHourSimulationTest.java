@@ -76,7 +76,8 @@ class DbIdleHourSimulationTest {
             db.jdbc.queryForObject("SELECT 1", Integer.class); // stands for the real sync's writes
             return new FootballDataSync.Result(0, 0, 20, 380, 20);
         });
-        FootballDataAutoSync football = SyncIdleTestFactory.autoSync(footballData, db.jdbc, schedule, clock);
+        FootballDataAutoSync football = SyncIdleTestFactory.autoSync(footballData, db.jdbc, schedule, clock,
+                live::currentMatches);
         FplProvisionalSync fpl = FplIdleTestFactory.provisional(db.jdbc, transactions, mock(FplSource.class), clock,
                 schedule);
         AccountRepository accounts = mock(AccountRepository.class);

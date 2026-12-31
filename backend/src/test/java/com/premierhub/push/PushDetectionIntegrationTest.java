@@ -287,6 +287,31 @@ class PushDetectionIntegrationTest extends PushIntegrationSupport {
         assertEquals("Hết trận: Man Utd 3 \u2013 1 Nottingham Forest", lastEvent().get("title"));
     }
 
+    @Test
+    void dbFinishesFirstWithAnotherScoreGivesOneFullTimeAndNoGoalOrCancel() {
+        detect(live(0, 0, 1));
+        detect(live(0, 3, 85));
+        Instant whistle = KICKOFF.plus(Duration.ofMinutes(110));
+        at(whistle);
+        // football-data says FINISHED 0-4 while FPL still says LIVE 0-3 (read between the two jobs).
+        MatchSnapshot dbAheadOfFpl = new MatchSnapshot(MATCH, HOME, AWAY, "Manchester United FC", "Nottingham Forest FC",
+                KICKOFF, "FINISHED", 0, 4, "LIVE", 0, 3, 90, now(), goals(0, 3), List.of());
+        assertEquals(0, detect(dbAheadOfFpl));
+        // LiveScoreService then moves the live state to FT with the DB score.
+        at(whistle.plusSeconds(30));
+        MatchSnapshot liveFtFromDb = new MatchSnapshot(MATCH, HOME, AWAY, "Manchester United FC", "Nottingham Forest FC",
+                KICKOFF, "FINISHED", 0, 4, "FT", 0, 4, 90, now(), goals(0, 3), List.of());
+        assertEquals(0, detect(liveFtFromDb));
+        at(whistle.plus(Duration.ofMinutes(5)));
+        when(ratings.open(MATCH)).thenReturn(true);
+        assertEquals(1, detect(liveFtFromDb));
+        assertEquals("Hết trận: Man Utd 0 \u2013 4 Nottingham Forest", lastEvent().get("title"));
+        // FPL later still at 0-3 with minute 90: nothing more.
+        at(whistle.plus(Duration.ofMinutes(6)));
+        assertEquals(0, detect(liveFtFromDb));
+        assertEquals(List.of("GOAL", "FULL_TIME"), eventTypes(), "exactly one full time, no goal for 0-4");
+    }
+
     private MatchSnapshot liveFetched(int home, int away, int minute, Instant fetchedAt) {
         return new MatchSnapshot(MATCH, HOME, AWAY, "Manchester United FC", "Nottingham Forest FC", KICKOFF, "SCHEDULED",
                 null, null, "LIVE", home, away, minute, fetchedAt);

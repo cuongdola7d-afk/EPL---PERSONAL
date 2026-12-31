@@ -1,9 +1,12 @@
 package com.premierhub.sync;
 
 import com.premierhub.dbidle.MatchWindowSchedule;
+import com.premierhub.live.LiveMatchState;
+import com.premierhub.live.LiveScoreService;
 import com.premierhub.service.FootballQueries;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -17,14 +20,23 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /**
  * Periodically triggers {@link FootballDataSync#sync()} to keep season 2026 fixtures,
  * standings, and teams up to date without touching player statistics, lineups, or Fantasy tables.
+ *
+ * <p>Pace: every 6 hours normally, every 10 minutes on a matchday, and every 3 minutes (configurable) while the
+ * live scores in memory show a match at minute 90 or later, so full time from football-data arrives sooner. A match
+ * standing at 90 for more than 60 minutes no longer counts. Each sync makes 3 requests, so the 3-minute pace stays
+ * far below football-data's 10 requests per minute. The database-idle gate and the error backoff still apply.</p>
  */
 @Component
 public class FootballDataAutoSync {
@@ -51,6 +63,11 @@ public class FootballDataAutoSync {
     private final Duration windowAfter;
     private final long backoffInitialMinutes;
     private final long backoffMaxMinutes;
+    private final Duration minute90Interval;
+    private final Duration minute90MaxAge;
+    private final Supplier<List<LiveMatchState>> liveMatches;
+    /** When this job first saw each live match at minute 90 or later (memory only). */
+    private final Map<Integer, Instant> minute90SeenAt = new ConcurrentHashMap<>();
 
     private final AtomicBoolean running = new AtomicBoolean(false);
     private volatile Instant lastSuccessAt;
@@ -68,14 +85,24 @@ public class FootballDataAutoSync {
             @Value("${premierhub.football-data.auto-sync.window-after-minutes:240}") long windowAfterMinutes,
             @Value("${premierhub.football-data.auto-sync.backoff-initial-minutes:10}") long backoffInitialMinutes,
             @Value("${premierhub.football-data.auto-sync.backoff-max-minutes:60}") long backoffMaxMinutes,
-            MatchWindowSchedule schedule) {
+            @Value("${premierhub.football-data.auto-sync.minute90-interval-minutes:3}") long minute90IntervalMinutes,
+            @Value("${premierhub.football-data.auto-sync.minute90-max-minutes:60}") long minute90MaxMinutes,
+            MatchWindowSchedule schedule,
+            ObjectProvider<LiveScoreService> liveScores) {
         this(sync, jdbc, schedule, Clock.systemUTC(), enabled,
                 Duration.ofMinutes(positive(matchdayIntervalMinutes, "matchdayIntervalMinutes")),
                 Duration.ofMinutes(positive(normalIntervalMinutes, "normalIntervalMinutes")),
                 Duration.ofMinutes(nonNegative(windowBeforeMinutes, "windowBeforeMinutes")),
                 Duration.ofMinutes(nonNegative(windowAfterMinutes, "windowAfterMinutes")),
                 positive(backoffInitialMinutes, "backoffInitialMinutes"),
-                positive(backoffMaxMinutes, "backoffMaxMinutes"));
+                positive(backoffMaxMinutes, "backoffMaxMinutes"),
+                Duration.ofMinutes(positive(minute90IntervalMinutes, "minute90IntervalMinutes")),
+                Duration.ofMinutes(positive(minute90MaxMinutes, "minute90MaxMinutes")),
+                // Looked up on each tick (no constructor dependency on the live service, so no bean cycle).
+                () -> {
+                    LiveScoreService live = liveScores.getIfAvailable();
+                    return live == null ? List.of() : live.currentMatches();
+                });
     }
 
     FootballDataAutoSync(
@@ -105,6 +132,25 @@ public class FootballDataAutoSync {
             Duration windowAfter,
             long backoffInitialMinutes,
             long backoffMaxMinutes) {
+        this(sync, jdbc, schedule, clock, enabled, matchdayInterval, normalInterval, windowBefore, windowAfter,
+                backoffInitialMinutes, backoffMaxMinutes, Duration.ofMinutes(3), Duration.ofMinutes(60), List::of);
+    }
+
+    FootballDataAutoSync(
+            FootballDataSync sync,
+            JdbcTemplate jdbc,
+            MatchWindowSchedule schedule,
+            Clock clock,
+            boolean enabled,
+            Duration matchdayInterval,
+            Duration normalInterval,
+            Duration windowBefore,
+            Duration windowAfter,
+            long backoffInitialMinutes,
+            long backoffMaxMinutes,
+            Duration minute90Interval,
+            Duration minute90MaxAge,
+            Supplier<List<LiveMatchState>> liveMatches) {
         this.sync = sync;
         this.jdbc = jdbc;
         this.schedule = schedule;
@@ -116,6 +162,9 @@ public class FootballDataAutoSync {
         this.windowAfter = windowAfter;
         this.backoffInitialMinutes = backoffInitialMinutes;
         this.backoffMaxMinutes = Math.max(backoffInitialMinutes, backoffMaxMinutes);
+        this.minute90Interval = minute90Interval;
+        this.minute90MaxAge = minute90MaxAge;
+        this.liveMatches = liveMatches;
     }
 
     @Scheduled(
@@ -147,8 +196,7 @@ public class FootballDataAutoSync {
                     return TickOutcome.NOT_DUE;
                 }
             } else {
-                boolean matchday = isMatchdayWindow(now);
-                Duration requiredInterval = matchday ? matchdayInterval : normalInterval;
+                Duration requiredInterval = paceInterval(now);
                 if (lastSuccessAt != null && now.isBefore(lastSuccessAt.plus(requiredInterval))) {
                     return TickOutcome.NOT_DUE;
                 }
@@ -162,11 +210,12 @@ public class FootballDataAutoSync {
                 consecutiveFailures = 0;
                 lastFailureAt = null;
                 lastSuccessAt = finishedAt;
+                boolean nextMinute90 = hasFreshMinute90Match(finishedAt);
                 boolean nextMatchday = isMatchdayWindow(finishedAt);
-                Duration nextInterval = nextMatchday ? matchdayInterval : normalInterval;
+                Duration nextInterval = paceInterval(finishedAt);
                 log.info("Football-data auto-sync completed: mode={} requests={} fixturesChanged={} "
                                 + "fixturesInserted={} fixtures={} standings={} durationMs={} nextIntervalMinutes={}",
-                        nextMatchday ? "MATCHDAY" : "NORMAL",
+                        nextMinute90 ? "MINUTE90" : nextMatchday ? "MATCHDAY" : "NORMAL",
                         REQUESTS_PER_SYNC,
                         result.fixturesChanged(),
                         result.fixturesInserted(),
@@ -226,7 +275,43 @@ public class FootballDataAutoSync {
         if (consecutiveFailures > 0) {
             return backoffDuration(consecutiveFailures);
         }
+        return paceInterval(now);
+    }
+
+    /** Interval without errors: the minute-90 pace (never longer than the matchday pace), matchday or normal. */
+    private Duration paceInterval(Instant now) {
+        if (hasFreshMinute90Match(now)) {
+            return minute90Interval.compareTo(matchdayInterval) < 0 ? minute90Interval : matchdayInterval;
+        }
         return isMatchdayWindow(now) ? matchdayInterval : normalInterval;
+    }
+
+    /**
+     * True when the live scores in memory (no database read) show a LIVE match at minute 90 or later that reached
+     * 90 at most {@code minute90MaxAge} ago, as seen by this job. One such match or several: the same pace.
+     */
+    boolean hasFreshMinute90Match(Instant now) {
+        Set<Integer> atNinety = new HashSet<>();
+        List<LiveMatchState> matches;
+        try {
+            matches = liveMatches.get();
+        } catch (RuntimeException ex) {
+            log.debug("Live scores unavailable for the minute-90 pace: {}", safeErrorMessage(ex));
+            matches = List.of();
+        }
+        boolean fresh = false;
+        for (LiveMatchState match : matches) {
+            if (!LiveMatchState.STATUS_LIVE.equals(match.status()) || match.minute() < 90) {
+                continue;
+            }
+            atNinety.add(match.fixtureId());
+            Instant seenAt = minute90SeenAt.computeIfAbsent(match.fixtureId(), id -> now);
+            if (!now.isAfter(seenAt.plus(minute90MaxAge))) {
+                fresh = true;
+            }
+        }
+        minute90SeenAt.keySet().retainAll(atNinety);
+        return fresh;
     }
 
     Duration backoffDuration(int failures) {

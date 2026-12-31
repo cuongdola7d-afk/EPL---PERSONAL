@@ -365,3 +365,20 @@ test('liveChip carries the fixture matchweek and full club names for the match l
   assert.equal(liveChipAriaLabel({ ...chip, minuteLabel: 'FT' }), 'Arsenal FC 1–1 Fulham FC, Kết thúc')
   assert.equal(liveChipAriaLabel({ ...chip, homeClub: undefined, minuteLabel: '' }), `${chip.homeCode} 1–1 Fulham FC`)
 })
+
+test('DB FINISHED while live data still says LIVE: the official table already has it, no overlay and no live chip', () => {
+  const official = [
+    row(1, 10, 'Arsenal FC', 12, 10, 1, 1, 20, 7),
+    row(2, 20, 'Fulham FC', 12, 2, 5, 5, 11, 16),
+  ]
+  const fixtures = [
+    ...finishedFixturesFor(official),
+    { ...liveFixture(803, 10, 'Arsenal FC', 20, 'Fulham FC', 'FINISHED'), homeGoals: 3, awayGoals: 0 },
+  ]
+  const live = { 803: liveState(803, 2, 0, 90) }
+  const result = applyLiveToStandings(official, fixtures, live, { nowMs: T0_MS })
+  assert.equal(result[0].played, 12)
+  assert.equal(result[0].points, 31)
+  assert.equal(result[0].isLive, false)
+  assert.equal(result[1].points, 11)
+})

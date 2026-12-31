@@ -1,6 +1,7 @@
 // Live score for the club page "Trận kế tiếp" box outside the matches tab: snapshots of /api/live/matches
 // (server memory only, no SSE connection), loaded once and then every 60 seconds while the browser tab is visible.
 import { kickoffInstant } from './matchTime.js'
+import { matchPhase } from './matchPhase.js'
 
 export const FEATURED_LIVE_POLL_MS = 60_000
 const BEFORE_KICKOFF_MS = 5 * 60_000
@@ -8,8 +9,10 @@ const AFTER_KICKOFF_MS = 4 * 60 * 60_000
 
 /** True while the match may have live data: DB LIVE, or from 5 minutes before kickoff to 4 hours after. */
 export function featuredLiveNeeded(match, nowMs = Date.now()) {
-  if (!match || match.status === 'FINISHED') return false
-  if (match.status === 'LIVE') return true
+  if (!match) return false
+  const phase = matchPhase(match.status)
+  if (phase === 'finished' || phase === 'other') return false
+  if (phase === 'live') return true
   const kickoff = kickoffInstant(match)?.getTime()
   if (!Number.isFinite(kickoff)) return false
   return nowMs >= kickoff - BEFORE_KICKOFF_MS && nowMs <= kickoff + AFTER_KICKOFF_MS

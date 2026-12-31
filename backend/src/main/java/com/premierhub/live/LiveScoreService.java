@@ -54,6 +54,10 @@ public class LiveScoreService {
     public static final Duration HALFTIME_AFTER_MINUTE_45 = Duration.ofMinutes(5);
     /** On a first sighting at minute 45, the break cannot have started before kickoff + 46 minutes. */
     private static final Duration EARLIEST_MINUTE_45_AFTER_KICKOFF = Duration.ofMinutes(46);
+    /** Which source reported the end of a match first (LIVE_TIMING log, and how long FPL is still read). */
+    static final String FT_SOURCE_FPL = "FPL";
+    static final String FT_SOURCE_DB = "DB";
+    private static final Set<String> DB_FINISHED_STATUSES = Set.of("FINISHED", "AWARDED");
 
     private static final Logger LOG = LoggerFactory.getLogger(LiveScoreService.class);
 
@@ -240,6 +244,8 @@ public class LiveScoreService {
         if (dbFixtures.isEmpty()) {
             return false;
         }
+        // football-data may report the end before FPL: applied from the same read, also when FPL then fails.
+        applyDbFinished(dbFixtures, now);
 
         Integer activeGameweek = findActiveGameweek(dbFixtures, now);
         if (activeGameweek == null) {
@@ -290,7 +296,72 @@ public class LiveScoreService {
     public synchronized void processFixturesJson(String json, boolean isReplay) {
         Instant now = Instant.now(clock);
         evictExpiredFullTimeMatches(now);
-        processFixturesJson(json, loadSeasonFixtures(), now, isReplay);
+        List<DbFixture> dbFixtures = loadSeasonFixtures();
+        if (!isReplay) {
+            applyDbFinished(dbFixtures, now);
+        }
+        processFixturesJson(json, dbFixtures, now, isReplay);
+    }
+
+    /**
+     * Whichever source reports the end first wins. A tracked match that the DB (football-data) already marks
+     * finished moves to FT with the DB final score (the current score when the DB has none), and is broadcast
+     * like an FPL full time. A finished match never goes back to LIVE.
+     */
+    private void applyDbFinished(List<DbFixture> dbFixtures, Instant now) {
+        if (trackedFixtures.isEmpty()) {
+            return;
+        }
+        Map<Integer, DbFixture> byId = new HashMap<>();
+        for (DbFixture db : dbFixtures) {
+            byId.put(db.id(), db);
+        }
+        for (Map.Entry<Integer, TrackedFixture> entry : trackedFixtures.entrySet()) {
+            DbFixture db = byId.get(entry.getKey());
+            if (db == null || !isDbFinished(db)) {
+                continue;
+            }
+            TrackedFixture tracked = entry.getValue();
+            LiveMatchState state = tracked.state();
+            boolean alreadyFt = LiveMatchState.STATUS_FT.equals(state.status());
+            boolean dbHasScore = db.homeGoals() != null && db.awayGoals() != null;
+            Integer home = dbHasScore ? db.homeGoals() : state.homeScore();
+            Integer away = dbHasScore ? db.awayGoals() : state.awayScore();
+            if (alreadyFt && Objects.equals(home, state.homeScore()) && Objects.equals(away, state.awayScore())) {
+                continue;
+            }
+            LiveMatchState finished = new LiveMatchState(state.fixtureId(), LiveMatchState.STATUS_FT, state.minute(),
+                    home, away, state.goals(), state.assists(), state.redCards(), now, state.source(), false);
+            String ftSource = alreadyFt ? tracked.ftSource() : FT_SOURCE_DB;
+            Instant ftReachedAt = alreadyFt && tracked.ftReachedAt() != null ? tracked.ftReachedAt() : now;
+            trackedFixtures.put(entry.getKey(), new TrackedFixture(finished, tracked.trackedGoals(), ftReachedAt,
+                    tracked.reached45At(), tracked.reached90At(), tracked.fetchedAt(), ftSource,
+                    tracked.fplFinished()));
+            if (!alreadyFt) {
+                LOG.info("LIVE_TIMING fixture={} {} vs {} event=FT score={} kickoffAgo={} after90={} fplMinute={} seenLive={} ftSource={}",
+                        db.id(), teamName(db.homeClubId()), teamName(db.awayClubId()), formatScore(home, away),
+                        formatMinutesBetween(db.kickoffUtc(), now), formatMinutesBetween(tracked.reached90At(), now),
+                        state.minute(), LiveMatchState.STATUS_LIVE.equals(state.status()), ftSource);
+            }
+            streamService.broadcast("score", finished);
+        }
+    }
+
+    private static boolean isDbFinished(DbFixture db) {
+        return db.status() != null && DB_FINISHED_STATUSES.contains(db.status().toUpperCase(java.util.Locale.ROOT));
+    }
+
+    private String teamName(int clubId) {
+        for (TeamMapping team : teamMap.values()) {
+            if (team.clubId() == clubId) {
+                return team.fplName();
+            }
+        }
+        return Integer.toString(clubId);
+    }
+
+    private static String formatScore(Integer home, Integer away) {
+        return (home == null ? "?" : home) + "-" + (away == null ? "?" : away);
     }
 
     private void processFixturesJson(String json, List<DbFixture> dbFixtures, Instant now, boolean isReplay) {
@@ -336,11 +407,26 @@ public class LiveScoreService {
             Integer awayScore = nullableInt(node.get("team_a_score"));
             Instant kickoff = parseKickoff(node.get("kickoff_time"), dbFixture);
 
-            String status = (finishedProvisional || finished)
+            String fplStatus = (finishedProvisional || finished)
                     ? LiveMatchState.STATUS_FT
                     : started ? LiveMatchState.STATUS_LIVE : LiveMatchState.STATUS_PRE;
 
             TrackedFixture existing = trackedFixtures.get(dbFixture.id());
+            // Whichever source reports the end first wins, and FT never goes back to LIVE (FPL may still say 90').
+            boolean dbFinished = !isReplay && isDbFinished(dbFixture);
+            boolean existingFt = existing != null && LiveMatchState.STATUS_FT.equals(existing.state().status());
+            String status = (existingFt || dbFinished) ? LiveMatchState.STATUS_FT : fplStatus;
+            // Score: football-data's final score once it reports the end; a DB full time without a score keeps
+            // the score it had; otherwise FPL. Goal events are still compared with the FPL score below.
+            Integer stateHomeScore = homeScore;
+            Integer stateAwayScore = awayScore;
+            if (dbFinished && dbFixture.homeGoals() != null && dbFixture.awayGoals() != null) {
+                stateHomeScore = dbFixture.homeGoals();
+                stateAwayScore = dbFixture.awayGoals();
+            } else if (existingFt && FT_SOURCE_DB.equals(existing.ftSource())) {
+                stateHomeScore = existing.state().homeScore();
+                stateAwayScore = existing.state().awayScore();
+            }
             if (!shouldTrackFixture(status, existing, dbFixture, kickoff, now, isReplay)) {
                 continue;
             }
@@ -383,8 +469,8 @@ public class LiveScoreService {
                     dbFixture.id(),
                     status,
                     minute,
-                    homeScore,
-                    awayScore,
+                    stateHomeScore,
+                    stateAwayScore,
                     goalEvents,
                     assists,
                     redCards,
@@ -394,9 +480,14 @@ public class LiveScoreService {
             );
 
             Instant ftReachedAt = null;
+            String ftSource = null;
             if (LiveMatchState.STATUS_FT.equals(status)) {
                 ftReachedAt = (existing != null && existing.ftReachedAt() != null) ? existing.ftReachedAt() : now;
+                ftSource = existingFt && existing.ftSource() != null ? existing.ftSource()
+                        : LiveMatchState.STATUS_FT.equals(fplStatus) ? FT_SOURCE_FPL : FT_SOURCE_DB;
             }
+            boolean fplFinished = (existing != null && existing.fplFinished())
+                    || LiveMatchState.STATUS_FT.equals(fplStatus);
 
             Instant reached90At = existing != null ? existing.reached90At() : null;
             boolean justReached90 = false;
@@ -411,7 +502,8 @@ public class LiveScoreService {
             boolean changed = existing == null || !newState.sameContentAs(existing.state());
             LiveMatchState stateToStore = changed ? newState : existing.state();
             trackedFixtures.put(dbFixture.id(),
-                    new TrackedFixture(stateToStore, updatedGoals, ftReachedAt, reached45At, reached90At, now));
+                    new TrackedFixture(stateToStore, updatedGoals, ftReachedAt, reached45At, reached90At, now,
+                            ftSource, fplFinished));
 
             if (!isReplay) {
                 if (justReached90) {
@@ -421,11 +513,11 @@ public class LiveScoreService {
                 }
                 if (justReachedFt) {
                     boolean seenLive = existing != null && LiveMatchState.STATUS_LIVE.equals(existing.state().status());
-                    String score = (homeScore == null ? "?" : homeScore) + "-" + (awayScore == null ? "?" : awayScore);
-                    LOG.info("LIVE_TIMING fixture={} {} vs {} event=FT score={} kickoffAgo={} after90={} fplMinute={} seenLive={}",
+                    String score = formatScore(stateHomeScore, stateAwayScore);
+                    LOG.info("LIVE_TIMING fixture={} {} vs {} event=FT score={} kickoffAgo={} after90={} fplMinute={} seenLive={} ftSource={}",
                             dbFixture.id(), homeTeam.fplName(), awayTeam.fplName(),
                             score, formatMinutesBetween(kickoff, now), formatMinutesBetween(reached90At, now),
-                            minute, seenLive);
+                            minute, seenLive, ftSource);
                 }
             }
 
@@ -474,7 +566,18 @@ public class LiveScoreService {
             }
         }
 
-        // 2. Otherwise check DB fixtures with now in [kickoff - 5m, kickoff + 150m] that are not yet FT
+        // 2. A match the DB finished before FPL: keep reading FPL until FPL also finishes it or the 150-minute
+        //    window ends, so a last-minute scorer still reaches the goal list.
+        for (DbFixture db : dbFixtures) {
+            TrackedFixture tracked = trackedFixtures.get(db.id());
+            if (tracked != null && LiveMatchState.STATUS_FT.equals(tracked.state().status())
+                    && FT_SOURCE_DB.equals(tracked.ftSource()) && !tracked.fplFinished()
+                    && db.kickoffUtc() != null && isKickoffInWindow(db.kickoffUtc(), now)) {
+                return db.gameweek();
+            }
+        }
+
+        // 3. Otherwise check DB fixtures with now in [kickoff - 5m, kickoff + 150m] that are not yet FT
         Integer candidateGw = null;
         for (DbFixture db : dbFixtures) {
             if ("FINISHED".equalsIgnoreCase(db.status())) {
@@ -708,7 +811,8 @@ public class LiveScoreService {
 
     private List<DbFixture> loadSeasonFixtures() {
         return jdbc.query("""
-                SELECT f.id, f.gameweek, f.home_club_id, f.away_club_id, f.match_date, f.status, p.kickoff_utc
+                SELECT f.id, f.gameweek, f.home_club_id, f.away_club_id, f.match_date, f.status,
+                       f.home_goals, f.away_goals, p.kickoff_utc
                 FROM fixtures f
                 LEFT JOIN football_data_fixtures p ON p.fixture_id = f.id
                 WHERE f.league_id = ? AND f.season_year = ?
@@ -729,6 +833,8 @@ public class LiveScoreService {
                     rs.getInt("away_club_id"),
                     rs.getDate("match_date").toLocalDate(),
                     rs.getString("status"),
+                    rs.getObject("home_goals", Integer.class),
+                    rs.getObject("away_goals", Integer.class),
                     kickoffUtc
             );
         }, LEAGUE_ID, SEASON_YEAR);
@@ -792,7 +898,8 @@ public class LiveScoreService {
     }
 
     private record DbFixture(int id, int gameweek, int homeClubId, int awayClubId,
-                             LocalDate matchDate, String status, Instant kickoffUtc) {
+                             LocalDate matchDate, String status, Integer homeGoals, Integer awayGoals,
+                             Instant kickoffUtc) {
     }
 
     private record ClubPair(int homeClubId, int awayClubId) {
@@ -811,8 +918,12 @@ public class LiveScoreService {
         }
     }
 
+    /**
+     * {@code ftSource}: which source reported the end first (null before FT). {@code fplFinished}: FPL itself has
+     * reported the end (finished_provisional or finished), after which a DB-first full time stops reading FPL.
+     */
     private record TrackedFixture(LiveMatchState state, List<TrackedGoal> trackedGoals,
                                   Instant ftReachedAt, Instant reached45At, Instant reached90At,
-                                  Instant fetchedAt) {
+                                  Instant fetchedAt, String ftSource, boolean fplFinished) {
     }
 }

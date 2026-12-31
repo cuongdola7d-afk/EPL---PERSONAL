@@ -1,5 +1,6 @@
 import { compareMatchSchedule, formatShortDayMonth, kickoffInstant, matchDayKey, matchKickoffParts } from './matchTime.js'
 import { resolveMatchDisplay } from './liveScores.js'
+import { matchPhase } from './matchPhase.js'
 
 const COLORS = [
   ['arsenal', '#e0413a'], ['liverpool', '#c8102e'], ['manchester city', '#5ba3d9'],
@@ -36,7 +37,6 @@ export function clubVisual(name) {
 }
 
 const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000
-const LIVE_DB_STATUSES = new Set(['LIVE', 'IN_PLAY', 'PAUSED', 'EXTRA_TIME', 'PENALTY_SHOOTOUT'])
 const DEFERRED_STATUSES = new Set(['POSTPONED', 'CANCELLED'])
 
 function lookupLiveState(liveByFixtureId, fixtureId) {
@@ -47,12 +47,9 @@ function lookupLiveState(liveByFixtureId, fixtureId) {
   return liveByFixtureId[fixtureId] ?? liveByFixtureId[String(fixtureId)] ?? null
 }
 
-/** Live data wins over the DB status (synced every 10 minutes): live FT is over even while the DB says LIVE. */
+/** Shared rule (matchPhase): whichever source reports the end first wins, so live FT or DB FINISHED is over. */
 function isMatchLive(match, liveByFixtureId) {
-  const liveState = lookupLiveState(liveByFixtureId, match.id)
-  if (liveState?.status === 'FT') return false
-  if (liveState?.status === 'LIVE') return true
-  return LIVE_DB_STATUSES.has(match.status)
+  return matchPhase(match.status, lookupLiveState(liveByFixtureId, match.id)) === 'live'
 }
 
 function isMatchFinished(match) {
@@ -138,9 +135,7 @@ export function isMatchLiveNow(match, liveByFixtureId = null) {
 }
 
 export function isMatchDone(match, liveByFixtureId = null) {
-  if (match.status === 'FINISHED') return true
-  const liveState = lookupLiveState(liveByFixtureId, match.id)
-  return liveState?.status === 'FT'
+  return matchPhase(match.status, lookupLiveState(liveByFixtureId, match.id)) === 'finished'
 }
 
 /**

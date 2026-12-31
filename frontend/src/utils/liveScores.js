@@ -1,4 +1,5 @@
 import { hasMatchScore } from './seasons.js'
+import { DB_FINISHED_STATUSES, matchPhase } from './matchPhase.js'
 
 const MAX_SMOOTH_INCREMENT_MINUTES = 2
 // Backend sets halftime after the match has stood at minute 45 for 5 minutes; older backends omit the field.
@@ -299,17 +300,32 @@ export function resolveMatchDisplay(match, liveState, { preferManualStats = fals
     (liveState.status === 'LIVE' || liveState.status === 'FT')
 
   if (hasActiveLive) {
+    const phase = matchPhase(match.status, liveState)
+    const useLiveGoals = !match.hasManualStats && Array.isArray(liveState.goals) && liveState.goals.length > 0
+    // football-data reported the end with a final score: that score wins over live data.
+    if (phase === 'finished' && DB_FINISHED_STATUSES.has(match.status) && hasMatchScore(match)) {
+      return {
+        scored: true,
+        homeGoals: match.homeGoals,
+        awayGoals: match.awayGoals,
+        isLive: false,
+        isLiveFt: true,
+        badgeText: 'Kết thúc',
+        useLiveGoals,
+      }
+    }
     const homeGoals = liveState.homeScore ?? match.homeGoals ?? 0
     const awayGoals = liveState.awayScore ?? match.awayGoals ?? 0
     const scored = liveState.homeScore != null && liveState.awayScore != null
+    const finished = phase === 'finished'
     return {
       scored,
       homeGoals,
       awayGoals,
-      isLive: liveState.status === 'LIVE',
-      isLiveFt: liveState.status === 'FT',
-      badgeText: formatLiveStatusBadge(liveState, nowMs),
-      useLiveGoals: !match.hasManualStats && Array.isArray(liveState.goals) && liveState.goals.length > 0,
+      isLive: phase === 'live',
+      isLiveFt: finished,
+      badgeText: finished ? 'Kết thúc' : phase === 'live' ? formatLiveStatusBadge(liveState, nowMs) : null,
+      useLiveGoals,
     }
   }
 

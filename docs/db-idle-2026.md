@@ -16,12 +16,16 @@ TiDB Cloud Starter tính RU theo truy vấn và chỉ "ngủ" khi khoảng 5 ph�
 | Push detector (15 s) | đọc DB như cũ | không đọc |
 | Push sender (tick 2 s) | `claim` khi có tín hiệu, đến hạn gửi lại, mỗi 60 s | `claim` khi có tín hiệu (thông báo thử, sự kiện mới), đến hạn gửi lại, một lần mỗi khung giờ |
 | Tỉ số trực tiếp (30 s) | như cũ | không đọc DB, trừ khi còn trận LIVE đang theo dõi |
-| football-data (10 phút / 6 giờ) | 10 phút | 6 giờ, chỉ trong khung giờ; lần đầu sau khởi động chạy ngay |
+| football-data (3 / 10 phút / 6 giờ) | 10 phút; 3 phút khi trong bộ nhớ của tỉ số trực tiếp có trận LIVE từ phút 90 trở đi (tối đa 60 phút cho mỗi trận, quá thì về 10 phút) | 6 giờ, chỉ trong khung giờ; lần đầu sau khởi động chạy ngay |
 | FPL tạm tính | 2/10 phút như cũ | trong 72 giờ sau một trận: một lần mỗi khung giờ; không có trận trong 72 giờ: không chạm DB |
 | Fantasy tự động | 10 phút | một lần mỗi khung giờ, và một lần sau khởi động |
 | Dọn session (Spring Session) | phút 01 mỗi giờ (`spring.session.jdbc.cleanup-cron=0 1 * * * *`) | như trái |
 | Dọn push / analytics | 04:02 và 03:02 giờ Việt Nam | như trái |
 | `/actuator/health` | kiểm DB thật tối đa 60 s một lần | không chạm DB (đã kết nối được ít nhất một lần thì trả UP) |
+
+Nhịp 3 phút chỉ đọc bộ nhớ của `LiveScoreService`, không thêm truy vấn. Mỗi lần đồng bộ gọi football-data 3 request, nên nhiều nhất 3 request/phút, dưới hạn 10 request/phút. Lỗi vẫn lùi dần 10 → 60 phút như cũ.
+
+Từ 31/12/2026 `FootballDataSync` chỉ ghi dòng thật sự đổi (đội, tên đội, trận, giờ bóng lăn, trạng thái, tỉ số, BXH): đọc theo nhóm, so trong bộ nhớ rồi ghi theo lô. Lần đồng bộ không có gì đổi chỉ còn 9 câu lệnh đọc, so với khoảng 1 620 câu trước đó. `payload_hash` đổi một mình không gây ghi. Tỉ số trực tiếp cũng nhận "Hết trận" ngay khi DB báo `FINISHED` (log `LIVE_TIMING ... ftSource=DB`), không chờ FPL.
 
 Session hết hạn vẫn bị từ chối ngay khi đọc; job dọn chỉ xóa dòng cũ. Health vẫn trả DOWN lúc khởi động khi chưa kết nối DB được lần nào, nên deploy sai DB vẫn bị chặn.
 

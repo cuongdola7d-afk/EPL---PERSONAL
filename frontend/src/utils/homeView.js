@@ -1,11 +1,14 @@
 import { compareMatchSchedule, matchDayKey } from './matchTime.js'
+import { matchPhase } from './matchPhase.js'
 
 const inactive = new Set(['CANCELLED', 'POSTPONED', 'SUSPENDED'])
 
 export function homeFixturePreview(matches, today, season = 2026) {
   const ordered = [...matches].filter(match => !inactive.has(match.status))
     .sort((a, b) => compareMatchSchedule(a, b, season))
-  const next = ordered.find(match => match.status !== 'FINISHED' && matchDayKey(match, season) >= today)
+  // A match in play wins whatever its Vietnam date, so a 23:30 kickoff is still shown after midnight.
+  const next = ordered.find(match => matchPhase(match.status) === 'live') ??
+    ordered.find(match => match.status !== 'FINISHED' && matchDayKey(match, season) >= today)
   const latest = ordered.filter(match => match.status === 'FINISHED').at(-1)
   const selected = next ?? latest ?? ordered[0]
   if (!selected) return { week: null, mode: 'empty', matches: [] }

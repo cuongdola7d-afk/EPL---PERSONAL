@@ -1,5 +1,6 @@
-import { compareMatchSchedule, matchDayKey, matchDayLabel, matchKickoffParts } from './matchTime.js'
+import { compareMatchSchedule, kickoffInstant, matchDayKey, matchDayLabel, matchKickoffParts } from './matchTime.js'
 import { resolveMatchDisplay } from './liveScores.js'
+import { matchPhase } from './matchPhase.js'
 
 const SHORT_WEEKDAY = {
   'Chủ nhật': 'CN',
@@ -63,22 +64,25 @@ export function clubPerspectiveScore(match, clubId) {
 }
 
 /**
- * Score and status for a not-yet-finished match on the club page. Live data wins over the DB status
- * (synced only every 10 minutes): live LIVE/FT shows the live score (home first) and the shared live badge,
- * e.g. "Đang đá 77'", "Nghỉ giữa hiệp" or "Kết thúc". Without live data, a DB LIVE match shows the DB score
- * when there is one. Returns null when nothing live applies, so the caller keeps its scheduled layout.
+ * Score and status for the "Trận kế tiếp" box on the club page, from the shared matchPhase rule:
+ * - live: live LIVE shows the live score (home first) and the live badge ("Đang đá 77'", "Nghỉ giữa hiệp");
+ *   a DB in-play match without live data shows the DB score and "Đang diễn ra".
+ * - finished with live data: "Kết thúc" with the DB final score when football-data has one, else the live score.
+ * Returns null when nothing live applies, so the caller keeps its scheduled layout.
  */
 export function clubLiveMatchDisplay(match, liveState, nowMs = Date.now()) {
   if (!match) return null
-  if (liveState?.status === 'LIVE' || liveState?.status === 'FT') {
+  const phase = matchPhase(match.status, liveState)
+  const hasLive = liveState?.status === 'LIVE' || liveState?.status === 'FT'
+  if ((phase === 'live' || phase === 'finished') && hasLive) {
     const display = resolveMatchDisplay(match, liveState, { nowMs })
     return {
-      tone: display.isLive ? 'live' : 'ft',
+      tone: phase === 'live' ? 'live' : 'ft',
       label: display.badgeText,
       score: `${display.homeGoals}–${display.awayGoals}`,
     }
   }
-  if (match.status === 'LIVE') {
+  if (phase === 'live') {
     return {
       tone: 'live',
       label: 'Đang diễn ra',
@@ -137,12 +141,25 @@ export function clubMatchResult(match, clubId) {
   return own > other ? 'W' : own < other ? 'L' : 'D'
 }
 
-export function clubMatches(matches, clubId, today, season = 2026) {
+const RECENT_KICKOFF_MS = 4 * 60 * 60_000
+
+/**
+ * Splits a club's matches. `soon` keeps a match that is in play (DB status) whatever its Vietnam date, first
+ * in the list, so a 23:30 kickoff stays in the "Trận kế tiếp" box after midnight. A SCHEDULED match that
+ * kicked off less than 4 hours ago also stays, until football-data marks it in play or finished.
+ */
+export function clubMatches(matches, clubId, today, season = 2026, nowMs = Date.now()) {
   const own = matches.filter(match => match.homeClubId === clubId || match.awayClubId === clubId)
   const done = own.filter(match => match.status === 'FINISHED')
     .sort((a,b) => compareMatchSchedule(b, a, season))
-  const soon = own.filter(match => ['SCHEDULED', 'LIVE'].includes(match.status) && matchDayKey(match, season) >= today)
-    .sort((a,b) => compareMatchSchedule(a, b, season))
+  const isLive = match => matchPhase(match.status) === 'live'
+  const recentlyKickedOff = match => {
+    const kickoff = kickoffInstant(match, season)?.getTime()
+    return Number.isFinite(kickoff) && Number.isFinite(nowMs) && kickoff <= nowMs && nowMs - kickoff <= RECENT_KICKOFF_MS
+  }
+  const soon = own.filter(match => isLive(match) ||
+      (match.status === 'SCHEDULED' && (matchDayKey(match, season) >= today || recentlyKickedOff(match))))
+    .sort((a,b) => (isLive(b) - isLive(a)) || compareMatchSchedule(a, b, season))
   const pending = own.filter(match => match.status !== 'FINISHED' && !['CANCELLED', 'AWARDED'].includes(match.status))
     .sort((a,b) => compareMatchSchedule(a, b, season))
   return { done, soon, pending }

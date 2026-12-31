@@ -1,7 +1,6 @@
 // Status badge of a match (tone, label, live dot): pure, so node --test can check it without JSX.
 import { formatDetailLiveStatusBadge, formatLiveStatusBadge } from './liveScores.js'
-
-const LIVE_STATUSES = new Set(['LIVE', 'IN_PLAY', 'PAUSED', 'EXTRA_TIME', 'PENALTY_SHOOTOUT'])
+import { matchPhase } from './matchPhase.js'
 
 const LABELS = {
   FINISHED: 'Kết thúc',
@@ -19,35 +18,28 @@ const LABELS = {
 }
 
 export function matchStatusMeta(status, liveState = null, nowMs = Date.now(), { detail = false } = {}) {
-  if (liveState?.status === 'LIVE') {
-    const formatter = detail ? formatDetailLiveStatusBadge : formatLiveStatusBadge
-    return {
-      tone: 'live',
-      label: formatter(liveState, nowMs) ?? (detail ? 'Trực tiếp' : 'Đang đá'),
-      isLive: true,
+  const phase = matchPhase(status, liveState)
+  // Whichever source reports the end first wins: DB FINISHED with live still LIVE is over, and live FT is
+  // over while the DB (football-data, synced every few minutes) still says it is in play.
+  if (phase === 'finished') {
+    if (status === 'AWARDED') {
+      return { tone: 'cancelled', label: LABELS.AWARDED, isLive: false }
     }
+    return { tone: 'done', label: 'Kết thúc', isLive: false }
   }
-  // Live data wins over the DB status, which football-data syncs only every 10 minutes: a match that live
-  // data shows as finished is "Kết thúc" even while the DB still says it is in play.
-  if (liveState?.status === 'FT') {
-    return {
-      tone: 'done',
-      label: 'Kết thúc',
-      isLive: false,
+  if (phase === 'live') {
+    if (liveState?.status === 'LIVE') {
+      const formatter = detail ? formatDetailLiveStatusBadge : formatLiveStatusBadge
+      return {
+        tone: 'live',
+        label: formatter(liveState, nowMs) ?? (detail ? 'Trực tiếp' : 'Đang đá'),
+        isLive: true,
+      }
     }
-  }
-  if (LIVE_STATUSES.has(status)) {
     return {
       tone: 'live',
       label: detail ? 'Trực tiếp' : (LABELS[status] ?? 'Đang đá'),
       isLive: true,
-    }
-  }
-  if (status === 'FINISHED') {
-    return {
-      tone: 'done',
-      label: 'Kết thúc',
-      isLive: false,
     }
   }
   if (status === 'SCHEDULED' || status === 'TIMED') {
